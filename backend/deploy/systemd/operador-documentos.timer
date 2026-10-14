@@ -1,0 +1,10 @@
+[Unit]
+Description=Operador Legislativo - Descarga de documentos pendientes
+
+[Timer]
+# Hora de Bogotá, sea cual sea la zona del servidor (requiere systemd 235 o posterior: Ubuntu 22.04 trae 249).
+OnCalendar=Mon..Fri 07:45 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

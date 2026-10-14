@@ -1,0 +1,4 @@
+# Herramientas de desarrollo que NO van en la imagen de producción.
+# scripts/ol102_capturar.py (fases con navegador) y pruebas con navegador real.
+playwright>=1.45
+# Una vez: playwright install chromium

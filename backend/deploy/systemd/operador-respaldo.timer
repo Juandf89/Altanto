@@ -1,0 +1,10 @@
+[Unit]
+Description=Operador Legislativo - Copia de seguridad diaria
+
+[Timer]
+# Antes de la anonimización (03:15) no importa el orden: la copia puede llevar IP de hasta 30 días, como dice la política.
+OnCalendar=*-*-* 02:30:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

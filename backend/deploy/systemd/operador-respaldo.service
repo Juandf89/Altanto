@@ -1,0 +1,15 @@
+[Unit]
+Description=Operador Legislativo - Copia de seguridad de la base (retención de 30 días)
+After=mysql.service
+
+[Service]
+Type=oneshot
+User=operador
+Group=operador
+ExecStart=/usr/local/bin/operador-respaldar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/backups/operador-legislativo
+TimeoutStartSec=30min

@@ -1,0 +1,161 @@
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/500.css";
+@import "@fontsource/atkinson-hyperlegible-next/700.css";
+@import "@fontsource-variable/literata/wght.css";
+@import "@fontsource-variable/literata/wght-italic.css";
+@import "tailwindcss";
+
+/* Paleta: papel frío, tinta azul-verdosa y un color por cámara (el color siempre va con texto: no es el único canal). */
+@theme {
+  --color-papel: #f2f4f3;
+  --color-hoja: #fbfcfb;
+  --color-tinta: #14232e;
+  --color-tinta-suave: #475862;
+  --color-regla: #c9d2cf;
+  --color-regla-fuerte: #8a9a96;
+  --color-senado: #3b3c8f;
+  --color-senado-fondo: #e6e6f5;
+  --color-camara: #0b6454;
+  --color-camara-fondo: #dcf0ea;
+  --color-tramite: #9a4a06;
+  --color-tramite-fondo: #fbead7;
+  --color-alerta: #a12b2b;
+  --color-alerta-fondo: #f8e3e1;
+
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-papel);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    line-height: 1.55;
+    background: var(--color-papel);
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tramite);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: #bfd9d2;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .titulo-ley {
+    font-family: var(--font-serif);
+    font-weight: 520;
+    letter-spacing: -0.005em;
+  }
+  .prosa {
+    font-family: var(--font-serif);
+    line-height: 1.7;
+    max-width: 66ch;
+  }
+  .prosa h2 {
+    font-family: var(--font-sans);
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 2rem 0 0.5rem;
+  }
+  .prosa p,
+  .prosa ul {
+    margin: 0.75rem 0;
+  }
+  .prosa ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .campo {
+    width: 100%;
+    background: var(--color-hoja);
+    color: var(--color-tinta);
+    border: 1.5px solid var(--color-regla-fuerte);
+    border-radius: 3px;
+    padding: 0.55rem 0.7rem;
+    min-height: 2.75rem;
+    font: inherit;
+  }
+  .campo:hover {
+    border-color: var(--color-tinta);
+  }
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 3px;
+    border: 1.5px solid var(--color-tinta);
+    background: var(--color-tinta);
+    color: var(--color-papel);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .boton:hover {
+    background: #0b161e;
+  }
+  .boton[disabled],
+  .boton[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .boton-suave {
+    background: transparent;
+    color: var(--color-tinta);
+  }
+  .boton-suave:hover {
+    background: #e2e8e6;
+  }
+}
+
+/* Entrada única: la lista de resultados aparece una vez, cuando llegan los datos. */
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.aparece {
+  animation: aparece 220ms ease-out both;
+}

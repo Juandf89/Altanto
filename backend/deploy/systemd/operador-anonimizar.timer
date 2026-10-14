@@ -1,0 +1,10 @@
+[Unit]
+Description=Operador Legislativo - Anonimización de la IP del registro de eventos a los 30 días (D13-15)
+
+[Timer]
+# Hora de Bogotá, sea cual sea la zona del servidor (requiere systemd 235 o posterior: Ubuntu 22.04 trae 249).
+OnCalendar=*-*-* 03:15:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

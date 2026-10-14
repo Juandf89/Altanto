@@ -1,0 +1,10 @@
+[Unit]
+Description=Operador Legislativo - Corrida programada de proyectos y resumen diario (lunes a viernes; el propio script se salta los festivos, D13-19)
+
+[Timer]
+# Hora de Bogotá, sea cual sea la zona del servidor (requiere systemd 235 o posterior: Ubuntu 22.04 trae 249).
+OnCalendar=Mon..Fri 07:00 America/Bogota
+Persistent=true
+
+[Install]
+WantedBy=timers.target

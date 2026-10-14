@@ -1,0 +1,407 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ID1, ID2, proyecto, proyectoCompleto, simularApi, verApp } from "./test/utiles";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const pagina = (data: unknown[], total = data.length) => ({
+  data,
+  meta: { pagina: 1, tamanoPagina: 20, total },
+});
+const comisiones = {
+  json: [
+    { id: 1, corporacion: "senado", nombre: "Comisión Primera", tipo: "constitucional_permanente" },
+    { id: 2, corporacion: "camara", nombre: "Comisión Tercera", tipo: "constitucional_permanente" },
+  ],
+};
+
+describe("estructura general", () => {
+  it("muestra el aviso de privacidad con enlace y sin casilla (RF-CMP-05)", async () => {
+    simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    verApp("/");
+    const aviso = await screen.findByText(/No pedimos cuenta/);
+    expect(aviso).toBeVisible();
+    expect(screen.getByRole("link", { name: "Política de privacidad" })).toHaveAttribute(
+      "href",
+      "/privacidad",
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+  it("tiene enlace para saltar al contenido y navegación principal", async () => {
+    simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    verApp("/");
+    expect(screen.getByRole("link", { name: "Saltar al contenido" })).toHaveAttribute("href", "#contenido");
+    expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument();
+    await screen.findByText("Sin resultados");
+  });
+});
+
+describe("búsqueda", () => {
+  it("lista los proyectos con los parámetros del contrato", async () => {
+    const { llamadas } = simularApi({
+      "/proyectos": {
+        json: pagina([
+          proyecto(),
+          proyecto({ id: ID2, corporacionOrigen: "camara", numero: "017/2026C", titulo: "Otra ley" }),
+        ]),
+      },
+      "/comisiones": comisiones,
+    });
+    verApp("/");
+    expect(await screen.findByText("Por medio de la cual se prueba algo")).toBeInTheDocument();
+    expect(screen.getByText("Otra ley")).toBeInTheDocument();
+    expect(screen.getByText("2 proyectos")).toBeInTheDocument();
+    expect(llamadas.some((l) => l.includes("/proyectos?pagina=1&tamanoPagina=20"))).toBe(true);
+  });
+  it("buscar por texto y filtrar por comisión usa q y comisionId", async () => {
+    const { llamadas } = simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    verApp("/");
+    await screen.findByText("Sin resultados");
+    await userEvent.type(screen.getByLabelText(/Palabras del título/), "salud mental");
+    await userEvent.selectOptions(await screen.findByLabelText("Comisión"), "1");
+    await userEvent.click(screen.getAllByRole("button", { name: "Buscar" })[0]!);
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.includes("q=salud+mental") && l.includes("comisionId=1"))).toBe(true),
+    );
+  });
+  it("sin resultados explica qué hacer", async () => {
+    simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    verApp("/?q=zzz");
+    expect(await screen.findByText(/No encontramos proyectos con esos criterios/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /consúltalo directamente/ })).toHaveAttribute(
+      "href",
+      "/consultar",
+    );
+  });
+  it("ante un 429 dice cuánto esperar y permite reintentar", async () => {
+    simularApi({
+      "/proyectos": {
+        status: 429,
+        json: { type: "about:blank", title: "x", status: 429, detail: "x" },
+        headers: { "Retry-After": "20" },
+      },
+      "/comisiones": comisiones,
+    });
+    verApp("/");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("Espera 20 segundos");
+    expect(within(alerta).getByRole("button", { name: "Intentar de nuevo" })).toBeInTheDocument();
+  });
+});
+
+describe("seguimiento desde la lista", () => {
+  it("seguir y dejar de seguir cambia el botón y el contador del menú", async () => {
+    simularApi({
+      "/estado": {
+        json: { proyectoId: ID1, estadoActual: "Radicado", etapa: "radicado", ultimaCapturaAt: null },
+      },
+      "/proyectos": { json: pagina([proyecto()]) },
+      "/comisiones": comisiones,
+    });
+    verApp("/");
+    const boton = await screen.findByRole("button", { name: /Seguir/ });
+    expect(boton).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(boton);
+    expect(screen.getByRole("button", { name: /Siguiendo/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: /Mi seguimiento/ })).toHaveTextContent("(1)");
+    await userEvent.click(screen.getByRole("button", { name: /Siguiendo/ }));
+    expect(screen.getByRole("link", { name: /Mi seguimiento/ })).not.toHaveTextContent("(1)");
+  });
+});
+
+describe("detalle", () => {
+  const hitos = [
+    {
+      id: "h1",
+      tipo: "radicacion",
+      fecha: "2026-09-24",
+      corporacion: "senado",
+      instancia: null,
+      descripcion: "Radicado en Secretaría.",
+      documentoId: null,
+      votacion: null,
+    },
+    {
+      id: "h2",
+      tipo: "aprobacion_comision",
+      fecha: "2026-10-05",
+      corporacion: "senado",
+      instancia: "Comisión Primera",
+      descripcion: "Aprobado en primer debate.",
+      documentoId: null,
+      votacion: { resultado: "aprobado", votosFavor: 14, votosContra: 3 },
+    },
+  ];
+  const documentos = [
+    {
+      id: "d1",
+      tipo: "texto_radicado",
+      titulo: "Texto radicado",
+      gacetaNumero: null,
+      gacetaFecha: null,
+      urlOrigen: "https://example.org/t.pdf",
+      urlDescarga: "/v1/documentos/d1/archivo",
+      hashSha256: null,
+      capturadoAt: "2026-10-14T07:00:00-05:00",
+    },
+  ];
+  const rutas = () => ({
+    [`/proyectos/${ID1}/hitos`]: { json: hitos },
+    [`/proyectos/${ID1}/documentos`]: { json: documentos },
+    [`/proyectos/${ID1}`]: { json: proyectoCompleto() },
+  });
+  it("muestra datos, fecha de captura, línea de tiempo con votación y documentos", async () => {
+    simularApi(rutas());
+    verApp(`/proyectos/${ID1}`);
+    expect(await screen.findByRole("heading", { level: 1, name: /se prueba algo/ })).toBeInTheDocument();
+    expect(screen.getByText(/Datos del portal capturados el/)).toBeInTheDocument();
+    expect(await screen.findAllByText("Hito publicado por el portal")).toHaveLength(2);
+    expect(screen.getByText(/Votación:/)).toHaveTextContent("14 a favor, 3 en contra");
+    const tabla = screen.getByRole("table", { name: "Votaciones del proyecto" });
+    expect(within(tabla).getByText("14")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Descargar copia" })).toHaveAttribute(
+      "href",
+      "/v1/documentos/d1/archivo",
+    );
+    expect(screen.getByRole("link", { name: /Ver en el portal oficial/ })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
+  });
+  it("dice si la última captura fue una consulta puntual", async () => {
+    simularApi({
+      ...rutas(),
+      [`/proyectos/${ID1}`]: { json: proyectoCompleto({ origenUltimaCaptura: "demanda" }) },
+    });
+    verApp(`/proyectos/${ID1}`);
+    expect(await screen.findByText(/por una consulta puntual al portal/)).toBeInTheDocument();
+  });
+  it("proyecto inexistente: mensaje claro sin botón de reintento", async () => {
+    const otro = "11111111-2222-3333-4444-555555555555";
+    simularApi({
+      [`/proyectos/${otro}`]: {
+        status: 404,
+        json: { status: 404, title: "x", detail: "No existe un proyecto." },
+      },
+    });
+    verApp(`/proyectos/${otro}`);
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("No existe un proyecto.");
+    expect(within(alerta).queryByRole("button")).toBeNull();
+  });
+  it("un identificador que no es uuid se trata como inexistente sin llamar al servidor", async () => {
+    const { llamadas } = simularApi({});
+    verApp("/proyectos/99");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ese proyecto no existe.");
+    expect(llamadas).toEqual([]);
+  });
+});
+
+describe("mi seguimiento", () => {
+  const guardar = (estadoVisto: string | null) =>
+    localStorage.setItem(
+      "ol.seguimiento.v2",
+      JSON.stringify([
+        {
+          id: ID1,
+          corporacionOrigen: "senado",
+          tipo: "proyecto_ley",
+          numero: "010/2026S",
+          titulo: "Una ley",
+          estadoVisto,
+          seguidoEn: "2026-10-01T00:00:00Z",
+        },
+      ]),
+    );
+  const estado = {
+    json: {
+      proyectoId: ID1,
+      estadoActual: "Aprobado en primer debate",
+      etapa: "aprobado_primer_debate",
+      ultimaCapturaAt: "2026-10-14T07:00:00-05:00",
+      origenUltimaCaptura: "programada",
+    },
+  };
+  it("avisa cuando el estado cambió desde la última revisión y permite marcarlo revisado", async () => {
+    simularApi({ [`/proyectos/${ID1}/estado`]: estado });
+    guardar("Radicado");
+    verApp("/seguimiento");
+    expect(await screen.findByText("Cambió desde tu última revisión")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Marcar como revisado" }));
+    await waitFor(() => expect(screen.queryByText("Cambió desde tu última revisión")).toBeNull());
+  });
+  it("sin estado de referencia toma el primero y no avisa de un cambio falso", async () => {
+    simularApi({ [`/proyectos/${ID1}/estado`]: estado });
+    guardar(null);
+    verApp("/seguimiento");
+    expect(await screen.findByText("Aprobado en primer debate")).toBeInTheDocument();
+    expect(screen.queryByText("Cambió desde tu última revisión")).toBeNull();
+    await waitFor(() =>
+      expect(localStorage.getItem("ol.seguimiento.v2")).toContain("Aprobado en primer debate"),
+    );
+  });
+  it("lista vacía invita a buscar", () => {
+    simularApi({});
+    verApp("/seguimiento");
+    expect(screen.getByText("Aún no sigues ningún proyecto.")).toBeInTheDocument();
+  });
+});
+
+describe("consultar por número", () => {
+  const llenar = async (numero: string) => {
+    await userEvent.type(screen.getByLabelText("Número del proyecto"), numero);
+    await userEvent.click(screen.getByRole("button", { name: "Consultar" }));
+  };
+  it("202: consulta el estado de la captura y muestra el proyecto guardado", async () => {
+    const { llamadas } = simularApi({
+      "/proyectos/captura/ej-1": {
+        json: {
+          ejecucionId: "ej-1",
+          estado: "completada",
+          proyectoId: ID1,
+          iniciadaAt: null,
+          finalizadaAt: null,
+          mensaje: null,
+        },
+      },
+      "/proyectos/captura": {
+        status: 202,
+        json: {
+          ejecucionId: "ej-1",
+          estado: "en_cola",
+          proyectoId: null,
+          iniciadaAt: null,
+          finalizadaAt: null,
+          mensaje: null,
+        },
+      },
+      [`/proyectos/${ID1}`]: {
+        json: proyectoCompleto({ titulo: "Ley consultada", origenUltimaCaptura: "demanda" }),
+      },
+    });
+    verApp("/consultar");
+    await llenar("010/2026S");
+    expect(await screen.findByText("Ley consultada")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver la ficha completa/ })).toHaveAttribute(
+      "href",
+      `/proyectos/${ID1}`,
+    );
+    expect(screen.getByText(/Lo pedimos al portal ahora y lo guardamos/)).toBeInTheDocument();
+    expect(llamadas[0]).toBe("POST /v1/proyectos/captura");
+    expect(llamadas[1]).toBe("GET /v1/proyectos/captura/ej-1");
+  });
+  it("200: lo guardado sigue vigente y no se vuelve a pedir al portal", async () => {
+    simularApi({
+      "/proyectos/captura": { status: 200, json: proyecto() },
+      [`/proyectos/${ID1}`]: { json: proyectoCompleto({ titulo: "Ya guardada" }) },
+    });
+    verApp("/consultar");
+    await llenar("010/2026S");
+    expect(await screen.findByText("Ya guardada")).toBeInTheDocument();
+    expect(screen.getByText(/Ya lo teníamos guardado y es reciente/)).toBeInTheDocument();
+  });
+  it("la captura fallida muestra el mensaje público del servidor", async () => {
+    simularApi({
+      "/proyectos/captura/ej-2": {
+        json: {
+          ejecucionId: "ej-2",
+          estado: "fallida",
+          proyectoId: null,
+          iniciadaAt: null,
+          finalizadaAt: null,
+          mensaje: "El portal no tiene un proyecto con ese número y periodo legislativo.",
+        },
+      },
+      "/proyectos/captura": {
+        status: 202,
+        json: {
+          ejecucionId: "ej-2",
+          estado: "en_cola",
+          proyectoId: null,
+          iniciadaAt: null,
+          finalizadaAt: null,
+          mensaje: null,
+        },
+      },
+    });
+    verApp("/consultar");
+    await llenar("999/2026S");
+    expect(await screen.findByRole("alert")).toHaveTextContent("El portal no tiene un proyecto");
+  });
+  it("503 y 429 se explican con acciones posibles", async () => {
+    for (const [status, texto, headers] of [
+      [503, "Hay demasiadas capturas en curso. Intenta en unos segundos.", { "Retry-After": "10" }],
+      [429, "Espera 15 segundos", { "Retry-After": "15" }],
+    ] as const) {
+      simularApi({
+        "/proyectos/captura": { status, json: { status, title: "x", detail: texto }, headers },
+      });
+      const { unmount } = verApp("/consultar");
+      await llenar("1/2026S");
+      expect(await screen.findByRole("alert")).toHaveTextContent(texto);
+      unmount();
+    }
+  });
+});
+
+describe("agenda y estado de datos", () => {
+  it("agrupa las sesiones por día de Bogotá y enlaza los proyectos por su número", async () => {
+    simularApi({
+      "/agenda/sesiones": {
+        json: [
+          {
+            id: "s1",
+            tipo: "plenaria",
+            corporacion: "senado",
+            comision: null,
+            fechaHora: "2026-10-15T09:00:00-05:00",
+            ordenDelDiaUrl: null,
+            proyectoIds: [ID1],
+          },
+        ],
+      },
+      [`/proyectos/${ID1}`]: { json: proyectoCompleto() },
+    });
+    verApp("/agenda");
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /15 de octubre de 2026/ }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "010/2026S" })).toHaveAttribute(
+      "href",
+      `/proyectos/${ID1}`,
+    );
+    expect(screen.getByText(/Sesión plenaria/)).toBeInTheDocument();
+  });
+  it("estado de los datos muestra la última revisión de cada portal", async () => {
+    simularApi({
+      "/estado-datos": {
+        json: {
+          fuentes: [
+            {
+              fuente: "camara",
+              ultimaEjecucionAt: "2026-10-14T07:00:00-05:00",
+              estado: "completada",
+              proyectosEnBase: 1234,
+              ultimaCapturaAt: "2026-10-14T07:00:00-05:00",
+            },
+          ],
+          ultimoResumenDiario: "2026-10-14",
+        },
+      },
+    });
+    verApp("/estado-de-los-datos");
+    expect(await screen.findByText("Completada")).toBeInTheDocument();
+    expect(screen.getByText(/1\.?234/)).toBeInTheDocument();
+  });
+  it("la descarga de datos abiertos explica un 403", async () => {
+    simularApi({
+      "/estado-datos": { json: { fuentes: [], ultimoResumenDiario: null } },
+      "/proyectos/export": { status: 403, json: { status: 403, title: "x", detail: "x" } },
+    });
+    verApp("/estado-de-los-datos");
+    await userEvent.click(await screen.findByRole("button", { name: /Descargar datos abiertos/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("todavía no está habilitada");
+  });
+});

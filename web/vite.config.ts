@@ -1,0 +1,21 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+// En desarrollo, /v1 se reenvía al backend (uvicorn app.main:app --port 8000).
+// En producción Caddy sirve estos archivos y reenvía /v1 al backend: mismo origen, sin CORS.
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    port: 5173,
+    proxy: { "/v1": process.env.VITE_BACKEND ?? "http://127.0.0.1:8000" },
+  },
+  build: { sourcemap: false, target: "es2022" },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/test/setup.ts"],
+    css: false,
+  },
+});

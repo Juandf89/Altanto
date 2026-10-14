@@ -1,0 +1,29 @@
+# API (uvicorn, un solo worker a propósito: el tope de capturas concurrentes es por proceso).
+# Instalar:  sudo cp deploy/systemd/*.service deploy/systemd/*.timer /etc/systemd/system/ && sudo systemctl daemon-reload
+[Unit]
+Description=Operador Legislativo - API
+After=network-online.target mysql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+User=operador
+Group=operador
+WorkingDirectory=/opt/operador-legislativo
+EnvironmentFile=/opt/operador-legislativo/.env
+Environment=TZ=America/Bogota
+ExecStart=/opt/operador-legislativo/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+# --no-access-log: uvicorn escribiría la IP de cada solicitud en el diario del sistema; la política de datos promete
+# que la IP no se conserva más de 30 días fuera del registro de eventos (RF-CMP-06, D13-15). Los errores se siguen registrando.
+Restart=on-failure
+RestartSec=5
+
+# Aislamiento: solo escribe en el directorio de documentos.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/operador-legislativo
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

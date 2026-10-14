@@ -1,0 +1,14 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0,<2.2
+alembic>=1.13
+pydantic>=2.7
+pydantic-settings>=2.3
+pymysql>=1.1
+cryptography>=42
+redis>=5.0
+beautifulsoup4>=4.12
+lxml>=5.2
+requests>=2.32
+pyyaml>=6.0
+pypdf>=4.2

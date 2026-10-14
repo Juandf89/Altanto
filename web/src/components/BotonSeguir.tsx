@@ -1,0 +1,52 @@
+import { api } from "../api/client";
+import type { ProyectoResumen } from "../api/types";
+import { seguimiento, useSeguimiento } from "../lib/seguimiento";
+
+type P = Pick<ProyectoResumen, "id" | "corporacionOrigen" | "tipo" | "numero" | "titulo">;
+
+/**
+ * `estadoActual` es el estado que se recuerda para avisar de cambios. Si la pantalla no lo tiene (la lista de
+ * resultados solo trae la etapa), se consulta al seguir; si falla, la lista lo completa en la primera revisión.
+ */
+export function BotonSeguir({
+  p,
+  estadoActual,
+  compacto = false,
+}: {
+  p: P;
+  estadoActual?: string | null;
+  compacto?: boolean;
+}) {
+  const lista = useSeguimiento();
+  const siguiendo = lista.some((s) => s.id === p.id);
+
+  async function alternar() {
+    if (siguiendo) {
+      seguimiento.quitar(p.id);
+      return;
+    }
+    seguimiento.agregar(p, estadoActual ?? null);
+    if (estadoActual === undefined) {
+      try {
+        seguimiento.marcarVisto(p.id, (await api.estado(p.id)).estadoActual);
+      } catch {
+        /* se completa en la primera revisión de «Mi seguimiento» */
+      }
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={siguiendo}
+      onClick={() => void alternar()}
+      className={`boton ${siguiendo ? "" : "boton-suave"} ${compacto ? "!min-h-10 !px-3 text-sm" : ""}`}
+    >
+      {siguiendo ? "Siguiendo" : "Seguir"}
+      <span className="sr-only">
+        {" "}
+        el proyecto {p.numero} del {p.corporacionOrigen === "senado" ? "Senado" : "la Cámara"}
+      </span>
+    </button>
+  );
+}

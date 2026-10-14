@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.db
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+data/documentos/
+*.log
+
+# Paquetes generados por scripts/ol102_capturar.py (las carpetas con fixtures sí se versionan tras revisarlas)
+tests/fixtures/real/*.tar.gz
+
+# Compilación de la web (se genera con deploy/desplegar_web.sh)
+web-dist/*
+!web-dist/README.md

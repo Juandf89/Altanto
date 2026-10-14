@@ -1,0 +1,18 @@
+[Unit]
+Description=Operador Legislativo - Descarga de documentos pendientes
+After=network-online.target mysql.service redis-server.service
+
+[Service]
+Type=oneshot
+User=operador
+Group=operador
+WorkingDirectory=/opt/operador-legislativo
+EnvironmentFile=/opt/operador-legislativo/.env
+Environment=TZ=America/Bogota
+ExecStart=/opt/operador-legislativo/.venv/bin/python -m tasks.descargar_documentos
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/operador-legislativo
+TimeoutStartSec=1h
