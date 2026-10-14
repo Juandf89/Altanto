@@ -18,10 +18,10 @@
 | --- | --- |
 | Esquema `esquema/ola1.mariadb.sql` (12 tablas de la Ola 1) y gemelo SQLite para pruebas | 🟡 escrito; la paridad de columnas está probada; **nunca se cargó en MariaDB** |
 | Capa de datos (`conexion.mjs` copiado de `server_grafos`, `datos/*`, `base_datos.mjs`, `migrar.mjs`) | 🟡 escrita; solo probada con SQLite |
-| ETL, resumen diario, captura bajo demanda, rutas `/v1`, límite por IP y caché en memoria | 🔴 **escritos y sin probar** (no hay pruebas de ETL, API, captura ni tareas) |
+| ETL, resumen diario, captura bajo demanda, rutas `/v1`, límite por IP y caché en memoria | 🟢 probados sobre SQLite (actualización 14-oct noche: 76 pruebas pasan) |
 | Raspador (`fetcher`, `portal`, YAML placeholders) | 🟡 fetcher y validadores probados; el parseo de HTML **no**; selectores siguen `verificado: false` |
-| Tareas (`programada`, `anonimizar`, `alerta_interna`) y `/interno/tareas/:nombre` | 🔴 sin probar; el endpoint está apagado salvo que exista `OL_TOKEN_TAREAS` |
-| Pruebas | 24 pasan (`npm test` dentro de `servidor/`): esquema, calendario, tiempo, mapeo, modelos, caché, límite, configuración, fetcher |
+| Tareas (`programada`, `anonimizar`, `alerta_interna`) y `/interno/tareas/:nombre` | 🟢 probadas sobre SQLite; el endpoint está apagado salvo que exista `OL_TOKEN_TAREAS` |
+| Pruebas | **76 pasan** (`npm test` dentro de `servidor/`): esquema, calendario, mapeo, caché, límite, configuración, fetcher, raspador (HTML sintético), ETL, API por HTTP real, captura, tareas, alertas y anonimización. Arranque verificado: `app.mjs` levanta con SQLite, `/health` responde, y con `OL_ENTORNO=prod` sin `OL_MYSQL_*` se niega a arrancar. Las pruebas encontraron un fallo real (el registro de eventos perdía el prefijo `/v1`), ya corregido |
 
 **Cambios frente al backend Python, para aprobar:**
 - No existe `GET /v1/documentos/{id}/archivo`: el disco del hosting no persiste y los documentos no se guardan como archivo (decisión 2). `urlDescarga` es siempre `null`.
@@ -32,7 +32,7 @@
 
 ## 3. Qué sigue (en orden)
 
-1. **Mañana:** pruebas de ETL, API (servidor HTTP real con `iniciarApp` de `pruebas/ayudas.mjs`), captura y tareas; corregir lo que salga. Los casos de referencia están en `backend/tests/`.
+1. ~~Pruebas de ETL, API, captura y tareas~~ — **hechas el 14-oct (noche)**: 76 pasan.
 2. **Product Lead:** crear en hPanel una **base MariaDB de prueba** para cargar el esquema y probar `FULLTEXT` y `JSON` reales (no se descarga MariaDB local).
 3. **Product Lead / yo (lectura en hPanel):** verificar Cron Jobs del plan, versión de Node y si se puede elegir la carpeta del repo; decide la decisión 5.
 4. Primera captura real de portales (OL-102) desde el hosting: puede bloquear la IP de un hosting compartido.
@@ -47,11 +47,11 @@ Vigencia de la captura y OQ-27 (24 h provisional), columnas añadidas en `sesion
 ## 5. Cómo retomar
 
 1. `git pull` en `C:\Users\DELL\Desktop\operador legislativo`.
-2. En `servidor/`: `npm install` (el `node_modules` de esta sesión estaba enlazado a una carpeta temporal y no viaja) y `npm test`: deben pasar 24.
-3. Escribir las pruebas del punto 3.1.
+2. En `servidor/`: `npm install` (el `node_modules` de esta sesión estaba enlazado a una carpeta temporal y no viaja) y `npm test`: deben pasar 76.
+3. Seguir con el punto 3.2 (base MariaDB de prueba en el hosting).
 
 ## 6. Qué no se verificó
 
-- Nada de `servidor/` corrió contra MariaDB ni en el hosting; ni la app completa arrancó (`app.mjs` no se ejecutó).
+- Nada de `servidor/` corrió contra MariaDB ni en el hosting. `app.mjs` solo arrancó en local con SQLite.
 - La compatibilidad del esquema con MariaDB 11.8 (JSON como alias de texto, `FULLTEXT` con InnoDB, CHECK) es lectura de documentación, no prueba.
 - Los textos legales siguen describiendo un VPS.

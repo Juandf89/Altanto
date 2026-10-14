@@ -81,11 +81,13 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   // El registro guarda acción, ruta SIN cadena de consulta, IP y resultado. No guarda parámetros de búsqueda ni cuerpos
   // (RF-CMP-11: datos de uso solo para operar). La IP se anonimiza a los 30 días (tareas/anonimizar.mjs, D13-15).
   async function registrarEvento(req, ip, resultado, codigo) {
+    // Dentro de app.use("/v1") req.path es relativo: la ruta completa y SIN cadena de consulta sale de originalUrl.
+    const ruta = req.originalUrl.split("?")[0];
     try {
       await db.ejecutar("INSERT INTO registro_evento (ocurrido_at, accion, objeto, ip, resultado) VALUES (?, ?, ?, ?, ?)", [
         aSql(ahora()),
-        `${req.method} ${req.path}`.slice(0, 100),
-        req.path.slice(0, 500),
+        `${req.method} ${ruta}`.slice(0, 100),
+        ruta.slice(0, 500),
         ip.slice(0, 45),
         `${resultado} ${codigo}`,
       ]);
@@ -106,7 +108,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
       });
     }
     res.on("finish", () => {
-      if (!RUTAS_SIN_REGISTRO.includes(req.path)) registrarEvento(req, ip, res.statusCode < 400 ? "ok" : "error", res.statusCode);
+      if (!RUTAS_SIN_REGISTRO.includes(req.originalUrl.split("?")[0])) registrarEvento(req, ip, res.statusCode < 400 ? "ok" : "error", res.statusCode);
     });
     return next();
   });
