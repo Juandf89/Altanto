@@ -1,6 +1,6 @@
 # Operador Legislativo - API Legislativa Colombia
 
-Paquete de especificación y diseño (borrador para revisión) · Actualizado el 13 de octubre de 2026
+Paquete de especificación, diseño y código (borrador para revisión) · Actualizado el 14 de octubre de 2026 · Repositorio privado `Juandf89/congreso`
 
 ## Qué contiene
 
@@ -13,7 +13,8 @@ Los documentos vigentes están en negrita; el resto se conserva como historial.
 | **`documentos/openapi.yaml`** | Contrato de endpoints (OpenAPI 3.1), versión 0.2.0: 16 rutas, 10 de la Ola 1 | YAML |
 | **`documentos/esquema_datos.sql`** | Esquema de datos MySQL 8.0, versión 0.3: 23 tablas, enumerados en línea (D13-21). La versión para PostgreSQL es el historial `esquema_datos.v0.2-postgresql.sql`. | SQL |
 | **`documentos/BORRADORES-LEGALES-OPERADOR-LEGISLATIVO-v0.1`** | Borrador de política de tratamiento de datos, aviso de privacidad y términos y condiciones de la beta (RF-CMP-10), con lo que falta decidir y lo no verificado. Revisión el 28 de octubre. **No está listo para publicar.** | `.md` |
-| **`documentos/HANDOFF-OPERADOR-LEGISLATIVO-2026-10-14b.md`** | Estado más reciente (14 de octubre): backend MySQL y web migrada al contrato 0.2.0, qué no se probó y qué sigue. **Empezar por aquí.** | Markdown |
+| **`documentos/HANDOFF-OPERADOR-LEGISLATIVO-2026-10-14c.md`** | Cierre de la sesión del 14 de octubre (noche): borradores legales, repositorio, retención de datos y pasos detallados para configurar el VPS. **Empezar por aquí.** | Markdown |
+| `documentos/HANDOFF-OPERADOR-LEGISLATIVO-2026-10-14b.md` | Estado del código del 14 de octubre (tarde): backend MySQL, web con contrato 0.2.0 y qué no se probó. Leer después del 14c. | Markdown |
 | `documentos/CODIGO-BACKEND-…-2026-10-14b.md`, `documentos/CODIGO-WEB-…-2026-10-14b.md` | Volcado del código vigente del backend y de la web (aún sin repositorio en esta carpeta). | Markdown |
 | `documentos/MALLA-CAMBIO-UTL-v0.2-respondida` | 46 preguntas respondidas por el Product Lead el 7 de octubre. Las decisiones D8-n y D13-n del SRS son posteriores. | `.md` y `.docx` |
 | **`documentos/HANDOFF-OPERADOR-LEGISLATIVO-2026-10-13.md`** | Cierre de la sesión del 13 de octubre: estado, decisiones D13-12 a D13-24, qué sigue y qué no está verificado. **Empezar por aquí.** | Markdown |
