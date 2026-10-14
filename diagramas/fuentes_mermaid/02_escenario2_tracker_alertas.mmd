@@ -1,0 +1,29 @@
+flowchart TD
+  A(["Trigger programado diario"]) --> B["Scraper: estado y tramite de proyectos"]
+  B --> C{"Tipo de objetivo"}
+  C -->|"Lista priorizada de 5 proyectos"| D["Scraping dirigido y recurrente"]
+  C -->|"Cualquier otro proyecto"| E["Captura bajo demanda por numero de proyecto"]
+  D --> F["Extraccion de hitos del tramite"]
+  E --> F
+  F --> G[("Base de hitos legislativos")]
+  G --> H["Deteccion de cambios frente a la ultima captura"]
+  H --> I{"Hay cambios o sesiones nuevas"}
+  I -->|"Si"| J["Generacion de resumen diario del avance"]
+  I -->|"No"| K["Registro sin novedad"]
+  F --> L["Agenda de sesiones de comision y plenarias"]
+  L --> M["Programacion de alertas por suscripcion"]
+  M --> N["Despachador de notificaciones"]
+  J --> N
+  N --> N1{"Canal elegido por el usuario (por definir)"}
+  N1 -->|"Correo electronico"| N2["Adaptador de correo"]
+  N1 -->|"WhatsApp"| N3["Adaptador de WhatsApp"]
+  N1 -->|"Telegram"| N4["Adaptador de Telegram"]
+  N2 --> N5["Registro de envio y reintentos"]
+  N3 --> N5
+  N4 --> N5
+  G --> O["API: consulta de hitos"]
+  O --> P{"Seleccion del usuario"}
+  P -->|"Proyecto de interes"| Q["Linea de tiempo interactiva"]
+  P -->|"Cualquier otro proyecto"| Q
+  Q --> R(["Visualizacion: hitos, estado y proximas sesiones"])
+  S["Alta de suscripcion con consentimiento del titular del dato de contacto"] --> M

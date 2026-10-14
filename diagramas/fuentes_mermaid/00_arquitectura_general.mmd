@@ -1,0 +1,50 @@
+flowchart LR
+  subgraph FUENTES["Fuentes de datos"]
+    F1["Senado de la Republica"]
+    F2["Camara de Representantes"]
+    F3["Gaceta del Congreso"]
+    F4["Altas Cortes y organos de control"]
+    F5["Medios de comunicacion"]
+  end
+  subgraph INGESTA["Capa de ingesta"]
+    T1["Trigger programado (scheduler)"]
+    S1["Scraper Python BeautifulSoup"]
+    N1["Normalizacion y validacion"]
+  end
+  subgraph DATOS["Capa de datos"]
+    DB1[("Base de datos de proyectos")]
+    DB2[("Repositorio de documentos")]
+    DB3[("Catalogo de eventos y noticias")]
+  end
+  subgraph API["API REST"]
+    E1["Escenario 1: Consulta con filtros y analitica"]
+    E2["Escenario 2: Tracker legislativo"]
+    E3["Escenario 3: Brief y ficha tecnica"]
+    E4["Escenario 4: Barrido de medios"]
+  end
+  subgraph SALIDA["Entregables al usuario"]
+    O1["Tablero interactivo y graficas"]
+    O2["Linea de tiempo y alertas"]
+    O3["Brief y ficha tecnica en formato preestablecido"]
+    O4["Resumen de noticias y Top 10 de medios"]
+  end
+  F1 --> S1
+  F2 --> S1
+  F3 --> S1
+  F4 --> S1
+  F5 --> S1
+  T1 --> S1
+  S1 --> N1
+  N1 --> DB1
+  N1 --> DB2
+  N1 --> DB3
+  DB1 --> E1
+  DB2 --> E1
+  DB1 --> E2
+  DB1 --> E3
+  DB2 --> E3
+  DB3 --> E4
+  E1 --> O1
+  E2 --> O2
+  E3 --> O3
+  E4 --> O4

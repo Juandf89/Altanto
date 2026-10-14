@@ -1,0 +1,912 @@
+openapi: 3.1.0
+info:
+  title: API Legislativa Colombia
+  version: 0.2.0
+  summary: Contrato de la beta (Ola 1) y de las Olas 2 y 3, para revisión
+  description: |
+    Contrato de la API que disponibiliza información del Congreso de la República
+    (Senado y Cámara). Versión 0.2.0 del 13 de octubre de 2026, ajustada al SRS v0.5
+    (Anexo C). La versión anterior se conserva en openapi.v0.1.yaml.
+
+    La beta es anónima: no hay cuentas, autenticación, alertas, Anotador ni malla de preguntas.
+    Toda la API limita las solicitudes por dirección IP y responde 429 al superar el límite.
+
+    Cada operación indica en `x-ola` cuándo se construye según el plan de desarrollo
+    (1: apertura del 2 de noviembre de 2026; 2 y 3: segunda entrega de la beta, sin fecha fijada)
+    y en `x-requisitos` los requisitos del SRS que cubre.
+
+    Módulos:
+
+    1. Consulta de proyectos de ley y de acto legislativo, con impacto fiscal y social (Ola 2)
+    2. Tracker legislativo (línea de tiempo, agenda, captura bajo demanda, resumen diario)
+    3. Brief y ficha técnica (Ola 2)
+    4. Barrido de medios institucionales y de comunicación (Ola 3)
+
+    Convenciones:
+    - Errores en formato RFC 7807 (application/problem+json).
+    - Fechas en ISO 8601. Montos en pesos colombianos (COP).
+    - Todo dato de impacto trae `estado_dato`: `reportado`, `no_reportado`, `no_extraible` y, por
+      propuesta pendiente de confirmar (OQ-24), `declarado_sin_impacto` y `en_tramite_ministerio`.
+    - Toda respuesta derivada de un documento trae su evidencia (documento, página, extracto).
+    - Las rutas de administración (programaciones y ejecuciones manuales) no forman parte de la
+      API pública de la beta (D13-17).
+servers:
+  - url: https://congreso.datalexlab.com/v1
+    description: Subdominio de la beta (D13-22). La ruta base /v1 es una propuesta del redactor.
+tags:
+  - name: Consulta
+  - name: Analitica
+  - name: Tracker
+  - name: Brief y ficha
+  - name: Medios
+paths:
+  /proyectos:
+    get:
+      tags: [Consulta]
+      operationId: listarProyectos
+      summary: Consulta con filtros interactivos
+      description: |
+        Filtros combinables por comisión, número de proyecto, palabra y fecha de radicación.
+        El parámetro `q` usa los índices FULLTEXT de MySQL sobre el título y el texto
+        extraído de los documentos (palanca L5).
+      x-ola: 1
+      x-requisitos: [RF-CON-01, RF-CON-02, RF-CON-16]
+      parameters:
+        - $ref: '#/components/parameters/Corporacion'
+        - $ref: '#/components/parameters/Comision'
+        - $ref: '#/components/parameters/Numero'
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/RadicacionDesde'
+        - $ref: '#/components/parameters/RadicacionHasta'
+        - $ref: '#/components/parameters/TipoProyecto'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+      responses:
+        '200':
+          description: Página de proyectos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProyectoResumen' }
+                  meta: { $ref: '#/components/schemas/Paginacion' }
+        '422': { $ref: '#/components/responses/ParametrosInvalidos' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/export:
+    get:
+      tags: [Consulta]
+      operationId: exportarProyectos
+      summary: Exportación masiva de proyectos en formato abierto
+      description: |
+        En la beta solo JSON (palanca L5); CSV y XML quedan para después. No hay más parámetros
+        definidos que formato y año (RF-CON-07). La exportación de una fuente se habilita cuando
+        sus condiciones de uso queden registradas (D13-16, RF-ING-09).
+      x-ola: 1
+      x-requisitos: [RF-CON-07, RF-CMP-09]
+      parameters:
+        - name: formato
+          in: query
+          schema: { type: string, enum: [json], default: json }
+        - name: ano
+          in: query
+          description: Año de radicación
+          schema: { type: integer, minimum: 1990 }
+        - $ref: '#/components/parameters/Corporacion'
+      responses:
+        '200':
+          description: Proyectos que cumplen el filtro
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProyectoResumen' }
+        '422': { $ref: '#/components/responses/ParametrosInvalidos' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/captura:
+    post:
+      tags: [Tracker]
+      operationId: solicitarCapturaProyecto
+      summary: Captura bajo demanda de un proyecto, de forma anónima
+      description: |
+        Permite generar línea de tiempo, brief o ficha de cualquier proyecto de los portales.
+        El resultado se guarda en la base, en las mismas tablas que la tarea programada, marcado con
+        su origen (D13-12). Si la tarea programada ya cargó el proyecto dentro del umbral de vigencia
+        (propuesta: 24 horas), se devuelve lo guardado sin volver a extraerlo (200); una captura
+        nunca reemplaza datos cargados por la tarea programada.
+
+        RF-ING-10 dice "por su número", pero el contrato pide los cuatro datos que identifican un
+        proyecto; falta decidir si el visitante da solo el número.
+      x-ola: 1
+      x-requisitos: [RF-ING-10, RF-TRK-06]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudCaptura' }
+      responses:
+        '200':
+          description: El proyecto ya está cargado y vigente; no se extrajo de nuevo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProyectoResumen' }
+        '202':
+          description: Captura aceptada; consultar su estado en la ruta del encabezado Location
+          headers:
+            Location:
+              description: Ruta de GET /proyectos/captura/{ejecucionId}
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoCaptura' }
+        '422': { $ref: '#/components/responses/ParametrosInvalidos' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/captura/{ejecucionId}:
+    get:
+      tags: [Tracker]
+      operationId: obtenerEstadoCaptura
+      summary: Estado de una captura bajo demanda
+      description: |
+        Ruta pública que reemplaza la consulta de ejecuciones de /admin, que no se publica (D13-17).
+        Solo devuelve el estado y el proyecto; no expone detalles de la operación del scraping.
+      x-ola: 1
+      x-requisitos: [RF-ING-10]
+      parameters:
+        - $ref: '#/components/parameters/EjecucionId'
+      responses:
+        '200':
+          description: Estado de la captura
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoCaptura' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}:
+    get:
+      tags: [Consulta]
+      operationId: obtenerProyecto
+      summary: Detalle de un proyecto
+      x-ola: 1
+      x-requisitos: [RF-CON-03]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Proyecto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proyecto' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/estado:
+    get:
+      tags: [Consulta]
+      operationId: obtenerEstadoProyecto
+      summary: Estado actual de un proyecto
+      description: |
+        RF-CON-05. Se solapa con el detalle, que ya trae `estadoActual`; el SRS pide consolidarlos
+        o justificar la ruta.
+      x-ola: 1
+      x-requisitos: [RF-CON-05]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Estado actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoProyecto' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/documentos:
+    get:
+      tags: [Consulta]
+      operationId: listarDocumentosProyecto
+      summary: Documentos del proyecto
+      description: |
+        Textos radicados, fichas técnicas, gaceta e informes legislativos del Senado.
+        La descarga de los documentos de una fuente se habilita cuando sus condiciones de uso queden
+        registradas (D13-16).
+      x-ola: 1
+      x-requisitos: [RF-CON-06]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+        - name: tipo
+          in: query
+          schema: { $ref: '#/components/schemas/TipoDocumento' }
+      responses:
+        '200':
+          description: Documentos disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Documento' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/hitos:
+    get:
+      tags: [Tracker]
+      operationId: listarHitosProyecto
+      summary: Línea de tiempo de hitos del proyecto
+      x-ola: 1
+      x-requisitos: [RF-CON-04, RF-TRK-01, RF-TRK-02]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+        - name: tipo
+          in: query
+          schema: { $ref: '#/components/schemas/TipoHito' }
+      responses:
+        '200':
+          description: Hitos en orden cronológico
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Hito' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/impacto:
+    get:
+      tags: [Analitica]
+      operationId: obtenerImpactoProyecto
+      summary: Impacto fiscal, impacto social, financiación y comparativo
+      description: No se construye el 2 de noviembre (Ola 2).
+      x-ola: 2
+      x-requisitos: [RF-CON-10, RF-CON-14]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+        - name: normalizacion
+          in: query
+          description: Cómo se comparan las barras de impacto fiscal y social, que tienen unidades distintas.
+          schema:
+            type: string
+            enum: [percentil, doble_eje, valor_absoluto]
+            default: percentil
+      responses:
+        '200':
+          description: Impacto del proyecto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImpactoProyecto' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/brief:
+    get:
+      tags: [Brief y ficha]
+      operationId: obtenerBrief
+      summary: Brief del proyecto
+      description: |
+        Objeto, resumen de la exposición de motivos e intención, y ponentes. No se construye el 2 de
+        noviembre (Ola 2). La descarga en Word (RF-BRF-04) todavía no tiene ruta definida.
+      x-ola: 2
+      x-requisitos: [RF-BRF-01, RF-BRF-05]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Brief
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Brief' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /proyectos/{proyectoId}/ficha-tecnica:
+    get:
+      tags: [Brief y ficha]
+      operationId: obtenerFichaTecnica
+      summary: Ficha técnica sobre el formato preestablecido
+      description: |
+        Los datos se extraen de la relatoría de Cámara o Senado según donde se encuentre el proyecto.
+        No se construye el 2 de noviembre (Ola 2). La descarga en Word (RF-BRF-04) todavía no tiene
+        ruta definida.
+      x-ola: 2
+      x-requisitos: [RF-BRF-02, RF-BRF-05]
+      parameters:
+        - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Ficha técnica
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FichaTecnica' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /resumen-diario:
+    get:
+      tags: [Tracker]
+      operationId: obtenerResumenDiario
+      summary: Resumen diario en JSON de los proyectos que cambiaron
+      description: |
+        Un documento por día hábil con todos los proyectos que cambiaron y las sesiones nuevas, o la
+        marca "sin novedad". Es una estructura para el consumo de servicios, sin pantalla en la beta
+        (RF-TRK-07, sección 2.7 del SRS). Reemplaza a la ruta por proyecto de la v0.1.
+
+        Se alimenta solo de las corridas de la tarea programada. El de un lunes, o el del día hábil
+        siguiente a un festivo, cubre todo lo ocurrido desde el último JSON generado (D13-19).
+        El contenido es una propuesta del redactor, por confirmar (OQ-25); un cambio incompatible
+        sube `schemaVersion`.
+      x-ola: 1
+      x-requisitos: [RF-TRK-07]
+      parameters:
+        - name: fecha
+          in: query
+          description: Por defecto, el día hábil más reciente con resumen generado
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Resumen del día
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResumenDiarioDia' }
+        '404':
+          description: No hay resumen para esa fecha (fin de semana, festivo o día sin corrida)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problema' }
+        '422': { $ref: '#/components/responses/ParametrosInvalidos' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /agenda/sesiones:
+    get:
+      tags: [Tracker]
+      operationId: listarSesiones
+      summary: Agenda de sesiones de comisión y plenarias
+      x-ola: 1
+      x-requisitos: [RF-TRK-08]
+      parameters:
+        - $ref: '#/components/parameters/Corporacion'
+        - $ref: '#/components/parameters/Comision'
+        - name: tipo
+          in: query
+          schema: { type: string, enum: [comision, plenaria] }
+        - name: desde
+          in: query
+          schema: { type: string, format: date }
+        - name: hasta
+          in: query
+          schema: { type: string, format: date }
+        - name: proyectoId
+          in: query
+          description: Solo sesiones cuyo orden del día incluye este proyecto
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Sesiones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Sesion' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /noticias:
+    get:
+      tags: [Medios]
+      operationId: listarNoticias
+      summary: Noticias del barrido institucional y de medios
+      description: No se construye el 2 de noviembre (Ola 3).
+      x-ola: 3
+      x-requisitos: [RF-MED-07]
+      parameters:
+        - name: fuenteId
+          in: query
+          schema: { type: integer }
+        - name: tipoFuente
+          in: query
+          schema: { type: string, enum: [institucional, medio] }
+        - name: desde
+          in: query
+          schema: { type: string, format: date }
+        - name: hasta
+          in: query
+          schema: { type: string, format: date }
+        - name: tema
+          in: query
+          schema: { type: string }
+        - name: proyectoId
+          in: query
+          description: Noticias relacionadas con este proyecto
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/TamanoPagina'
+      responses:
+        '200':
+          description: Página de noticias
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Noticia' }
+                  meta: { $ref: '#/components/schemas/Paginacion' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /medios:
+    get:
+      tags: [Medios]
+      operationId: listarMedios
+      summary: Catálogo de fuentes (institucionales y medios)
+      description: |
+        Lista fija definida por el Product Lead (DT-03): los 5 medios más leídos del país y los 5 más
+        leídos a nivel internacional (D13-24). No se construye el 2 de noviembre (Ola 3).
+      x-ola: 3
+      x-requisitos: [RF-MED-01]
+      parameters:
+        - name: tipo
+          in: query
+          schema: { type: string, enum: [institucional, medio] }
+      responses:
+        '200':
+          description: Fuentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/FuenteNoticia' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /medios/mas-leidos:
+    get:
+      tags: [Medios]
+      operationId: obtenerMediosMasLeidos
+      summary: Los 5 medios más leídos del país y los 5 más leídos a nivel internacional
+      description: |
+        Reemplaza a /medios/top10 de la v0.1 (D13-24). La fuente y la metodología del ranking siguen
+        pendientes (OQ-06). No se construye el 2 de noviembre (Ola 3).
+      x-ola: 3
+      x-requisitos: [RF-MED-08]
+      responses:
+        '200':
+          description: Ranking vigente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RankingMedios' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+components:
+  parameters:
+    ProyectoId:
+      name: proyectoId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    EjecucionId:
+      name: ejecucionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Corporacion:
+      name: corporacion
+      in: query
+      schema: { $ref: '#/components/schemas/Corporacion' }
+    Comision:
+      name: comisionId
+      in: query
+      description: Identificador de la comisión (ver catálogo en la base)
+      schema: { type: integer }
+    Numero:
+      name: numero
+      in: query
+      description: Número de proyecto tal como lo asigna la corporación (ej. 123/2026C)
+      schema: { type: string }
+    Q:
+      name: q
+      in: query
+      description: Búsqueda por palabra sobre título y texto extraído
+      schema: { type: string, minLength: 2 }
+    RadicacionDesde:
+      name: radicadoDesde
+      in: query
+      schema: { type: string, format: date }
+    RadicacionHasta:
+      name: radicadoHasta
+      in: query
+      schema: { type: string, format: date }
+    TipoProyecto:
+      name: tipo
+      in: query
+      schema: { $ref: '#/components/schemas/TipoProyecto' }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    TamanoPagina:
+      name: tamanoPagina
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+  responses:
+    NoEncontrado:
+      description: Recurso inexistente. Para proyectos, usar POST /proyectos/captura.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    ParametrosInvalidos:
+      description: Parámetros inválidos
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    LimiteExcedido:
+      description: Se superó el límite de solicitudes por dirección IP (RF-AUT-02). Reintentar pasados los segundos de Retry-After.
+      headers:
+        Retry-After:
+          description: Segundos que debe esperar el cliente antes de reintentar
+          schema: { type: integer, minimum: 0 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+  schemas:
+    Corporacion:
+      type: string
+      enum: [senado, camara]
+    TipoProyecto:
+      type: string
+      enum: [proyecto_ley, proyecto_acto_legislativo]
+    TipoDocumento:
+      type: string
+      enum:
+        - texto_radicado
+        - ficha_tecnica_ley
+        - ficha_tecnica_acto_legislativo
+        - gaceta_congreso
+        - informe_legislativo_senado
+    TipoHito:
+      type: string
+      enum:
+        - radicacion
+        - publicacion_gaceta
+        - reparto
+        - ponencia_primer_debate
+        - aprobacion_comision
+        - ponencia_segundo_debate
+        - aprobacion_plenaria
+        - conciliacion
+        - sancion
+        - archivo
+        - otro
+    EstadoDato:
+      type: string
+      description: |
+        reportado: el documento trae el dato.
+        no_reportado: el documento fue leído y no contiene el dato.
+        no_extraible: el documento existe pero el dato no pudo extraerse con confianza suficiente.
+        declarado_sin_impacto: la etiqueta del documento declara que el proyecto no genera impacto fiscal (propuesta, OQ-24).
+        en_tramite_ministerio: la etiqueta declara que está en solicitud al Ministerio de Hacienda y Crédito Público (propuesta, OQ-24).
+      enum: [reportado, no_reportado, no_extraible, declarado_sin_impacto, en_tramite_ministerio]
+    OrigenCaptura:
+      type: string
+      description: Quién escribió la última versión del proyecto (D13-12).
+      enum: [programada, demanda]
+    Paginacion:
+      type: object
+      required: [pagina, tamanoPagina, total]
+      properties:
+        pagina: { type: integer }
+        tamanoPagina: { type: integer }
+        total: { type: integer }
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    Evidencia:
+      type: object
+      required: [documentoId, extracto]
+      properties:
+        documentoId: { type: string, format: uuid }
+        pagina: { type: integer }
+        extracto:
+          type: string
+          maxLength: 300
+    ProyectoResumen:
+      type: object
+      required: [id, corporacionOrigen, tipo, numero, periodoLegislativo]
+      properties:
+        id: { type: string, format: uuid }
+        corporacionOrigen: { $ref: '#/components/schemas/Corporacion' }
+        tipo: { $ref: '#/components/schemas/TipoProyecto' }
+        numero: { type: string }
+        periodoLegislativo: { type: string, examples: ['2026-2027'] }
+        titulo: { type: string }
+        fechaRadicacion: { type: string, format: date }
+        comision: { type: string }
+        etapa: { type: string }
+    Proyecto:
+      allOf:
+        - $ref: '#/components/schemas/ProyectoResumen'
+        - type: object
+          properties:
+            numeroCruzado:
+              type: string
+              description: Número del mismo proyecto en la otra corporación
+            estadoActual: { type: string }
+            urlFuente: { type: string, format: uri }
+            ultimaCapturaAt: { type: string, format: date-time }
+            origenUltimaCaptura: { $ref: '#/components/schemas/OrigenCaptura' }
+            participantes:
+              type: array
+              items: { $ref: '#/components/schemas/Participante' }
+    EstadoProyecto:
+      type: object
+      required: [proyectoId, estadoActual]
+      properties:
+        proyectoId: { type: string, format: uuid }
+        estadoActual: { type: string }
+        etapa: { type: string }
+        ultimaCapturaAt: { type: string, format: date-time }
+        origenUltimaCaptura: { $ref: '#/components/schemas/OrigenCaptura' }
+    Participante:
+      type: object
+      required: [nombre, rol]
+      properties:
+        nombre: { type: string }
+        tipo:
+          type: string
+          enum: [congresista, ministro, entidad, iniciativa_popular]
+        bancada: { type: string }
+        rol:
+          type: string
+          enum: [autor, ponente, coordinador_ponente]
+    Documento:
+      type: object
+      required: [id, tipo, urlOrigen, capturadoAt]
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { $ref: '#/components/schemas/TipoDocumento' }
+        titulo: { type: string }
+        gacetaNumero: { type: string }
+        gacetaFecha: { type: string, format: date }
+        urlOrigen: { type: string, format: uri }
+        urlDescarga:
+          type: string
+          format: uri
+          description: Solo se informa cuando las condiciones de uso de la fuente están registradas (D13-16)
+        hashSha256: { type: string }
+        capturadoAt: { type: string, format: date-time }
+    ImpactoFiscal:
+      type: object
+      required: [estadoDato]
+      properties:
+        estadoDato: { $ref: '#/components/schemas/EstadoDato' }
+        montoCop: { type: number }
+        horizonteAnios: { type: integer }
+        recurrente: { type: boolean }
+        conceptoMinhacienda:
+          type: string
+          enum: [favorable, desfavorable, condicionado, no_emitido, no_encontrado]
+        evidencia: { $ref: '#/components/schemas/Evidencia' }
+    ImpactoSocial:
+      type: object
+      required: [estadoDato]
+      properties:
+        estadoDato: { $ref: '#/components/schemas/EstadoDato' }
+        poblacionBeneficiada: { type: integer }
+        descripcion: { type: string }
+        evidencia: { $ref: '#/components/schemas/Evidencia' }
+    FuenteFinanciacion:
+      type: object
+      required: [fuente, estadoDato]
+      properties:
+        fuente:
+          type: string
+          enum: [pgn, sgp, sgr, recursos_propios, cooperacion, nuevo_tributo, reasignacion, otra, no_especificada]
+        estadoDato: { $ref: '#/components/schemas/EstadoDato' }
+        montoCop: { type: number }
+        descripcion: { type: string }
+        evidencia: { $ref: '#/components/schemas/Evidencia' }
+    BarraComparativa:
+      type: object
+      required: [serie, estadoDato]
+      properties:
+        serie:
+          type: string
+          enum: [impacto_fiscal, impacto_social]
+        estadoDato: { $ref: '#/components/schemas/EstadoDato' }
+        valor:
+          type: number
+          description: Valor según el modo de normalización solicitado
+        unidad:
+          type: string
+          examples: ['percentil', 'COP', 'personas']
+    ImpactoProyecto:
+      type: object
+      required: [proyectoId, fiscal, social, financiacion, comparativo]
+      properties:
+        proyectoId: { type: string, format: uuid }
+        fiscal: { $ref: '#/components/schemas/ImpactoFiscal' }
+        social: { $ref: '#/components/schemas/ImpactoSocial' }
+        financiacion:
+          type: array
+          items: { $ref: '#/components/schemas/FuenteFinanciacion' }
+        comparativo:
+          type: object
+          required: [normalizacion, barras]
+          properties:
+            normalizacion:
+              type: string
+              enum: [percentil, doble_eje, valor_absoluto]
+            barras:
+              type: array
+              items: { $ref: '#/components/schemas/BarraComparativa' }
+            costoPorBeneficiarioCop:
+              type: [number, 'null']
+              description: Solo se calcula cuando fiscal y social están en estado reportado
+    Hito:
+      type: object
+      required: [id, tipo, fecha]
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { $ref: '#/components/schemas/TipoHito' }
+        fecha: { type: string, format: date }
+        corporacion: { $ref: '#/components/schemas/Corporacion' }
+        instancia: { type: string, description: Comisión o plenaria }
+        descripcion: { type: string }
+        documentoId: { type: string, format: uuid }
+        votacion:
+          type: [object, 'null']
+          description: |
+            Resultado del debate cuando el hito es una votación (D13-20). No se guarda el voto de cada
+            congresista; el conteo solo consta si el portal lo trae.
+          properties:
+            resultado: { type: string, enum: [aprobado, negado, otro] }
+            votosFavor: { type: [integer, 'null'], minimum: 0 }
+            votosContra: { type: [integer, 'null'], minimum: 0 }
+    CambioProyecto:
+      type: object
+      description: Un cambio detectado por la tarea programada en un proyecto (RF-TRK-04).
+      required: [proyectoId, numero, tipoCambio, fecha]
+      properties:
+        proyectoId: { type: string, format: uuid }
+        numero: { type: string }
+        tipoCambio:
+          type: string
+          enum: [cambio_estado, cambio_etapa, hito_nuevo, otro]
+        valorAnterior: { type: [string, 'null'] }
+        valorNuevo: { type: [string, 'null'] }
+        fecha: { type: string, format: date }
+        urlFuente: { type: string, format: uri }
+    ResumenDiarioDia:
+      type: object
+      description: |
+        JSON del día hábil (RF-TRK-07). Contenido mínimo propuesto por el redactor, por confirmar (OQ-25).
+      required: [schemaVersion, fecha, sinNovedad, cambios, sesionesNuevas]
+      properties:
+        schemaVersion:
+          type: string
+          description: Un cambio incompatible de la estructura sube esta versión
+          examples: ['1']
+        fecha: { type: string, format: date }
+        sinNovedad: { type: boolean }
+        cambios:
+          type: array
+          items: { $ref: '#/components/schemas/CambioProyecto' }
+        sesionesNuevas:
+          type: array
+          items: { $ref: '#/components/schemas/Sesion' }
+        generadoAt: { type: string, format: date-time }
+    Sesion:
+      type: object
+      required: [id, tipo, corporacion, fechaHora]
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { type: string, enum: [comision, plenaria] }
+        corporacion: { $ref: '#/components/schemas/Corporacion' }
+        comision: { type: string }
+        fechaHora: { type: string, format: date-time }
+        ordenDelDiaUrl: { type: string, format: uri }
+        proyectoIds:
+          type: array
+          items: { type: string, format: uuid }
+    Brief:
+      type: object
+      required: [proyectoId, objeto]
+      properties:
+        proyectoId: { type: string, format: uuid }
+        objeto: { type: string }
+        resumenExposicionMotivos: { type: string }
+        intencion: { type: string }
+        ponentes:
+          type: array
+          items: { $ref: '#/components/schemas/Participante' }
+        generadoAt: { type: string, format: date-time }
+        documentoFuenteId: { type: string, format: uuid }
+    FichaTecnica:
+      type: object
+      required: [proyectoId, plantillaVersion, tipo, campos, estadoValidacion]
+      properties:
+        proyectoId: { type: string, format: uuid }
+        tipo: { type: string, enum: [ley, acto_legislativo] }
+        plantillaVersion: { type: string }
+        fuenteRelatoria: { $ref: '#/components/schemas/Corporacion' }
+        campos:
+          type: object
+          additionalProperties: true
+          description: Valores que llenan los placeholders de la plantilla
+        camposFaltantes:
+          type: array
+          items: { type: string }
+        estadoValidacion:
+          type: string
+          enum: [completa, incompleta, pendiente_revision]
+        generadaAt: { type: string, format: date-time }
+    FuenteNoticia:
+      type: object
+      required: [id, nombre, tipo]
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        tipo: { type: string, enum: [institucional, medio] }
+        alcance:
+          type: string
+          enum: [nacional, internacional]
+          description: Solo para los medios de comunicación (tipo medio); las fuentes institucionales no lo llevan
+        urlBase: { type: string, format: uri }
+        activa: { type: boolean }
+    Noticia:
+      type: object
+      required: [id, fuenteId, titular, url, fechaPublicacion]
+      properties:
+        id: { type: string, format: uuid }
+        fuenteId: { type: integer }
+        titular: { type: string }
+        url: { type: string, format: uri }
+        fechaPublicacion: { type: string, format: date-time }
+        resumen: { type: string }
+        tema: { type: string }
+        proyectoIds:
+          type: array
+          items: { type: string, format: uuid }
+    ItemRanking:
+      type: object
+      required: [posicion, fuente]
+      properties:
+        posicion: { type: integer, minimum: 1, maximum: 5 }
+        fuente: { $ref: '#/components/schemas/FuenteNoticia' }
+        metrica: { type: string }
+        valor: { type: number }
+    RankingMedios:
+      type: object
+      description: Los 5 medios más leídos del país y los 5 más leídos a nivel internacional (D13-24).
+      required: [fechaCorte, nacional, internacional]
+      properties:
+        fechaCorte: { type: string, format: date }
+        fuenteRanking:
+          type: string
+          description: Origen y metodología del ranking de más leídos (pendiente, OQ-06)
+        nacional:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ItemRanking' }
+        internacional:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ItemRanking' }
+    SolicitudCaptura:
+      type: object
+      required: [corporacion, tipo, numero, periodoLegislativo]
+      properties:
+        corporacion: { $ref: '#/components/schemas/Corporacion' }
+        tipo: { $ref: '#/components/schemas/TipoProyecto' }
+        numero: { type: string }
+        periodoLegislativo: { type: string }
+    EstadoCaptura:
+      type: object
+      description: Estado público de una captura bajo demanda (RF-ING-10).
+      required: [ejecucionId, estado]
+      properties:
+        ejecucionId: { type: string, format: uuid }
+        estado: { type: string, enum: [en_cola, en_curso, completada, fallida] }
+        proyectoId:
+          type: [string, 'null']
+          format: uuid
+          description: Nulo hasta que la captura crea o localiza el proyecto
+        iniciadaAt: { type: string, format: date-time }
+        finalizadaAt: { type: string, format: date-time }
+        mensaje:
+          type: string
+          description: Texto breve para el visitante si la captura falló; no incluye detalles internos

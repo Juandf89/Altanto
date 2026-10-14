@@ -1,0 +1,52 @@
+flowchart TD
+  A(["Trigger programado"]) --> B{"Corporacion de origen"}
+  B -->|"Senado"| C1["Scraper BeautifulSoup Senado"]
+  B -->|"Camara"| C2["Scraper BeautifulSoup Camara"]
+  C1 --> D["Extraccion y normalizacion"]
+  C2 --> D
+  D --> E1["Textos radicados de Proyectos de Acto Legislativo y Ley"]
+  D --> E2["Ficha tecnica de Proyectos de Ley"]
+  D --> E3["Ficha tecnica de Proyectos de Acto Legislativo"]
+  D --> E4["Gaceta del Congreso"]
+  D --> E5["Informes legislativos Senado"]
+  E1 --> G[("Base de datos de proyectos y documentos")]
+  E2 --> G
+  E3 --> G
+  E4 --> G
+  E5 --> G
+  G --> H["API: consulta con filtros interactivos"]
+  H --> I{"Filtros del usuario"}
+  I -->|"Comision"| J["Resultado filtrado"]
+  I -->|"Numero de proyecto"| J
+  I -->|"Busqueda por palabra"| J
+  I -->|"Fecha de radicacion"| J
+  J --> K{"Proyecto seleccionado"}
+  K --> L["Modulo 1.1: extraccion desde exposicion de motivos, ponencias y conceptos"]
+  L --> M1{"Impacto fiscal en el documento"}
+  L --> M2{"Impacto social en el documento"}
+  L --> M3{"Fuentes de financiacion en el documento"}
+  M1 -->|"Reportado"| N1["Grafica de impacto fiscal con evidencia"]
+  M1 -->|"No reportado o no extraible"| N1X["Se muestra No reportado con su estado"]
+  M2 -->|"Reportado"| N2["Grafica de poblacion beneficiada con evidencia"]
+  M2 -->|"No reportado o no extraible"| N2X["Se muestra No reportado con su estado"]
+  M3 -->|"Reportado"| N4["Grafica de fuentes de financiacion"]
+  M3 -->|"No especificada"| N4X["Se muestra No especificada"]
+  N1 --> N3["Barras comparativas fiscal vs social normalizadas: percentil, doble eje o valor absoluto"]
+  N2 --> N3
+  N1X --> N3
+  N2X --> N3
+  L --> P["Malla de preguntas: 35 preguntas en 8 dimensiones"]
+  P --> P1{"Respuesta con evidencia"}
+  P1 -->|"Explicita y verificable"| P2["Verde"]
+  P1 -->|"Parcial o contradictoria"| P3["Amarillo"]
+  P1 -->|"No consta en el texto"| P4["Rojo"]
+  P2 --> P5{"Confianza de extraccion"}
+  P3 --> P5
+  P5 -->|"Menor a 0,70"| P6["Pendiente de revision humana"]
+  P5 -->|"Mayor o igual a 0,70"| P7["Publicada"]
+  P4 --> P7
+  P6 --> P7
+  N3 --> Q(["Tablero interactivo"])
+  N4 --> Q
+  N4X --> Q
+  P7 --> Q

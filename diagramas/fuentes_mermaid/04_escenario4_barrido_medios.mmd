@@ -1,0 +1,28 @@
+flowchart TD
+  A(["Trigger programado de barrido"]) --> B{"Tipo de fuente"}
+  B -->|"Institucionales"| C["Corte Suprema de Justicia"]
+  B -->|"Institucionales"| D["Corte Constitucional"]
+  B -->|"Institucionales"| E["Consejo de Estado"]
+  B -->|"Institucionales"| F["Fiscalia General de la Nacion"]
+  B -->|"Institucionales"| G["Contraloria"]
+  B -->|"Institucionales"| H["Procuraduria"]
+  B -->|"Medios de comunicacion"| I["Medios seleccionados por el usuario"]
+  B -->|"Medios de comunicacion"| J["Top 10 de medios mas leidos del pais"]
+  C --> K["Scraper de noticias"]
+  D --> K
+  E --> K
+  F --> K
+  G --> K
+  H --> K
+  I --> K
+  J --> K
+  K --> L["Normalizacion: fuente, fecha, titular, enlace"]
+  L --> M["Eliminacion de duplicados"]
+  M --> N["Clasificacion tematica y relacion con proyectos de Ley"]
+  N --> O[("Catalogo de noticias")]
+  O --> P["API: consulta de noticias"]
+  P --> Q{"Filtros del usuario"}
+  Q -->|"Fuente"| R(["Resultados del barrido"])
+  Q -->|"Fecha"| R
+  Q -->|"Tema"| R
+  Q -->|"Proyecto de Ley relacionado"| R

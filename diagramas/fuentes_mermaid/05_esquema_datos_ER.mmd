@@ -1,0 +1,127 @@
+%% Esquema de datos v0.3 (MySQL 8.0, esquema_datos.sql del 13 de octubre de 2026): 23 tablas.
+%% Fuera de la beta y omitidas: usuario, proyecto_priorizado, suscripcion_alerta, notificacion,
+%% malla_pregunta, malla_respuesta, malla_respuesta_evidencia, seleccion_medio_usuario.
+%% Las tablas de impacto, brief y ficha son de la Ola 2; las de medios, de la Ola 3.
+erDiagram
+  COMISION ||--o{ PROYECTO : "tramita"
+  COMISION ||--o{ SESION : "sesiona"
+  PROYECTO ||--o{ DOCUMENTO : "tiene"
+  PROYECTO ||--o{ HITO : "registra"
+  PROYECTO ||--o| IMPACTO_PROYECTO : "tiene"
+  PROYECTO ||--o{ IMPACTO_FINANCIACION : "se financia con"
+  PROYECTO ||--o| BRIEF : "resume"
+  PROYECTO ||--o{ FICHA_TECNICA : "documenta"
+  PROYECTO ||--o{ PROYECTO_PARTICIPANTE : "involucra"
+  PARTICIPANTE ||--o{ PROYECTO_PARTICIPANTE : "participa"
+  PROYECTO ||--o{ SESION_PROYECTO : "se discute en"
+  SESION ||--o{ SESION_PROYECTO : "incluye"
+  DOCUMENTO ||--o{ EVIDENCIA : "sustenta"
+  FICHA_PLANTILLA ||--o{ FICHA_TECNICA : "da formato"
+  FUENTE_NOTICIA ||--o{ NOTICIA : "publica"
+  NOTICIA ||--o{ NOTICIA_PROYECTO : "se relaciona"
+  PROYECTO ||--o{ NOTICIA_PROYECTO : "aparece en"
+  FUENTE_NOTICIA ||--o{ RANKING_MEDIOS : "se ubica en"
+  PROGRAMACION ||--o{ EJECUCION_SCRAPING : "dispara"
+  PROYECTO |o--o{ EJECUCION_SCRAPING : "es capturado por"
+  PROYECTO ||--o{ CAMBIO_PROYECTO : "cambia"
+  EJECUCION_SCRAPING ||--o{ CAMBIO_PROYECTO : "detecta"
+  RESUMEN_DIARIO |o--o{ CAMBIO_PROYECTO : "incluye"
+  PROYECTO {
+    uuid id PK
+    string corporacion_origen
+    string tipo
+    string numero
+    string periodo_legislativo
+    date fecha_radicacion
+    int comision_id FK
+    string estado_actual
+    datetime ultima_captura_at
+    string ultima_captura_origen "programada o demanda"
+    json linea_base_programada "base de comparacion de cambios"
+  }
+  DOCUMENTO {
+    uuid id PK
+    uuid proyecto_id FK "unico con url_origen"
+    string tipo
+    string url_origen
+    string hash_sha256
+  }
+  HITO {
+    uuid id PK
+    uuid proyecto_id FK "unico con tipo, fecha e instancia"
+    string tipo
+    date fecha
+    string instancia
+    string votacion_resultado "aprobado, negado u otro"
+    int votos_favor
+    int votos_contra
+  }
+  SESION {
+    uuid id PK
+    string tipo
+    int comision_id FK
+    datetime fecha_hora "unico con tipo, corporacion y comision"
+  }
+  EVIDENCIA {
+    uuid id PK
+    uuid documento_id FK
+    int pagina
+    string extracto
+  }
+  IMPACTO_PROYECTO {
+    uuid proyecto_id PK
+    string fiscal_estado
+    decimal fiscal_monto_cop
+    string social_estado
+    bigint social_poblacion
+  }
+  FUENTE_NOTICIA {
+    int id PK
+    string nombre
+    string tipo "institucional o medio"
+    string alcance "nacional o internacional, solo medios"
+  }
+  RANKING_MEDIOS {
+    date fecha_corte PK
+    string alcance PK "nacional o internacional"
+    int posicion PK "1 a 5"
+    int fuente_id FK
+    string fuente_ranking
+  }
+  NOTICIA {
+    uuid id PK
+    int fuente_id FK
+    string titular
+    string url
+  }
+  EJECUCION_SCRAPING {
+    uuid id PK
+    int programacion_id FK
+    uuid proyecto_id FK "nulo en corridas globales"
+    string disparador "programado, demanda o manual"
+    string estado
+  }
+  CAMBIO_PROYECTO {
+    uuid id PK
+    uuid proyecto_id FK
+    uuid ejecucion_id FK
+    string tipo_cambio
+    string valor_anterior
+    string valor_nuevo
+    date fecha
+    date incluido_en_resumen FK
+  }
+  RESUMEN_DIARIO {
+    date fecha PK
+    string schema_version
+    boolean sin_novedad
+    json contenido
+  }
+  REGISTRO_EVENTO {
+    bigint id PK
+    datetime ocurrido_at
+    string accion
+    string objeto
+    string ip "se anonimiza a los 30 dias"
+    string resultado
+  }

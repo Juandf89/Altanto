@@ -1,0 +1,23 @@
+flowchart TD
+  A(["Solicitud o trigger programado"]) --> B{"Origen de la solicitud"}
+  B -->|"5 proyectos priorizados con actualizacion periodica"| C["Scraping programado"]
+  B -->|"Consulta de cualquier proyecto"| D["Scraping bajo demanda"]
+  C --> E["Ubicacion del proyecto"]
+  D --> E
+  E --> F{"Donde se encuentra el proyecto"}
+  F -->|"Camara"| G1["Relatoria de la Camara"]
+  F -->|"Senado"| G2["Relatoria del Senado"]
+  G1 --> H["Extraccion de texto radicado y metadatos"]
+  G2 --> H
+  H --> I["Brief del proyecto"]
+  I --> I1["Objeto del proyecto"]
+  I --> I2["Resumen de exposicion de motivos e intencion"]
+  I --> I3["Ponentes"]
+  I1 --> J(["Brief disponible en la API"])
+  I2 --> J
+  I3 --> J
+  H --> K["Mapeo de datos a placeholders"]
+  K --> L["Formato preestablecido de ficha tecnica"]
+  L --> M["Poblado de la ficha tecnica"]
+  M --> N["Validacion de campos obligatorios"]
+  N --> O(["Ficha tecnica disponible en la API"])

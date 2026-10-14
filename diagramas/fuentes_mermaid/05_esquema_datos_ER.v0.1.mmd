@@ -1,0 +1,95 @@
+erDiagram
+  COMISION ||--o{ PROYECTO : "tramita"
+  PROYECTO ||--o{ DOCUMENTO : "tiene"
+  PROYECTO ||--o{ HITO : "registra"
+  PROYECTO ||--o{ RESUMEN_DIARIO : "genera"
+  PROYECTO ||--o| IMPACTO_PROYECTO : "tiene"
+  PROYECTO ||--o{ IMPACTO_FINANCIACION : "se financia con"
+  PROYECTO ||--o{ MALLA_RESPUESTA : "responde"
+  PROYECTO ||--o| BRIEF : "resume"
+  PROYECTO ||--o{ FICHA_TECNICA : "documenta"
+  PROYECTO ||--o{ PROYECTO_PARTICIPANTE : "involucra"
+  PARTICIPANTE ||--o{ PROYECTO_PARTICIPANTE : "participa"
+  PROYECTO ||--o{ SESION_PROYECTO : "se discute en"
+  SESION ||--o{ SESION_PROYECTO : "incluye"
+  COMISION ||--o{ SESION : "sesiona"
+  DOCUMENTO ||--o{ EVIDENCIA : "sustenta"
+  EVIDENCIA ||--o{ MALLA_RESPUESTA_EVIDENCIA : "soporta"
+  MALLA_RESPUESTA ||--o{ MALLA_RESPUESTA_EVIDENCIA : "cita"
+  MALLA_PREGUNTA ||--o{ MALLA_RESPUESTA : "se responde en"
+  FICHA_PLANTILLA ||--o{ FICHA_TECNICA : "da formato"
+  USUARIO ||--o{ PROYECTO_PRIORIZADO : "prioriza"
+  PROYECTO ||--o{ PROYECTO_PRIORIZADO : "es priorizado"
+  USUARIO ||--o{ SUSCRIPCION_ALERTA : "configura"
+  SUSCRIPCION_ALERTA ||--o{ NOTIFICACION : "envia"
+  FUENTE_NOTICIA ||--o{ NOTICIA : "publica"
+  NOTICIA ||--o{ NOTICIA_PROYECTO : "se relaciona"
+  PROYECTO ||--o{ NOTICIA_PROYECTO : "aparece en"
+  USUARIO ||--o{ SELECCION_MEDIO_USUARIO : "elige"
+  FUENTE_NOTICIA ||--o{ SELECCION_MEDIO_USUARIO : "es elegida"
+  FUENTE_NOTICIA ||--o{ RANKING_MEDIOS : "se ubica en"
+  PROGRAMACION ||--o{ EJECUCION_SCRAPING : "dispara"
+  PROYECTO {
+    uuid id PK
+    string corporacion_origen
+    string tipo
+    string numero
+    string periodo_legislativo
+    date fecha_radicacion
+    int comision_id FK
+  }
+  DOCUMENTO {
+    uuid id PK
+    uuid proyecto_id FK
+    string tipo
+    string url_origen
+    string hash_sha256
+  }
+  IMPACTO_PROYECTO {
+    uuid proyecto_id PK
+    string fiscal_estado
+    decimal fiscal_monto_cop
+    string social_estado
+    bigint social_poblacion
+  }
+  MALLA_PREGUNTA {
+    string id PK
+    string dimension
+    string texto
+  }
+  MALLA_RESPUESTA {
+    uuid proyecto_id PK
+    string pregunta_id PK
+    string estado
+    decimal confianza
+  }
+  EVIDENCIA {
+    uuid id PK
+    uuid documento_id FK
+    int pagina
+    string extracto
+  }
+  SUSCRIPCION_ALERTA {
+    uuid id PK
+    uuid usuario_id FK
+    string canal
+    string tipo_evento
+    date consentimiento_at
+  }
+  NOTICIA {
+    uuid id PK
+    int fuente_id FK
+    string titular
+    string url
+  }
+  HITO {
+    uuid id PK
+    uuid proyecto_id FK
+    string tipo
+    date fecha
+  }
+  SESION {
+    uuid id PK
+    string tipo
+    datetime fecha_hora
+  }
