@@ -16,7 +16,7 @@
 
 | Pieza | Estado |
 | --- | --- |
-| Esquema `esquema/ola1.mariadb.sql` (12 tablas de la Ola 1) y gemelo SQLite para pruebas | 🟡 escrito; la paridad de columnas está probada; **nunca se cargó en MariaDB** |
+| Esquema `esquema/ola1.mariadb.sql` (12 tablas de la Ola 1) y gemelo SQLite para pruebas | 🟢 **cargado con éxito en MariaDB 11.8.9** (14-oct noche): importado por phpMyAdmin en la base de prueba `…_ol_prueba` (13 consultas, 13 tablas, 3 índices FULLTEXT, CHECK de sesión e hito y las 3 columnas JSON como `longtext` con `json_valid`). **Aún no se ejecutó ninguna prueba de datos** (inserciones, búsqueda FULLTEXT en modo booleano) ni la app contra esa base |
 | Capa de datos (`conexion.mjs` copiado de `server_grafos`, `datos/*`, `base_datos.mjs`, `migrar.mjs`) | 🟡 escrita; solo probada con SQLite |
 | ETL, resumen diario, captura bajo demanda, rutas `/v1`, límite por IP y caché en memoria | 🟢 probados sobre SQLite (actualización 14-oct noche: 76 pruebas pasan) |
 | Raspador (`fetcher`, `portal`, YAML placeholders) | 🟡 fetcher y validadores probados; el parseo de HTML **no**; selectores siguen `verificado: false` |
@@ -33,7 +33,7 @@
 ## 3. Qué sigue (en orden)
 
 1. ~~Pruebas de ETL, API, captura y tareas~~ — **hechas el 14-oct (noche)**: 76 pasan.
-2. **Product Lead:** crear en hPanel una **base MariaDB de prueba** para cargar el esquema y probar `FULLTEXT` y `JSON` reales (no se descarga MariaDB local).
+2. ~~Base MariaDB de prueba~~ — **creada** (`…_ol_prueba`, usuario `…_Datalexlab`, bajo el sitio `datalexlab.com`) y esquema cargado. Falta: probar inserciones y `MATCH … AGAINST` reales, y correr `npm test` / la app contra ella (exige Remote MySQL o ejecutarlo dentro del hosting).
 3. **Product Lead / yo (lectura en hPanel):** verificar Cron Jobs del plan, versión de Node y si se puede elegir la carpeta del repo; decide la decisión 5.
 4. Primera captura real de portales (OL-102) desde el hosting: puede bloquear la IP de un hosting compartido.
 5. Pasar la web compilada (`web/`) a `servidor/public/` con un script y probar el flujo completo.
