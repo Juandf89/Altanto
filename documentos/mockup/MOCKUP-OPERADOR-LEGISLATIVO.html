@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Operador Legislativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: cabecera fija con navegación por secciones; contenido en una columna de 1120px; listas en tarjetas que apilan en móvil.
+   Paleta de la marca (lexdataflow.com): azul noche, superficies azul pizarra, acento esmeralda. Semánticos aparte del acento. */
+:root {
+  --bg: #0b0f17;
+  --surface: #131c2e;
+  --surface-2: #19253d;
+  --border: #2a3a5c;
+  --border-soft: rgba(148, 163, 184, .14);
+  --fg: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #10b981;
+  --accent-strong: #059669;
+  --accent-ink: #0b0f17;
+  --accent-text: #34d399;
+  --accent-soft: rgba(16, 185, 129, .14);
+  --accent-glow: rgba(16, 185, 129, .22);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, .14);
+  --bad: #fca5a5;
+  --bad-soft: rgba(252, 165, 165, .12);
+  --code-bg: #0e1524;
+  --focus: #7dd3fc;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f6fb; --surface: #ffffff; --surface-2: #eef2f8; --border: #c9d5e8; --border-soft: rgba(15, 23, 42, .1);
+    --fg: #0b0f17; --muted: #475569; --accent: #10b981; --accent-strong: #047857; --accent-ink: #04130d;
+    --accent-text: #047857; --accent-soft: rgba(16, 185, 129, .14); --accent-glow: rgba(16, 185, 129, .25);
+    --warn: #92400e; --warn-soft: rgba(217, 119, 6, .14); --bad: #b91c1c; --bad-soft: rgba(220, 38, 38, .1);
+    --code-bg: #eef2f8; --focus: #0369a1; color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f6fb; --surface: #ffffff; --surface-2: #eef2f8; --border: #c9d5e8; --border-soft: rgba(15, 23, 42, .1);
+  --fg: #0b0f17; --muted: #475569; --accent: #10b981; --accent-strong: #047857; --accent-ink: #04130d;
+  --accent-text: #047857; --accent-soft: rgba(16, 185, 129, .14); --accent-glow: rgba(16, 185, 129, .25);
+  --warn: #92400e; --warn-soft: rgba(217, 119, 6, .14); --bad: #b91c1c; --bad-soft: rgba(220, 38, 38, .1);
+  --code-bg: #eef2f8; --focus: #0369a1; color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0b0f17; --surface: #131c2e; --surface-2: #19253d; --border: #2a3a5c; --border-soft: rgba(148, 163, 184, .14);
+  --fg: #f8fafc; --muted: #94a3b8; --accent: #10b981; --accent-strong: #059669; --accent-ink: #0b0f17;
+  --accent-text: #34d399; --accent-soft: rgba(16, 185, 129, .14); --accent-glow: rgba(16, 185, 129, .22);
+  --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .14); --bad: #fca5a5; --bad-soft: rgba(252, 165, 165, .12);
+  --code-bg: #0e1524; --focus: #7dd3fc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 400 15px/1.55 var(--font); margin: 0; }
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -.01em; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent-text); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin-inline: auto; padding-inline: 16px; }
+
+/* cabecera */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-soft); }
+.top .wrap { display: flex; align-items: center; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; color: var(--fg); }
+.marca svg { flex: none; }
+.marca small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.nav { display: flex; gap: 4px; overflow-x: auto; flex: 1 1 420px; min-width: 0; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { white-space: nowrap; padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 14px; }
+.nav a:hover { color: var(--fg); background: var(--surface); }
+.nav a[aria-current="page"] { color: var(--accent-ink); background: var(--accent); }
+.tema { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 7px 11px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.tema:hover { color: var(--fg); border-color: var(--accent); }
+.demo { background: var(--warn-soft); color: var(--warn); font-size: 13px; }
+.demo .wrap { padding-block: 7px; display: flex; gap: 8px; align-items: center; }
+
+/* piezas comunes */
+main { padding-block: 28px 56px; }
+.vista[hidden] { display: none !important; }
+.titulo { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.titulo h1 { font-size: clamp(24px, 3.2vw, 34px); font-weight: 600; line-height: 1.15; }
+.titulo p { color: var(--muted); max-width: 62ch; margin-top: 6px; }
+.card { background: var(--surface); border: 1px solid var(--border-soft); border-radius: 14px; }
+.btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); border-radius: 9px; padding: 9px 14px; cursor: pointer; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primario { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primario:hover { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-soft); white-space: nowrap; }
+.chip.ok { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.chip.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* filtros */
+.filtros { padding: 16px; display: grid; gap: 14px; margin-bottom: 18px; }
+.busqueda { display: flex; gap: 10px; }
+.busqueda input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 44px; }
+.busqueda input::placeholder { color: var(--muted); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.campo label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
+.campo select, .campo input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; min-height: 40px; }
+.resumen-res { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+
+/* tarjeta de proyecto */
+.lista { display: grid; gap: 10px; }
+.proy { padding: 16px 18px; display: grid; gap: 10px; cursor: pointer; transition: border-color .15s, transform .15s; text-align: left; width: 100%; color: inherit; font: inherit; }
+.proy:hover { border-color: var(--border); transform: translateY(-1px); }
+.proy .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.proy h3 { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.proy .meta { color: var(--muted); font-size: 13px; display: flex; gap: 6px 14px; flex-wrap: wrap; }
+.seguir { margin-left: auto; }
+.seguir[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+
+/* avance (stepper) */
+.avance { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.avance span { font-size: 11px; color: var(--muted); display: grid; gap: 5px; }
+.avance i { height: 5px; border-radius: 3px; background: var(--border); display: block; }
+.avance .hecho i { background: var(--accent); }
+.avance .actual i { background: linear-gradient(90deg, var(--accent) 50%, var(--border) 50%); }
+.avance .hecho, .avance .actual { color: var(--fg); }
+.avance.cerrado .hecho i, .avance.cerrado .actual i { background: var(--muted); }
+
+.paginas { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+
+/* detalle */
+.volver { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; margin-bottom: 14px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.volver:hover { color: var(--fg); }
+.det-cab { padding: 22px; display: grid; gap: 14px; margin-bottom: 18px; }
+.det-cab h1 { font-size: clamp(21px, 3vw, 28px); line-height: 1.25; font-weight: 600; }
+.det-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.panel { padding: 20px; display: grid; gap: 14px; }
+.panel h2 { font-size: 16px; font-weight: 600; }
+.linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.linea li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; position: relative; }
+.linea li::before { content: ""; position: absolute; left: 6.5px; top: 18px; bottom: 0; width: 2px; background: var(--border); }
+.linea li:last-child { padding-bottom: 0; }
+.linea li:last-child::before { display: none; }
+.linea .nodo { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); margin-top: 3px; box-shadow: 0 0 0 4px var(--accent-glow); }
+.linea .nodo.otro { background: var(--surface-2); border: 2px solid var(--muted); box-shadow: none; }
+.linea time { font-size: 12px; color: var(--muted); }
+.linea .desc { font-weight: 500; }
+.voto { margin-top: 8px; display: grid; gap: 5px; max-width: 360px; font-size: 12px; color: var(--muted); }
+.voto .barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--border); }
+.voto .barra b { background: var(--accent); display: block; }
+.voto .barra u { background: var(--bad); display: block; text-decoration: none; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.docs li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; flex-wrap: wrap; }
+.captura { border: 1px dashed var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; font-size: 14px; }
+.captura .estado { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.progreso { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.progreso div { height: 100%; width: 0; background: var(--accent); transition: width .5s ease; }
+
+/* agenda */
+.dia { margin-bottom: 22px; }
+.dia h2 { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: .02em; margin-bottom: 10px; text-transform: capitalize; }
+.sesion { padding: 14px 16px; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+.hora { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hora small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+.sesion h3 { font-size: 15px; font-weight: 600; }
+.pegados { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.pegados button { cursor: pointer; }
+
+/* resumen diario */
+.sel-dia { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.sel-dia button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.cambio { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--border-soft); }
+.cambio:first-child { border-top: 0; }
+.cambio .de-a { font-size: 13px; color: var(--muted); grid-column: 2; }
+.cambio .de-a s { color: var(--muted); }
+.cambio .de-a b { color: var(--fg); font-weight: 500; }
+pre.json { background: var(--code-bg); border: 1px solid var(--border-soft); border-radius: 12px; padding: 16px; overflow: auto; font: 12.5px/1.6 var(--mono); margin: 0; max-height: 440px; }
+.j-k { color: var(--accent-text); }
+.j-s { color: var(--fg); }
+.j-n { color: var(--warn); }
+.j-b { color: var(--bad); }
+
+/* estado de los datos y hoja de ruta */
+.fuentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.fuente { padding: 20px; display: grid; gap: 12px; }
+.fuente h2 { font-size: 18px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.paso { padding: 18px; display: grid; gap: 8px; }
+.paso h3 { font-size: 15px; font-weight: 600; }
+.paso p { color: var(--muted); font-size: 14px; }
+.olas { display: grid; gap: 14px; }
+.ola { padding: 20px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; }
+@media (max-width: 700px) { .ola { grid-template-columns: minmax(0, 1fr); } }
+.ola h2 { font-size: 17px; font-weight: 600; }
+.ola ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ola li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 14px; }
+.ola li b { font-weight: 600; }
+.ola li span { color: var(--muted); display: block; }
+.ola.proxima { opacity: .92; border-style: dashed; border-color: var(--border); }
+.pie { color: var(--muted); font-size: 13px; margin-top: 28px; max-width: 80ch; }
+.vacio { padding: 36px 20px; text-align: center; color: var(--muted); }
+.toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--accent); color: var(--fg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 40; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (max-width: 560px) { .sesion { grid-template-columns: minmax(0, 1fr); gap: 6px; } .top .wrap { gap: 10px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="marca" href="#consulta" aria-label="Operador Legislativo, inicio">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#10b981"/><path d="M8 21V9h4.2c2.6 0 4.2 1.3 4.2 3.5S14.800 16 12.200 16H11.300" fill="none" stroke="#0b0f17" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.500 21l4.500-12" fill="none" stroke="#0b0f17" stroke-width="2.200" stroke-linecap="round"/></svg>
+      <span>Operador Legislativo<small>Beta · Congreso de Colombia</small></span>
+    </a>
+    <nav class="nav" aria-label="Secciones" id="nav"></nav>
+    <button class="tema" id="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">Tema</button>
+  </div>
+  <div class="demo"><div class="wrap"><span class="punto" aria-hidden="true"></span><span><strong>Demostración.</strong> Todos los proyectos, personas y cifras de esta pantalla son ficticios. La beta usará los portales públicos del Congreso.</span></div></div>
+</header>
+
+<main class="wrap" id="app" tabindex="-1">
+  <section class="vista" id="v-consulta" hidden></section>
+  <section class="vista" id="v-detalle" hidden></section>
+  <section class="vista" id="v-seguimiento" hidden></section>
+  <section class="vista" id="v-agenda" hidden></section>
+  <section class="vista" id="v-resumen" hidden></section>
+  <section class="vista" id="v-datos" hidden></section>
+  <section class="vista" id="v-ruta" hidden></section>
+  <p class="pie">Los datos provienen de fuentes públicas y pueden tener retrasos o errores de interpretación. La fuente oficial es siempre el portal de origen: verifique allí antes de actuar. Esta plataforma no es asesoría jurídica ni política y no elabora perfiles de personas.</p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+/* ===================== datos de demostración (ficticios) ===================== */
+const HOY = "2026-10-14";
+const PASOS = ["Radicación", "Comisión", "Plenaria", "Conciliación", "Sanción"];
+const ETAPAS = {
+  radicado: { t: "Radicado", hecho: 1 },
+  primer_debate: { t: "En primer debate", hecho: 1, actual: true },
+  aprobado_primer_debate: { t: "Aprobado en primer debate", hecho: 2 },
+  segundo_debate: { t: "En segundo debate", hecho: 2, actual: true },
+  aprobado_plenaria: { t: "Aprobado en plenaria", hecho: 3 },
+  conciliacion: { t: "En conciliación", hecho: 3, actual: true },
+  sancionado: { t: "Sancionado", hecho: 5 },
+  archivado: { t: "Archivado", hecho: 1, cerrado: true },
+};
+const CORP = { senado: "Senado", camara: "Cámara" };
+const TIPO = { proyecto_ley: "Proyecto de ley", proyecto_acto_legislativo: "Acto legislativo" };
+
+const P = [
+  { id: "p01", num: "014/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Séptima", etapa: "primer_debate", rad: "2026-08-12",
+    titulo: "Por medio de la cual se regula el teletrabajo en zonas rurales y se dictan otras disposiciones",
+    estado: "Con ponencia positiva para primer debate", autores: ["H.S. Ana Pérez", "H.S. Luis Gómez"], captura: "2026-10-14T07:12", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-08-12", d: "Radicado en la Secretaría General del Senado" },
+      { t: "publicacion_gaceta", f: "2026-08-19", d: "Publicado el texto original en la Gaceta del Congreso" },
+      { t: "reparto", f: "2026-09-03", d: "Repartido a la Comisión Séptima Constitucional Permanente" },
+      { t: "ponencia_primer_debate", f: "2026-10-08", d: "Presentada ponencia positiva para primer debate", inst: "Comisión Séptima" } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Gaceta del Congreso n.º 1.245/2026", "Gaceta"], ["Ponencia para primer debate", "Ponencia"]] },
+  { id: "p02", num: "032/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Primera", etapa: "aprobado_primer_debate", rad: "2026-07-28",
+    titulo: "Por la cual se fortalece la protección de datos personales de niños, niñas y adolescentes en entornos digitales",
+    estado: "Aprobado en primer debate, pendiente de ponencia para plenaria", autores: ["H.S. Marta Cifuentes"], captura: "2026-10-14T07:12", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-07-28", d: "Radicado en la Secretaría General del Senado" },
+      { t: "ponencia_primer_debate", f: "2026-09-09", d: "Presentada ponencia para primer debate", inst: "Comisión Primera" },
+      { t: "aprobacion_comision", f: "2026-10-13", d: "Aprobado en primer debate", inst: "Comisión Primera", vot: { res: "aprobado", fav: 11, con: 2 } } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Texto aprobado en primer debate", "Gaceta"]] },
+  { id: "p03", num: "087/2026", corp: "camara", tipo: "proyecto_ley", com: "Comisión Tercera", etapa: "segundo_debate", rad: "2026-07-24",
+    titulo: "Por medio de la cual se establecen incentivos a la movilidad eléctrica en el transporte público urbano",
+    estado: "En espera de ponencia para segundo debate en plenaria", autores: ["H.R. Camilo Restrepo", "H.R. Laura Quiñones"], captura: "2026-10-14T07:14", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-07-24", d: "Radicado en la Secretaría General de la Cámara" },
+      { t: "aprobacion_comision", f: "2026-09-30", d: "Aprobado en primer debate", inst: "Comisión Tercera", vot: { res: "aprobado", fav: 24, con: 3 } },
+      { t: "ponencia_segundo_debate", f: "2026-10-12", d: "Designados ponentes para segundo debate", inst: "Plenaria de la Cámara" } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Informe de ponencia para segundo debate", "Informe"]] },
+  { id: "p04", num: "101/2026", corp: "camara", tipo: "proyecto_ley", com: "Comisión Cuarta", etapa: "radicado", rad: "2026-10-06",
+    titulo: "Por medio de la cual se modifica el régimen de cobro de servicios públicos domiciliarios en estratos 1 y 2",
+    estado: "Radicado, pendiente de reparto", autores: ["H.R. Julián Arango"], captura: "2026-10-14T07:14", origen: "programada",
+    hitos: [{ t: "radicacion", f: "2026-10-06", d: "Radicado en la Secretaría General de la Cámara" }],
+    docs: [["Texto radicado", "Texto radicado"]] },
+  { id: "p05", num: "113/2026", corp: "camara", tipo: "proyecto_acto_legislativo", com: "Comisión Primera", etapa: "primer_debate", rad: "2026-08-20",
+    titulo: "Por el cual se reforma el artículo 134 de la Constitución Política en materia de suplencias",
+    estado: "Con ponencia para primer debate, pendiente de fecha", autores: ["H.R. Sofía Mejía", "H.R. Andrés Palacio"], captura: "2026-10-14T07:15", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-08-20", d: "Radicado en la Secretaría General de la Cámara" },
+      { t: "reparto", f: "2026-09-10", d: "Repartido a la Comisión Primera Constitucional Permanente" } ],
+    docs: [["Texto radicado", "Texto radicado"]] },
+  { id: "p06", num: "041/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Quinta", etapa: "aprobado_plenaria", rad: "2026-07-22",
+    titulo: "Por medio de la cual se crea el programa nacional de restauración de humedales y se dictan otras disposiciones",
+    estado: "Aprobado en plenaria del Senado, pasa a la otra Cámara", autores: ["H.S. Ricardo Valencia"], captura: "2026-10-14T07:12", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-07-22", d: "Radicado en la Secretaría General del Senado" },
+      { t: "aprobacion_comision", f: "2026-09-02", d: "Aprobado en primer debate", inst: "Comisión Quinta", vot: { res: "aprobado", fav: 12, con: 1 } },
+      { t: "aprobacion_plenaria", f: "2026-10-07", d: "Aprobado en segundo debate", inst: "Plenaria del Senado", vot: { res: "aprobado", fav: 71, con: 9 } } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Texto aprobado en plenaria", "Gaceta"]] },
+  { id: "p07", num: "058/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Séptima", etapa: "primer_debate", rad: "2026-08-04",
+    titulo: "Por medio de la cual se adoptan medidas para la salud mental en el entorno laboral",
+    estado: "En primer debate, discusión aplazada", autores: ["H.S. Ana Pérez"], captura: "2026-10-14T07:12", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-08-04", d: "Radicado en la Secretaría General del Senado" },
+      { t: "ponencia_primer_debate", f: "2026-09-24", d: "Presentada ponencia para primer debate", inst: "Comisión Séptima" } ],
+    docs: [["Texto radicado", "Texto radicado"]] },
+  { id: "p08", num: "073/2026", corp: "camara", tipo: "proyecto_ley", com: "Comisión Segunda", etapa: "archivado", rad: "2025-08-12",
+    titulo: "Por medio de la cual se regula el uso de drones en actividades de vigilancia en espacio público",
+    estado: "Archivado por tránsito de legislatura", autores: ["H.R. Natalia Cuéllar"], captura: "2026-10-14T07:15", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2025-08-12", d: "Radicado en la Secretaría General de la Cámara" },
+      { t: "archivo", f: "2026-06-20", d: "Archivado por vencimiento de términos" } ],
+    docs: [["Texto radicado", "Texto radicado"]] },
+  { id: "p09", num: "029/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Tercera", etapa: "conciliacion", rad: "2026-03-10",
+    titulo: "Por la cual se establece el régimen de beneficios para micro y pequeñas empresas formalizadas",
+    estado: "Texto en conciliación entre ambas Cámaras", autores: ["H.S. Pedro Naranjo", "H.R. Daniela Ospina"], captura: "2026-10-14T07:13", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-03-10", d: "Radicado en la Secretaría General del Senado" },
+      { t: "aprobacion_plenaria", f: "2026-09-16", d: "Aprobado en plenaria del Senado", inst: "Plenaria del Senado", vot: { res: "aprobado", fav: 64, con: 12 } },
+      { t: "aprobacion_plenaria", f: "2026-10-01", d: "Aprobado en plenaria de la Cámara con modificaciones", inst: "Plenaria de la Cámara", vot: { res: "aprobado", fav: 98, con: 21 } },
+      { t: "conciliacion", f: "2026-10-09", d: "Designada comisión accidental de conciliación" } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Texto aprobado en la Cámara", "Gaceta"]] },
+  { id: "p10", num: "095/2026", corp: "camara", tipo: "proyecto_ley", com: "Comisión Sexta", etapa: "primer_debate", rad: "2026-09-15",
+    titulo: "Por medio de la cual se promueve el acceso a internet de banda ancha en instituciones educativas rurales",
+    estado: "Con ponencia para primer debate", autores: ["H.R. Camilo Restrepo"], captura: "2026-10-14T07:14", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-09-15", d: "Radicado en la Secretaría General de la Cámara" },
+      { t: "reparto", f: "2026-09-29", d: "Repartido a la Comisión Sexta Constitucional Permanente" } ],
+    docs: [["Texto radicado", "Texto radicado"]] },
+  { id: "p11", num: "052/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Cuarta", etapa: "sancionado", rad: "2026-02-18",
+    titulo: "Por medio de la cual se modifican los plazos de la declaración y pago del impuesto predial en municipios de sexta categoría",
+    estado: "Sancionado como ley de la República", autores: ["H.S. Marta Cifuentes", "H.R. Julián Arango"], captura: "2026-10-14T07:13", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-02-18", d: "Radicado en la Secretaría General del Senado" },
+      { t: "aprobacion_plenaria", f: "2026-09-23", d: "Aprobado en segundo debate", inst: "Plenaria del Senado", vot: { res: "aprobado", fav: 80, con: 4 } },
+      { t: "sancion", f: "2026-10-05", d: "Sancionado por el Presidente de la República" } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Texto sancionado", "Gaceta"]] },
+  { id: "p12", num: "066/2026", corp: "senado", tipo: "proyecto_ley", com: "Comisión Primera", etapa: "primer_debate", rad: "2026-08-27",
+    titulo: "Por medio de la cual se dictan normas para la transparencia en la contratación de obras con recursos de regalías",
+    estado: "Con ponencia para primer debate", autores: ["H.S. Ricardo Valencia", "H.S. Luis Gómez"], captura: "2026-10-14T07:12", origen: "programada",
+    hitos: [
+      { t: "radicacion", f: "2026-08-27", d: "Radicado en la Secretaría General del Senado" },
+      { t: "ponencia_primer_debate", f: "2026-10-02", d: "Presentada ponencia para primer debate", inst: "Comisión Primera" } ],
+    docs: [["Texto radicado", "Texto radicado"], ["Ponencia para primer debate", "Ponencia"]] },
+];
+const COMISIONES = [...new Set(P.map((p) => p.com))].sort();
+
+const SESIONES = [
+  { id: "s1", f: "2026-10-15", h: "09:00", tipo: "comision", corp: "senado", com: "Comisión Séptima", p: ["p01", "p07"], lugar: "Orden del día publicado" },
+  { id: "s2", f: "2026-10-15", h: "14:00", tipo: "comision", corp: "camara", com: "Comisión Tercera", p: ["p03"], lugar: "Orden del día publicado" },
+  { id: "s3", f: "2026-10-20", h: "10:00", tipo: "comision", corp: "senado", com: "Comisión Primera", p: ["p02", "p12"], lugar: "Orden del día publicado" },
+  { id: "s4", f: "2026-10-21", h: "15:00", tipo: "plenaria", corp: "camara", com: "", p: ["p03", "p09"], lugar: "Orden del día publicado" },
+  { id: "s5", f: "2026-10-22", h: "09:30", tipo: "comision", corp: "camara", com: "Comisión Primera", p: ["p05"], lugar: "Orden del día publicado" },
+  { id: "s6", f: "2026-10-27", h: "15:00", tipo: "plenaria", corp: "senado", com: "", p: ["p02"], lugar: "Orden del día publicado" },
+];
+
+const RESUMENES = {
+  "2026-10-14": { cambios: [
+    { p: "p02", tipo: "cambio_estado", de: "Con ponencia para primer debate", a: "Aprobado en primer debate", f: "2026-10-13" },
+    { p: "p02", tipo: "cambio_etapa", de: "primer_debate", a: "aprobado_primer_debate", f: "2026-10-13" },
+    { p: "p01", tipo: "hito_nuevo", de: null, a: "Presentada ponencia positiva para primer debate", f: "2026-10-08" },
+    { p: "p03", tipo: "hito_nuevo", de: null, a: "Designados ponentes para segundo debate", f: "2026-10-12" } ], sesiones: ["s4"] },
+  "2026-10-13": { cambios: [
+    { p: "p09", tipo: "hito_nuevo", de: null, a: "Designada comisión accidental de conciliación", f: "2026-10-09" } ], sesiones: [] },
+  "2026-10-09": { cambios: [], sesiones: [] },
+};
+
+const ESTADO_DATOS = [
+  { fuente: "senado", ultima: "2026-10-14T07:21", estado: "completada", proyectos: P.filter((p) => p.corp === "senado").length, captura: "2026-10-14T07:12" },
+  { fuente: "camara", ultima: "2026-10-14T07:24", estado: "completada", proyectos: P.filter((p) => p.corp === "camara").length, captura: "2026-10-14T07:15" },
+];
+
+/* ===================== utilidades ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const porId = (id) => P.find((p) => p.id === id);
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function fechaLarga(iso) { const [a, m, d] = iso.slice(0, 10).split("-").map(Number); return `${d} de ${MESES[m - 1]} de ${a}`; }
+function fechaDia(iso) { const [a, m, d] = iso.split("-").map(Number); const dt = new Date(Date.UTC(a, m - 1, d)); return `${DIAS[dt.getUTCDay()]} ${d} de ${MESES[m - 1]}`; }
+function fechaHora(iso) { const [f, h] = iso.split("T"); const [, m, d] = f.split("-").map(Number); return `${d} ${MESES[m - 1].slice(0, 3)}, ${h}`; }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 2600); }
+
+/* seguimiento local: vive solo en el navegador del visitante (RF-TRK-09) */
+let siguiendo = new Set();
+try { siguiendo = new Set(JSON.parse(localStorage.getItem("ol.seguimiento.demo") || "[]")); } catch { /* sin almacenamiento */ }
+function guardarSeguimiento() { try { localStorage.setItem("ol.seguimiento.demo", JSON.stringify([...siguiendo])); } catch { /* ignorar */ } }
+function alternar(id) { siguiendo.has(id) ? siguiendo.delete(id) : siguiendo.add(id); guardarSeguimiento(); }
+
+/* ===================== piezas de interfaz ===================== */
+function avanceHtml(p) {
+  const e = ETAPAS[p.etapa];
+  return `<div class="avance${e.cerrado ? " cerrado" : ""}" role="img" aria-label="Avance: ${esc(e.t)}">${PASOS.map((n, i) => {
+    const clase = i < e.hecho ? "hecho" : i === e.hecho && e.actual ? "actual" : "";
+    return `<span class="${clase}"><i></i>${n}</span>`;
+  }).join("")}</div>`;
+}
+function chipEtapa(p) {
+  const e = ETAPAS[p.etapa];
+  const k = e.cerrado ? "bad" : p.etapa === "sancionado" ? "ok" : "";
+  return `<span class="chip ${k}">${esc(e.t)}</span>`;
+}
+function botonSeguir(id) {
+  const s = siguiendo.has(id);
+  return `<button class="btn seguir" type="button" data-seguir="${id}" aria-pressed="${s}">${s ? "★ Siguiendo" : "☆ Seguir"}</button>`;
+}
+function tarjeta(p) {
+  return `<article class="card proy" data-abrir="${p.id}" tabindex="0" role="link" aria-label="Abrir proyecto ${esc(p.num)} ${esc(CORP[p.corp])}">
+    <div class="fila"><span class="eyebrow num">${esc(p.num)} · ${esc(CORP[p.corp])}</span>${chipEtapa(p)}<span class="chip">${esc(TIPO[p.tipo])}</span>${botonSeguir(p.id)}</div>
+    <h3>${esc(p.titulo)}</h3>
+    <div class="meta"><span>${esc(p.com)}</span><span>Radicado el ${fechaLarga(p.rad)}</span><span>${esc(p.autores.join(", "))}</span></div>
+    ${avanceHtml(p)}
+  </article>`;
+}
+
+/* ===================== vistas ===================== */
+const filtros = { q: "", corp: "", tipo: "", com: "", desde: "", pagina: 1 };
+const TAM = 5;
+
+function vistaConsulta() {
+  const el = $("#v-consulta");
+  if (!el.dataset.listo) {
+    el.dataset.listo = "1";
+    el.innerHTML = `
+      <div class="titulo"><div><h1>Consulta de proyectos</h1><p>Busque por texto, corporación, comisión o fecha de radicación. Siga los proyectos que le interesan: la lista queda solo en su navegador.</p></div></div>
+      <form class="card filtros" id="f" role="search" aria-label="Buscar proyectos">
+        <div class="busqueda"><input id="f-q" type="search" placeholder="Ej.: teletrabajo, datos personales, regalías…" aria-label="Texto a buscar" autocomplete="off"><button class="btn primario" type="submit">Buscar</button></div>
+        <div class="rejilla">
+          <div class="campo"><label for="f-corp">Corporación</label><select id="f-corp"><option value="">Todas</option><option value="senado">Senado</option><option value="camara">Cámara</option></select></div>
+          <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option><option value="proyecto_ley">Proyecto de ley</option><option value="proyecto_acto_legislativo">Acto legislativo</option></select></div>
+          <div class="campo"><label for="f-com">Comisión</label><select id="f-com"><option value="">Todas</option>${COMISIONES.map((c) => `<option>${c}</option>`).join("")}</select></div>
+          <div class="campo"><label for="f-desde">Radicado desde</label><input id="f-desde" type="date" min="2025-01-01" max="${HOY}"></div>
+        </div>
+      </form>
+      <div class="resumen-res" id="res-cab"></div><div class="lista" id="res"></div><div class="paginas" id="pag"></div>`;
+    const aplicar = () => { filtros.q = $("#f-q").value.trim(); filtros.corp = $("#f-corp").value; filtros.tipo = $("#f-tipo").value; filtros.com = $("#f-com").value; filtros.desde = $("#f-desde").value; filtros.pagina = 1; pintarResultados(); };
+    $("#f").addEventListener("submit", (e) => { e.preventDefault(); aplicar(); });
+    ["#f-corp", "#f-tipo", "#f-com", "#f-desde"].forEach((s) => $(s).addEventListener("change", aplicar));
+    $("#f-q").addEventListener("input", aplicar);
+  }
+  pintarResultados();
+}
+function filtrar() {
+  const q = filtros.q.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+  return P.filter((p) => {
+    const texto = `${p.titulo} ${p.estado} ${p.autores.join(" ")} ${p.num}`.toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+    return (!q || q.split(/\s+/).every((w) => texto.includes(w))) && (!filtros.corp || p.corp === filtros.corp) && (!filtros.tipo || p.tipo === filtros.tipo) && (!filtros.com || p.com === filtros.com) && (!filtros.desde || p.rad >= filtros.desde);
+  }).sort((a, b) => (a.rad < b.rad ? 1 : -1));
+}
+function pintarResultados() {
+  const r = filtrar();
+  const paginas = Math.max(1, Math.ceil(r.length / TAM));
+  filtros.pagina = Math.min(filtros.pagina, paginas);
+  const desde = (filtros.pagina - 1) * TAM;
+  $("#res-cab").innerHTML = `<span><strong class="num">${r.length}</strong> ${r.length === 1 ? "proyecto" : "proyectos"}${r.length ? ` · página ${filtros.pagina} de ${paginas}` : ""}</span><span>Ordenados por fecha de radicación, del más reciente</span>`;
+  $("#res").innerHTML = r.length ? r.slice(desde, desde + TAM).map(tarjeta).join("") : `<div class="card vacio">Ningún proyecto coincide con esos filtros. Pruebe con menos palabras o quite un filtro.</div>`;
+  $("#pag").innerHTML = paginas > 1 ? `<button class="btn" type="button" data-pag="-1" ${filtros.pagina === 1 ? "disabled" : ""}>← Anterior</button><button class="btn" type="button" data-pag="1" ${filtros.pagina === paginas ? "disabled" : ""}>Siguiente →</button>` : "";
+}
+
+function vistaDetalle(id) {
+  const p = porId(id);
+  const el = $("#v-detalle");
+  if (!p) { el.innerHTML = `<div class="card vacio">No existe un proyecto con ese identificador. En la beta, una captura por número lo trae desde el portal.</div>`; return; }
+  const e = ETAPAS[p.etapa];
+  const hitos = [...p.hitos].sort((a, b) => (a.f < b.f ? 1 : -1));
+  el.innerHTML = `
+    <button class="volver" type="button" data-volver>← Volver a la consulta</button>
+    <section class="card det-cab">
+      <div class="fila" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="eyebrow num">${esc(p.num)} · ${esc(CORP[p.corp])}</span>${chipEtapa(p)}<span class="chip">${esc(TIPO[p.tipo])}</span></div>
+      <h1>${esc(p.titulo)}</h1>
+      ${avanceHtml(p)}
+      <div class="det-acciones">${botonSeguir(p.id)}<a class="btn" href="#detalle-${p.id}" data-portal>Ver en el portal oficial ↗</a></div>
+    </section>
+    <div class="cols">
+      <section class="card panel"><h2>Línea de tiempo</h2>
+        <ol class="linea">${hitos.map((h) => `<li><span class="nodo${h.t === "archivo" ? " otro" : ""}"></span><div><time class="num">${fechaLarga(h.f)}${h.inst ? " · " + esc(h.inst) : ""}</time><div class="desc">${esc(h.d)}</div>${h.vot ? `<div class="voto"><div class="barra" role="img" aria-label="${h.vot.fav} a favor y ${h.vot.con} en contra"><b style="width:${(h.vot.fav / (h.vot.fav + h.vot.con)) * 100}%"></b><u style="width:${(h.vot.con / (h.vot.fav + h.vot.con)) * 100}%"></u></div><span class="num"><strong style="color:var(--accent-text)">${h.vot.fav}</strong> a favor · <strong style="color:var(--bad)">${h.vot.con}</strong> en contra · resultado: ${h.vot.res}</span></div>` : ""}</div></li>`).join("")}</ol>
+      </section>
+      <div style="display:grid;gap:18px;min-width:0">
+        <section class="card panel"><h2>Ficha</h2>
+          <dl class="kv"><dt>Estado</dt><dd>${esc(p.estado)}</dd><dt>Comisión</dt><dd>${esc(p.com)}</dd><dt>Radicado</dt><dd>${fechaLarga(p.rad)}</dd><dt>Autores</dt><dd>${esc(p.autores.join(", "))}</dd></dl>
+        </section>
+        <section class="card panel"><h2>Documentos</h2>
+          <ul class="docs">${p.docs.map((d) => `<li><span>${esc(d[0])}</span><span class="chip">${esc(d[1])}</span></li>`).join("")}</ul>
+          <p style="font-size:13px;color:var(--muted)">Se enlazan los originales del portal. La descarga desde esta plataforma se habilita fuente por fuente, cuando las condiciones de uso de cada portal queden registradas.</p>
+        </section>
+        <section class="card panel"><h2>Actualidad de los datos</h2>
+          <div class="captura" id="captura">
+            <div class="estado"><span class="punto" style="color:var(--accent)"></span><span>Última captura: <strong class="num" id="cap-fecha">${fechaHora(p.captura)}</strong> · origen <span id="cap-origen">${esc(p.origen)}</span></span></div>
+            <div class="progreso" hidden id="cap-bar"><div></div></div>
+            <div style="color:var(--muted);font-size:13px" id="cap-msg">La corrida programada actualiza todos los proyectos de lunes a viernes. Si necesita el dato más reciente de este proyecto, pida una captura.</div>
+            <button class="btn primario" type="button" id="cap-btn">Actualizar este proyecto ahora</button>
+          </div>
+        </section>
+      </div>
+    </div>`;
+}
+function simularCaptura(id) {
+  const p = porId(id), btn = $("#cap-btn"), bar = $("#cap-bar"), msg = $("#cap-msg");
+  btn.disabled = true; bar.hidden = false;
+  const pasos = [["en_cola", "Solicitud recibida (202): en cola", 12], ["en_curso", "Consultando el portal de origen…", 55], ["completada", "Captura completada. Se guardó con origen «demanda».", 100]];
+  pasos.forEach(([est, texto, pct], i) => setTimeout(() => {
+    msg.textContent = texto; bar.firstElementChild.style.width = pct + "%";
+    if (est === "completada") {
+      p.captura = HOY + "T" + new Date().toTimeString().slice(0, 5); p.origen = "demanda";
+      $("#cap-fecha").textContent = fechaHora(p.captura); $("#cap-origen").textContent = "demanda";
+      btn.disabled = false; btn.textContent = "Volver a actualizar";
+    }
+  }, 700 * (i + 1)));
+}
+
+function vistaSeguimiento() {
+  const l = P.filter((p) => siguiendo.has(p.id));
+  $("#v-seguimiento").innerHTML = `
+    <div class="titulo"><div><h1>Mi seguimiento</h1><p>Los proyectos que usted sigue se guardan solo en este navegador, sin cuenta y sin registro. Si borra los datos del sitio, la lista se pierde.</p></div></div>
+    ${l.length ? `<div class="lista">${l.map(tarjeta).join("")}</div>` : `<div class="card vacio"><strong style="color:var(--fg)">Aún no sigue ningún proyecto.</strong><br>Pulse «Seguir» en cualquier proyecto de la consulta y aparecerá aquí.<br><br><button class="btn primario" type="button" data-ir="consulta">Ir a la consulta</button></div>`}`;
+}
+
+function vistaAgenda() {
+  const el = $("#v-agenda");
+  if (!el.dataset.listo) {
+    el.dataset.listo = "1";
+    el.innerHTML = `<div class="titulo"><div><h1>Agenda de sesiones</h1><p>Sesiones de comisión y plenarias de las próximas semanas, con los proyectos que están en el orden del día.</p></div>
+      <div class="campo"><label for="a-tipo">Mostrar</label><select id="a-tipo"><option value="">Comisiones y plenarias</option><option value="comision">Solo comisiones</option><option value="plenaria">Solo plenarias</option></select></div></div><div id="a-lista"></div>`;
+    $("#a-tipo").addEventListener("change", pintarAgenda);
+  }
+  pintarAgenda();
+}
+function pintarAgenda() {
+  const t = $("#a-tipo").value;
+  const dias = {};
+  SESIONES.filter((s) => !t || s.tipo === t).forEach((s) => (dias[s.f] = dias[s.f] || []).push(s));
+  $("#a-lista").innerHTML = Object.keys(dias).sort().map((f) => `<section class="dia"><h2>${fechaDia(f)}</h2>${dias[f].map((s) => `<article class="card sesion">
+    <div class="hora">${s.h}<small>Bogotá</small></div>
+    <div><div class="fila" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><h3>${s.tipo === "plenaria" ? "Plenaria" : esc(s.com)} · ${esc(CORP[s.corp])}</h3><span class="chip ${s.tipo === "plenaria" ? "ok" : ""}">${s.tipo === "plenaria" ? "Plenaria" : "Comisión"}</span></div>
+    <div class="pegados">${s.p.map((id) => `<button class="chip" type="button" data-abrir="${id}">${esc(porId(id).num)} · ${esc(porId(id).titulo.slice(0, 44))}…</button>`).join("")}</div></div></article>`).join("")}</section>`).join("") || `<div class="card vacio">No hay sesiones para ese filtro.</div>`;
+}
+
+function jsonColor(v, nivel = 0) {
+  const sp = "  ".repeat(nivel), sp2 = "  ".repeat(nivel + 1);
+  if (v === null) return `<span class="j-b">null</span>`;
+  if (typeof v === "string") return `<span class="j-s">"${esc(v)}"</span>`;
+  if (typeof v === "number") return `<span class="j-n">${v}</span>`;
+  if (typeof v === "boolean") return `<span class="j-b">${v}</span>`;
+  if (Array.isArray(v)) return v.length ? `[\n${v.map((x) => sp2 + jsonColor(x, nivel + 1)).join(",\n")}\n${sp}]` : "[]";
+  return `{\n${Object.entries(v).map(([k, x]) => `${sp2}<span class="j-k">"${esc(k)}"</span>: ${jsonColor(x, nivel + 1)}`).join(",\n")}\n${sp}}`;
+}
+function jsonDelDia(f) {
+  const r = RESUMENES[f];
+  return {
+    schemaVersion: "1", fecha: f, sinNovedad: !r.cambios.length && !r.sesiones.length,
+    cambios: r.cambios.map((c) => ({ proyectoId: c.p, numero: porId(c.p).num, tipoCambio: c.tipo, valorAnterior: c.de, valorNuevo: c.a, fecha: c.f, urlFuente: `https://portal.ejemplo.gov.co/${porId(c.p).num.replace("/", "-")}` })),
+    sesionesNuevas: r.sesiones.map((id) => { const s = SESIONES.find((x) => x.id === id); return { id: s.id, tipo: s.tipo, corporacion: s.corp, comision: s.com || null, fechaHora: `${s.f}T${s.h}:00-05:00`, proyectoIds: s.p }; }),
+    generadoAt: `${f}T07:30:00-05:00`,
+  };
+}
+let diaResumen = "2026-10-14";
+const ROT = { cambio_estado: "Cambio de estado", cambio_etapa: "Cambio de etapa", hito_nuevo: "Hito nuevo", otro: "Otro cambio" };
+function vistaResumen() {
+  const el = $("#v-resumen");
+  const r = RESUMENES[diaResumen];
+  el.innerHTML = `
+    <div class="titulo"><div><h1>Resumen diario</h1><p>Cada día hábil, la plataforma compara lo capturado con lo del día anterior y publica un solo documento con todos los proyectos que cambiaron. Es la misma información en pantalla y en JSON, para que sus sistemas la consuman.</p></div></div>
+    <div class="sel-dia" role="group" aria-label="Día del resumen">${Object.keys(RESUMENES).sort().reverse().map((f) => `<button class="btn" type="button" data-dia="${f}" aria-pressed="${f === diaResumen}">${fechaDia(f)}</button>`).join("")}</div>
+    <div class="cols">
+      <section class="card panel"><h2>${r.cambios.length || r.sesiones.length ? `${r.cambios.length} ${r.cambios.length === 1 ? "cambio" : "cambios"} y ${r.sesiones.length} ${r.sesiones.length === 1 ? "sesión nueva" : "sesiones nuevas"}` : "Sin novedad"}</h2>
+        ${r.cambios.length || r.sesiones.length ? `<div>${r.cambios.map((c) => `<div class="cambio"><span class="chip ${c.tipo === "hito_nuevo" ? "ok" : "warn"}">${ROT[c.tipo]}</span><div><a href="#proyecto-${c.p}" data-abrir="${c.p}"><strong>${esc(porId(c.p).num)} ${esc(CORP[porId(c.p).corp])}</strong></a> <span style="color:var(--muted)">· ${esc(porId(c.p).titulo.slice(0, 70))}…</span></div><div class="de-a">${c.de ? `<s>${esc(c.de)}</s> → ` : ""}<b>${esc(c.a)}</b> · ${fechaLarga(c.f)}</div></div>`).join("")}${r.sesiones.map((id) => { const s = SESIONES.find((x) => x.id === id); return `<div class="cambio"><span class="chip">Sesión nueva</span><div><strong>${s.tipo === "plenaria" ? "Plenaria" : esc(s.com)} · ${esc(CORP[s.corp])}</strong></div><div class="de-a"><b>${fechaDia(s.f)}, ${s.h}</b> · ${s.p.length} ${s.p.length === 1 ? "proyecto" : "proyectos"} en el orden del día</div></div>`; }).join("")}</div>` : `<p style="color:var(--muted)">La corrida del día no encontró cambios. Los fines de semana y festivos no hay corrida: el resumen del siguiente día hábil cubre todo lo ocurrido desde el último.</p>`}
+      </section>
+      <section class="card panel"><h2>El mismo día en JSON</h2><pre class="json" tabindex="0" aria-label="Documento JSON del resumen diario">${jsonColor(jsonDelDia(diaResumen))}</pre>
+        <div><button class="btn" type="button" data-copiar>Copiar JSON</button> <span style="color:var(--muted);font-size:13px">GET /v1/resumen-diario?fecha=${diaResumen}</span></div></section>
+    </div>`;
+}
+
+function vistaDatos() {
+  $("#v-datos").innerHTML = `
+    <div class="titulo"><div><h1>Estado de los datos</h1><p>Qué tan frescos están los datos de cada fuente. Se actualizan de lunes a viernes; cada proyecto muestra la fecha de su última captura.</p></div></div>
+    <div class="fuentes">${ESTADO_DATOS.map((d) => `<section class="card fuente"><h2>${CORP[d.fuente]} <span class="chip ok"><span class="punto"></span>Corrida completada</span></h2>
+      <dl class="kv"><dt>Última corrida</dt><dd class="num">${fechaHora(d.ultima)}</dd><dt>Última captura</dt><dd class="num">${fechaHora(d.captura)}</dd><dt>Proyectos en la base</dt><dd class="num">${d.proyectos}</dd></dl></section>`).join("")}</div>
+    <div class="titulo"><div><h2 style="font-size:20px">Cómo llegan los datos</h2></div></div>
+    <div class="pasos">
+      <article class="card paso"><span class="eyebrow">Cada día hábil</span><h3>Captura de los portales públicos</h3><p>Se leen con respeto: identificándose, con pausas y sin esquivar bloqueos. Solo proyectos en trámite de la legislatura actual.</p></article>
+      <article class="card paso"><span class="eyebrow">Después de cargar</span><h3>Detección de cambios</h3><p>Se compara cada proyecto con lo de la corrida anterior: estado, etapa, comisión, hitos y documentos nuevos.</p></article>
+      <article class="card paso"><span class="eyebrow">A demanda</span><h3>Captura de un proyecto puntual</h3><p>Si falta un proyecto o necesita el dato más reciente, la captura por número lo trae en segundos y lo guarda con su origen.</p></article>
+      <article class="card paso"><span class="eyebrow">Siempre</span><h3>Verificación en la fuente</h3><p>Cada dato indica de qué portal viene y cuándo se capturó. El portal oficial sigue siendo la fuente de verdad.</p></article>
+    </div>`;
+}
+
+function vistaRuta() {
+  const ok = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="var(--accent)"/><path d="M5 9.200l2.700 2.700L13 6.500" fill="none" stroke="#0b0f17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const pr = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="var(--muted)" stroke-width="1.500" stroke-dasharray="3 3"/></svg>`;
+  $("#v-ruta").innerHTML = `
+    <div class="titulo"><div><h1>Alcance y hoja de ruta</h1><p>Lo que ya está en la beta de apertura y lo que se construye después. Las fechas de las siguientes entregas las define el equipo del producto.</p></div></div>
+    <div class="olas">
+      <section class="card ola"><div><span class="chip ok">En la beta</span><h2 style="margin-top:10px">Ola 1<br>Seguimiento</h2></div>
+        <ul>
+          <li>${ok}<div><b>Consulta con filtros</b><span>Texto, corporación, tipo, comisión y fecha de radicación, con paginación.</span></div></li>
+          <li>${ok}<div><b>Línea de tiempo de cada proyecto</b><span>Hitos, estado, etapa, votación del debate y documentos enlazados al portal.</span></div></li>
+          <li>${ok}<div><b>Agenda de sesiones</b><span>Comisiones y plenarias, con los proyectos del orden del día.</span></div></li>
+          <li>${ok}<div><b>Resumen diario en pantalla y en JSON</b><span>Todo lo que cambió, para personas y para sistemas.</span></div></li>
+          <li>${ok}<div><b>Seguimiento propio sin cuenta</b><span>Los proyectos que elige se guardan en su navegador.</span></div></li>
+          <li>${ok}<div><b>Captura a demanda y estado de los datos</b><span>Un proyecto puntual en segundos, con la frescura de cada fuente a la vista.</span></div></li>
+        </ul></section>
+      <section class="card ola proxima"><div><span class="chip warn">Después de la apertura</span><h2 style="margin-top:10px">Ola 2<br>Análisis</h2></div>
+        <ul>
+          <li>${pr}<div><b>Impacto fiscal y social</b><span>Extraído del texto radicado, con la evidencia citada. Si el texto no lo dice, se declara «no reportado»: no se estima.</span></div></li>
+          <li>${pr}<div><b>Brief y ficha técnica en Word</b><span>Documentos listos para llevar a la reunión, con la marca de la plataforma.</span></div></li>
+        </ul></section>
+      <section class="card ola proxima"><div><span class="chip warn">Después de la apertura</span><h2 style="margin-top:10px">Ola 3<br>Medios</h2></div>
+        <ul>
+          <li>${pr}<div><b>Monitoreo de medios</b><span>Noticias de medios institucionales y de los más leídos del país y del mundo, relacionadas con cada proyecto, sin análisis de sentimiento.</span></div></li>
+        </ul></section>
+      <section class="card ola proxima"><div><span class="chip">Fuera de la beta</span><h2 style="margin-top:10px">Más adelante</h2></div>
+        <ul>
+          <li>${pr}<div><b>Cuentas y alertas</b><span>Avisos por correo y WhatsApp cuando un proyecto seguido cambie.</span></div></li>
+          <li>${pr}<div><b>Suscripción comercial</b><span>El lanzamiento comercial está previsto para febrero de 2027; la beta es gratuita.</span></div></li>
+        </ul></section>
+    </div>`;
+}
+
+/* ===================== navegación ===================== */
+const SECCIONES = [["consulta", "Consulta"], ["seguimiento", "Mi seguimiento"], ["agenda", "Agenda"], ["resumen", "Resumen diario"], ["datos", "Estado de los datos"], ["ruta", "Alcance"]];
+$("#nav").innerHTML = SECCIONES.map(([k, t]) => `<a href="#${k}" data-nav="${k}">${t}</a>`).join("");
+function ruta() {
+  const h = (location.hash || "#consulta").slice(1);
+  let vista = h, id = null;
+  if (h.startsWith("proyecto-")) { vista = "detalle"; id = h.slice(9); }
+  if (!["consulta", "detalle", "seguimiento", "agenda", "resumen", "datos", "ruta"].includes(vista)) vista = "consulta";
+  document.querySelectorAll(".vista").forEach((s) => (s.hidden = s.id !== "v-" + vista));
+  document.querySelectorAll("#nav a").forEach((a) => (a.getAttribute("data-nav") === (vista === "detalle" ? "consulta" : vista) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  ({ consulta: vistaConsulta, seguimiento: vistaSeguimiento, agenda: vistaAgenda, resumen: vistaResumen, datos: vistaDatos, ruta: vistaRuta }[vista] || (() => vistaDetalle(id)))();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", ruta);
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  const seg = t.closest("[data-seguir]");
+  if (seg) { e.stopPropagation(); alternar(seg.dataset.seguir); toast(siguiendo.has(seg.dataset.seguir) ? "Proyecto agregado a su seguimiento (solo en este navegador)" : "Proyecto retirado de su seguimiento"); ruta(); return; }
+  const ab = t.closest("[data-abrir]"); if (ab) { location.hash = "proyecto-" + ab.dataset.abrir; return; }
+  if (t.closest("[data-volver]")) { history.length > 1 ? history.back() : (location.hash = "consulta"); return; }
+  const ir = t.closest("[data-ir]"); if (ir) { location.hash = ir.dataset.ir; return; }
+  const pg = t.closest("[data-pag]"); if (pg) { filtros.pagina += Number(pg.dataset.pag); pintarResultados(); return; }
+  const dia = t.closest("[data-dia]"); if (dia) { diaResumen = dia.dataset.dia; vistaResumen(); return; }
+  if (t.closest("#cap-btn")) { simularCaptura(location.hash.slice(10)); return; }
+  if (t.closest("[data-portal]")) { e.preventDefault(); toast("En la versión real, este botón abre el proyecto en el portal oficial"); return; }
+  if (t.closest("[data-copiar]")) {
+    const txt = JSON.stringify(jsonDelDia(diaResumen), null, 2);
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("JSON copiado")).catch(() => { const r = document.createRange(); r.selectNodeContents($("pre.json")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Seleccionado: use Ctrl+C para copiarlo"); });
+  }
+});
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-abrir][role=link]")) { e.preventDefault(); location.hash = "proyecto-" + e.target.dataset.abrir; } });
+
+/* tema: respeta el del sistema y permite cambiarlo */
+function temaActual() { return document.documentElement.getAttribute("data-theme") || (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); }
+$("#tema").addEventListener("click", () => { const n = temaActual() === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", n); $("#tema").textContent = n === "dark" ? "Tema claro" : "Tema oscuro"; });
+$("#tema").textContent = temaActual() === "dark" ? "Tema claro" : "Tema oscuro";
+ruta();
+</script>
+
+</body>
+</html>
