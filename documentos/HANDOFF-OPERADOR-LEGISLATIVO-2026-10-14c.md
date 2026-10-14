@@ -1,5 +1,7 @@
 # HANDOFF — Operador Legislativo — 14 de octubre de 2026 (noche, «c»)
 
+> **ACTUALIZACIÓN (14-oct, noche): CAMBIO DE PLANES.** Se comprobó en hPanel que la cuenta **no tiene VPS** y que su base de datos es **MariaDB 11.8.9**. El Product Lead decidió alojar la beta como **aplicación Node.js del hosting compartido** (D14-7). Por eso **las secciones 3 (parte de `deploy/`) y 4 (VPS) de este documento quedan obsoletas** y la decisión D14-4 se reemplaza. Leer **`DISENO-NODE-HOSTINGER-v0.1.md`**: trae lo medido, cómo se traduce cada pieza, las 5 decisiones que faltan y el orden de trabajo.
+
 **Complementa** el `HANDOFF-…-2026-10-14b.md` (estado del código y lo no probado). Este recoge lo que pasó después: borradores legales, repositorio en GitHub, ajustes de retención de datos y el plan para configurar el VPS. **Para retomar: leer este documento y luego el 14b.**
 
 ## 1. Qué quedó hecho en esta sesión
@@ -19,9 +21,10 @@
 | D14-1 | Responsable de datos: él mismo, como persona natural. Domicilio de contacto: «Colombia» (el abogado decide si basta). |
 | D14-2 | La IP se trata como dato personal; la autorización se obtiene por conducta inequívoca (aviso visible y seguir usando el sitio). La plataforma es responsable y Hostinger, encargado. Se acepta la transmisión a EE. UU. apoyada en la lista de la SIC y en el contrato de Hostinger. Los términos se aceptan por el uso del sitio. |
 | D14-3 | **Copias de seguridad: 30 días.** Como una copia puede llevar una IP aún sin anonimizar, la IP puede sobrevivir en copias hasta unos 60 días. La política y el aviso lo dicen así. |
-| D14-4 | **Backend en Python en el VPS** (se descartó reescribir en Node en el hosting compartido). |
+| D14-4 | ~~Backend en Python en el VPS~~ — **reemplazada por D14-7**. |
 | D14-5 | **MySQL real se prueba en el VPS**, no en el equipo local: no se descarga el ZIP de MySQL. |
 | D14-6 | El repo de GitHub es **privado** y único (`congreso`), con carpetas por parte. |
+| D14-7 | **La beta se aloja como aplicación Node.js en el hosting compartido (plan Business)**, no en un VPS. El backend Python pasa a ser la especificación de referencia. Decisiones abiertas en `DISENO-NODE-HOSTINGER-v0.1.md` §4. |
 
 ## 3. Cambios de código de esta sesión (en `backend/deploy/` y `web/`)
 
