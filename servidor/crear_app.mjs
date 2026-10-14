@@ -1,0 +1,165 @@
+// Aplicación Express de la beta: anónima, con límite por IP y registro de eventos. Sirve la API (/v1) y la web
+// compilada (public/) desde un solo origen: sin CORS.
+
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import express from "express";
+
+import { crearCache } from "./cache.mjs";
+import { crearServicioCaptura } from "./captura.mjs";
+import { aSql } from "./datos/util.mjs";
+import { ErrorHttp, enviarProblema, manejadorDeErrores } from "./problemas.mjs";
+import { crearLimitador, ipCliente } from "./ratelimit.mjs";
+import { crearRouterV1 } from "./rutas_v1.mjs";
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+export const VERSION = "0.1.0";
+
+const RUTAS_SIN_REGISTRO = ["/health", "/favicon.ico"];
+
+// Sin scripts ni estilos de terceros: la web solo habla con su propio origen (igual que el Caddyfile del backend Python).
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+
+function igualesEnTiempoConstante(a, b) {
+  const ha = crypto.createHash("sha256").update(String(a)).digest();
+  const hb = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+/**
+ * @param {object} deps
+ * @param {object} deps.config   salida de leerConfig()
+ * @param {object} deps.db       conexión de conexion.mjs (ya con el esquema aplicado)
+ * @param {object} [deps.cache]  caché en memoria
+ * @param {object} deps.fuentes  fuentes del raspador ({senado, camara}); puede estar vacío
+ * @param {object} [deps.ejecutor] ejecutor de capturas (pruebas)
+ * @param {Function} [deps.ahora] reloj
+ * @param {string} [deps.dirPublica] carpeta de la web compilada
+ * @param {object} [deps.tareas] { programada: async () => …, anonimizar: async () => … } para /interno/tareas
+ */
+export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecutor = null, ahora = () => new Date(), dirPublica = path.join(AQUI, "public"), tareas = {}, registro = console }) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.set("etag", false);
+
+  const limitador = crearLimitador(cache, {
+    general: config.limiteGeneralPorMin,
+    costoso: config.limiteCostosoPorMin,
+    captura: config.limiteCapturaPorMin,
+  });
+  const captura = crearServicioCaptura({ db, cache, fuentes, config, ejecutor, ahora, registro });
+  app.locals.captura = captura;
+  app.locals.cache = cache;
+
+  // ------------------------------------------------------------------------- cabeceras de seguridad
+  app.use((req, res, next) => {
+    res.set({
+      "Strict-Transport-Security": "max-age=31536000",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "X-Frame-Options": "DENY",
+    });
+    next();
+  });
+
+  // ------------------------------------------------------------------------------------------ salud
+  app.get("/health", async (req, res) => {
+    const estado = { status: "ok", db: true, cache: true };
+    try {
+      await db.una("SELECT 1 AS uno");
+    } catch {
+      estado.status = "degradado";
+      estado.db = false;
+    }
+    res.set("Cache-Control", "no-store").status(estado.status === "ok" ? 200 : 503).json(estado);
+  });
+
+  // ----------------------------------------------- límite por IP y registro de eventos de operación (RF-CMP-01)
+  // El registro guarda acción, ruta SIN cadena de consulta, IP y resultado. No guarda parámetros de búsqueda ni cuerpos
+  // (RF-CMP-11: datos de uso solo para operar). La IP se anonimiza a los 30 días (tareas/anonimizar.mjs, D13-15).
+  async function registrarEvento(req, ip, resultado, codigo) {
+    try {
+      await db.ejecutar("INSERT INTO registro_evento (ocurrido_at, accion, objeto, ip, resultado) VALUES (?, ?, ?, ?, ?)", [
+        aSql(ahora()),
+        `${req.method} ${req.path}`.slice(0, 100),
+        req.path.slice(0, 500),
+        ip.slice(0, 45),
+        `${resultado} ${codigo}`,
+      ]);
+    } catch {
+      registro.error("[eventos] no se pudo registrar el evento de operación");
+    }
+  }
+
+  app.use("/v1", (req, res, next) => {
+    const ip = ipCliente(req, config.proxySaltos);
+    // La CDN de Hostinger cachea GET repetidos y el límite no los vería: todo /v1 sale sin caché (salvo el resumen diario).
+    res.set("Cache-Control", "no-store");
+    const decision = limitador.evaluar(ip, req.method, req.originalUrl.split("?")[0]);
+    if (!decision.permitida) {
+      registrarEvento(req, ip, "limitado", 429);
+      return enviarProblema(res, 429, `Superaste el límite de solicitudes. Reintenta en ${decision.reintentarEn} segundos.`, req.originalUrl.split("?")[0], {
+        "Retry-After": String(decision.reintentarEn),
+      });
+    }
+    res.on("finish", () => {
+      if (!RUTAS_SIN_REGISTRO.includes(req.path)) registrarEvento(req, ip, res.statusCode < 400 ? "ok" : "error", res.statusCode);
+    });
+    return next();
+  });
+
+  // ----------------------------------------------------------------------------------------------- API
+  app.use("/v1", crearRouterV1({ db, config, captura }));
+  app.use("/v1", (req, res) => enviarProblema(res, 404, null, req.originalUrl.split("?")[0]));
+
+  // --------------------------------------- tareas programadas disparadas por un Cron Job del hosting (decisión 5)
+  // Desactivado salvo que exista OL_TOKEN_TAREAS. No es una ruta /admin ni se documenta en el contrato público.
+  let enCurso = false;
+  app.post("/interno/tareas/:nombre", (req, res, next) => {
+    try {
+      if (!config.tokenTareas) throw new ErrorHttp(404);
+      const dado = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+      if (!dado || !igualesEnTiempoConstante(dado, config.tokenTareas)) throw new ErrorHttp(403, "Token inválido.");
+      const tarea = tareas[req.params.nombre];
+      if (!tarea) throw new ErrorHttp(404);
+      if (enCurso) throw new ErrorHttp(409, "Ya hay una tarea en curso.");
+      enCurso = true;
+      Promise.resolve()
+        .then(tarea)
+        .catch((e) => registro.error("[tareas] falla", req.params.nombre, e?.name))
+        .finally(() => {
+          enCurso = false;
+        });
+      res.status(202).json({ tarea: req.params.nombre, estado: "iniciada" });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // -------------------------------------------------------------------------------- web compilada (SPA)
+  if (fs.existsSync(dirPublica)) {
+    app.use(
+      express.static(dirPublica, {
+        index: false,
+        etag: true,
+        setHeaders(res, ruta) {
+          res.set("Content-Security-Policy", CSP);
+          res.set("Cache-Control", ruta.includes(`${path.sep}assets${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache");
+        },
+      }),
+    );
+    app.get(/^\/(?!v1\/|interno\/|health$).*/, (req, res, next) => {
+      const indice = path.join(dirPublica, "index.html");
+      if (!fs.existsSync(indice)) return next();
+      res.set({ "Content-Security-Policy": CSP, "Cache-Control": "no-cache" });
+      return res.sendFile(indice);
+    });
+  }
+
+  app.use((req, res) => enviarProblema(res, 404, null, req.path));
+  app.use(manejadorDeErrores(registro));
+  return app;
+}

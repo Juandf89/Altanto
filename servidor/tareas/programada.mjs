@@ -1,0 +1,193 @@
+// Corrida programada de lunes a viernes, sin festivos (RF-ING-03, RF-TRK-03, D13-19).
+//
+// Uso (Cron Jobs del hosting, hora de Bogotá; el propio script se salta los festivos):
+//     node tareas/programada.mjs [--fuente senado|camara] [--baseline] [--max-paginas N] [--max-segundos N]
+//                                [--forzar] [--permitir-no-verificado]
+//
+// La primera corrida de una fuente es su línea base: las sesiones que carga no cuentan como novedad (se detecta
+// sola, o se fuerza con --baseline). Los proyectos de una primera carga nunca reportan cambios.
+//
+// LIMITACIÓN DEL HOSTING: una solicitud HTTP o un cron pueden tener tope de tiempo. `--max-segundos` corta la
+// corrida al llegar al presupuesto y la marca `truncada` en sus parámetros; el resto lo recoge la siguiente corrida
+// (los proyectos ya cargados se actualizan solo si cambiaron). Sin medir en el hosting: ver el diseño §5.
+
+import { pathToFileURL } from "node:url";
+
+import { leerConfig } from "../config.mjs";
+import { abrirSegunEntorno } from "../base_datos.mjs";
+import { SesionInvalida, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
+import { actualizarEjecucion, corridasProgramadas, crearEjecucion } from "../datos/ejecuciones.mjs";
+import { esDiaHabil, extrasDesde } from "../festivos.mjs";
+import { FuenteNoDisponible } from "../raspador/fetcher.mjs";
+import { construirFuentes } from "../raspador/fuentes.mjs";
+import { generarYGuardar } from "../resumen.mjs";
+import { hoyBogota } from "../tiempo.mjs";
+import * as alerta from "./alerta_interna.mjs";
+
+const MAX_ERRORES_REGISTRADOS = 50;
+
+/** True si la fuente nunca tuvo una corrida programada completada. */
+export async function esPrimeraCorrida(db, fuente) {
+  const previas = await corridasProgramadas(db, 500);
+  return !previas.some((e) => e.parametros.fuente === fuente && e.estado === "completada");
+}
+
+async function cargarAgenda(db, fuente, errores, baseline, ahora) {
+  try {
+    for (const sesion of await fuente.agenda()) {
+      try {
+        await db.transaccion((tx) => upsertSesion(tx, sesion, { baseline, ahora: ahora() }));
+      } catch (e) {
+        if (e instanceof SesionInvalida) errores.push(`agenda: ${e.message}`);
+        else throw e;
+      }
+    }
+  } catch (e) {
+    if (e instanceof FuenteNoDisponible) errores.push(`agenda: ${e.message}`);
+    else throw e;
+  }
+}
+
+export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas = null, maxMs = null, ahora = () => new Date(), registro = console }) {
+  const inicio = Date.now();
+  const ejecucionId = await crearEjecucion(db, {
+    objetivo: "proyectos",
+    disparador: "programado",
+    estado: "en_curso",
+    iniciadaAt: ahora(),
+    parametros: { fuente: fuente.nombre, alcance, baseline },
+  });
+  const errores = [];
+  const cambiosHtml = [];
+  let exitos = 0;
+  let vistos = 0;
+  let nuevos = 0;
+  let actualizados = 0;
+  let estado = "completada";
+  let truncada = false;
+
+  try {
+    paginas: for await (const pagina of fuente.listar({ maxPaginas })) {
+      for (const problema of pagina.problemas) {
+        cambiosHtml.push(problema); // RF-ING-06: cambios en la estructura del HTML
+        errores.push(`estructura HTML: ${problema}`);
+      }
+      for (const base of pagina.registros) {
+        if (maxMs && Date.now() - inicio > maxMs) {
+          truncada = true;
+          break paginas;
+        }
+        if (alcance === "en_tramite" && !base.enTramite) continue;
+        vistos += 1;
+        try {
+          const completo = await fuente.detalle(base);
+          const r = await db.transaccion((tx) => upsertProyecto(tx, completo, { ejecucionId, origen: "programada", ahora: ahora() }));
+          exitos += 1;
+          if (r.nuevo) nuevos += 1;
+          if (r.actualizado) actualizados += 1;
+          errores.push(...r.advertencias.filter((a) => !a.includes("abstenciones")).map((a) => `${base.numero}: ${a}`));
+        } catch (e) {
+          if (e instanceof FuenteNoDisponible) errores.push(`${base.numero}: ${e.message}`);
+          else {
+            registro.error("[programada] error procesando", base.numero, e?.name);
+            errores.push(`${base.numero}: ${e?.name}: ${e?.message}`);
+          }
+        }
+      }
+    }
+    await cargarAgenda(db, fuente, errores, baseline, ahora);
+    estado = exitos || !errores.length ? "completada" : "fallida";
+  } catch (e) {
+    if (e instanceof FuenteNoDisponible) errores.push(`listado: ${e.message}`);
+    else {
+      registro.error("[programada] falla inesperada en", fuente.nombre, e?.name);
+      errores.push(`${e?.name}: ${e?.message}`);
+    }
+    estado = exitos ? "completada" : "fallida";
+  } finally {
+    await actualizarEjecucion(db, ejecucionId, {
+      estado,
+      registrosNuevos: nuevos,
+      registrosActualizados: actualizados,
+      finalizadaAt: ahora(),
+      error: errores.slice(0, MAX_ERRORES_REGISTRADOS).join("\n").slice(0, 20000) || null,
+      parametros: {
+        fuente: fuente.nombre, alcance, baseline, vistos, exitos, errores: errores.length,
+        cambios_html: cambiosHtml.slice(0, MAX_ERRORES_REGISTRADOS), truncada,
+      },
+    });
+  }
+  return { ejecucionId, estado, vistos, exitos, nuevos, actualizados, errores: errores.length, truncada };
+}
+
+export async function ejecutarTodo(db, fuentes, config, { baseline = false, maxPaginas = null, maxMs = null, ahora = () => new Date(), notificar = null, registro = console } = {}) {
+  const extras = extrasDesde(config.diasSinCorridaExtra);
+  const avisar = notificar || ((m) => alerta.enviar(m, { webhookUrl: config.alertaWebhookUrl, registro }));
+  const resultados = [];
+  for (const fuente of Object.values(fuentes)) {
+    const primera = baseline || (await esPrimeraCorrida(db, fuente.nombre));
+    resultados.push(await ejecutarFuente(db, fuente, { alcance: config.alcanceProyectos, baseline: primera, maxPaginas, maxMs, ahora, registro }));
+  }
+  await generarYGuardar(db, hoyBogota(ahora()), ahora());
+  for (const fuente of Object.values(fuentes)) {
+    const mensaje = await alerta.evaluarFuente(db, fuente.nombre, hoyBogota(ahora()), extras);
+    if (mensaje) await avisar(mensaje);
+  }
+  return resultados;
+}
+
+function leerArgumentos(argv) {
+  const a = { fuente: null, baseline: false, maxPaginas: null, maxSegundos: null, forzar: false, permitirNoVerificado: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const x = argv[i];
+    if (x === "--baseline") a.baseline = true;
+    else if (x === "--forzar") a.forzar = true;
+    else if (x === "--permitir-no-verificado") a.permitirNoVerificado = true;
+    else if (x === "--fuente") a.fuente = argv[++i];
+    else if (x === "--max-paginas") a.maxPaginas = Number(argv[++i]);
+    else if (x === "--max-segundos") a.maxSegundos = Number(argv[++i]);
+    else throw new Error(`argumento desconocido: ${x}`);
+  }
+  if (a.fuente && !["senado", "camara"].includes(a.fuente)) throw new Error("--fuente debe ser senado o camara");
+  return a;
+}
+
+export async function principal(argv = process.argv.slice(2)) {
+  const args = leerArgumentos(argv);
+  const config = leerConfig();
+  const hoy = hoyBogota();
+  if (!args.forzar && !esDiaHabil(hoy, extrasDesde(config.diasSinCorridaExtra))) {
+    console.log(`${hoy} es fin de semana o festivo: la tarea programada no corre (D13-19).`);
+    return 0;
+  }
+  let fuentes = construirFuentes(config, { permitirNoVerificado: args.permitirNoVerificado });
+  if (args.fuente) fuentes = Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === args.fuente));
+  if (!Object.keys(fuentes).length) {
+    console.error("No hay fuentes habilitadas. ¿verificado=false en producción? Ver raspador/config/*.yaml");
+    return 2;
+  }
+  const db = await abrirSegunEntorno();
+  try {
+    const resultados = await ejecutarTodo(db, fuentes, config, {
+      baseline: args.baseline,
+      maxPaginas: args.maxPaginas,
+      maxMs: args.maxSegundos ? args.maxSegundos * 1000 : null,
+    });
+    for (const r of resultados) {
+      console.log(`${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})`);
+    }
+    return resultados.every((r) => r.estado === "completada") ? 0 : 1;
+  } finally {
+    await db.cerrar();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  principal().then(
+    (codigo) => process.exit(codigo),
+    (e) => {
+      console.error("Falla en la corrida programada:", e?.code || e?.name, e?.message);
+      process.exit(1);
+    },
+  );
+}

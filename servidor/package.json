@@ -1,0 +1,28 @@
+{
+  "name": "operador-legislativo-servidor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "app.mjs",
+  "description": "Operador Legislativo (beta): API anónima de seguimiento legislativo, ingesta y resumen diario. Node.js en el hosting compartido de Hostinger.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node app.mjs",
+    "test": "node --test --no-warnings \"pruebas/*.test.mjs\"",
+    "migrar": "node --no-warnings migrar.mjs",
+    "programada": "node --no-warnings tareas/programada.mjs",
+    "anonimizar": "node --no-warnings tareas/anonimizar.mjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.19.2",
+    "mysql2": "^3.24.4",
+    "robots-parser": "^3.0.1",
+    "yaml": "^2.6.0"
+  },
+  "overrides": {
+    "qs": "^6.16.0"
+  }
+}

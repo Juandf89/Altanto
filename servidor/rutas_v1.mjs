@@ -1,0 +1,224 @@
+// API v1 de la Ola 1, según openapi.yaml 0.2.0. Toda anónima (RF-AUT-04).
+//
+// Las rutas /admin no existen (D13-17). Las rutas de las Olas 2 y 3 (impacto, brief, ficha, noticias, medios)
+// tampoco: el contrato las conserva pero no se construyen el 2 de noviembre.
+// Adiciones del Backend, fuera del contrato y por aprobar: GET /comisiones y GET /estado-datos.
+// GET /documentos/{id}/archivo (adición del backend Python) NO existe en esta versión: en el hosting compartido el
+// disco no persiste y los documentos no se guardan como archivo (D14-8); `urlDescarga` es siempre null.
+
+import express from "express";
+
+import * as consultas from "./datos/consultas.mjs";
+import { CapturaOcupada, FuenteDeshabilitada } from "./captura.mjs";
+import { ErrorHttp } from "./problemas.mjs";
+import { fechaValida } from "./tiempo.mjs";
+
+const CORPORACIONES = ["senado", "camara"];
+const TIPOS_PROYECTO = ["proyecto_ley", "proyecto_acto_legislativo"];
+const TIPOS_DOCUMENTO = ["texto_radicado", "ficha_tecnica_ley", "ficha_tecnica_acto_legislativo", "gaceta_congreso", "informe_legislativo_senado"];
+const TIPOS_HITO = [
+  "radicacion", "publicacion_gaceta", "reparto", "ponencia_primer_debate", "aprobacion_comision", "ponencia_segundo_debate",
+  "aprobacion_plenaria", "conciliacion", "sancion", "archivo", "otro",
+];
+
+// --------------------------------------------------------------------------------------------- validación
+/** Lector de parámetros de consulta: acumula los errores y los lanza juntos como 422 (máximo 5, como el backend Python). */
+function lector(query) {
+  const errores = [];
+  const crudo = (nombre) => {
+    const v = query[nombre];
+    if (v === undefined || v === "") return undefined;
+    if (Array.isArray(v)) {
+      errores.push(`${nombre}: se esperaba un solo valor`);
+      return undefined;
+    }
+    return String(v);
+  };
+  return {
+    enumerado(nombre, valores) {
+      const v = crudo(nombre);
+      if (v === undefined) return undefined;
+      if (!valores.includes(v)) errores.push(`${nombre}: debe ser uno de ${valores.join(", ")}`);
+      return valores.includes(v) ? v : undefined;
+    },
+    entero(nombre, { min = -Infinity, max = Infinity, porDefecto = undefined } = {}) {
+      const v = crudo(nombre);
+      if (v === undefined) return porDefecto;
+      const n = Number(v);
+      if (!/^-?\d+$/.test(v) || n < min || n > max) {
+        errores.push(`${nombre}: debe ser un entero${Number.isFinite(min) ? ` entre ${min}` : ""}${Number.isFinite(max) ? ` y ${max}` : ""}`);
+        return porDefecto;
+      }
+      return n;
+    },
+    texto(nombre, { min = 0, max = Infinity } = {}) {
+      const v = crudo(nombre);
+      if (v === undefined) return undefined;
+      if (v.length < min || v.length > max) {
+        errores.push(`${nombre}: debe tener entre ${min} y ${max} caracteres`);
+        return undefined;
+      }
+      return v;
+    },
+    fecha(nombre) {
+      const v = crudo(nombre);
+      if (v === undefined) return undefined;
+      if (!fechaValida(v)) {
+        errores.push(`${nombre}: debe ser una fecha AAAA-MM-DD`);
+        return undefined;
+      }
+      return v;
+    },
+    cerrar() {
+      if (errores.length) throw new ErrorHttp(422, errores.slice(0, 5).join("; "));
+    },
+  };
+}
+
+const asincrona = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+const NO_PROYECTO = "No existe un proyecto con ese identificador. Para traerlo use POST /v1/proyectos/captura.";
+
+// ------------------------------------------------------------------------------------------------ rutas
+export function crearRouterV1({ db, config, captura }) {
+  const router = express.Router();
+  const descargaHabilitada = (corporacion) => config.fuentesCondicionesRegistradas.has(corporacion);
+
+  async function proyectoOError(id) {
+    const fila = await consultas.proyectoPorId(db, id);
+    if (!fila) throw new ErrorHttp(404, NO_PROYECTO);
+    return fila;
+  }
+
+  // ---- búsqueda
+  router.get("/proyectos", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const filtros = {
+      corporacion: l.enumerado("corporacion", CORPORACIONES),
+      comisionId: l.entero("comisionId", { min: 1 }),
+      numero: l.texto("numero", { max: 40 }),
+      q: l.texto("q", { min: 2, max: 200 }),
+      desde: l.fecha("radicadoDesde"),
+      hasta: l.fecha("radicadoHasta"),
+      tipo: l.enumerado("tipo", TIPOS_PROYECTO),
+    };
+    const pagina = l.entero("pagina", { min: 1, porDefecto: 1 });
+    const tamanoPagina = l.entero("tamanoPagina", { min: 1, max: 100, porDefecto: 25 });
+    l.cerrar();
+    res.json(await consultas.listarProyectos(db, filtros, pagina, tamanoPagina));
+  }));
+
+  router.get("/proyectos/export", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    l.enumerado("formato", ["json"]); // en la beta solo JSON (palanca L5)
+    const ano = l.entero("ano", { min: 1990, max: 2100 });
+    const corporacion = l.enumerado("corporacion", CORPORACIONES);
+    l.cerrar();
+    const habilitadas = [...config.fuentesCondicionesRegistradas].sort();
+    if (corporacion && !habilitadas.includes(corporacion)) {
+      throw new ErrorHttp(403, "La exportación de esta fuente se habilita cuando sus condiciones de uso queden registradas (D13-16).");
+    }
+    if (!habilitadas.length) {
+      throw new ErrorHttp(403, "La exportación se habilita por fuente cuando sus condiciones de uso queden registradas (D13-16).");
+    }
+    const datos = await consultas.exportarProyectos(db, { corporacion, ano, corporaciones: habilitadas }, config.exportMaxFilas);
+    res.set("Content-Disposition", `attachment; filename="proyectos${ano ? `_${ano}` : ""}.json"`);
+    res.json(datos);
+  }));
+
+  // ---- captura bajo demanda
+  router.post("/proyectos/captura", express.json({ limit: "10kb" }), asincrona(async (req, res) => {
+    const b = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const errores = [];
+    if (!CORPORACIONES.includes(b.corporacion)) errores.push(`corporacion: debe ser uno de ${CORPORACIONES.join(", ")}`);
+    if (!TIPOS_PROYECTO.includes(b.tipo)) errores.push(`tipo: debe ser uno de ${TIPOS_PROYECTO.join(", ")}`);
+    if (typeof b.numero !== "string" || b.numero.length < 1 || b.numero.length > 40) errores.push("numero: debe tener entre 1 y 40 caracteres");
+    if (typeof b.periodoLegislativo !== "string" || !/^\d{4}-\d{4}$/.test(b.periodoLegislativo)) errores.push("periodoLegislativo: debe tener la forma AAAA-AAAA");
+    if (errores.length) throw new ErrorHttp(422, errores.join("; "));
+
+    let r;
+    try {
+      r = await captura.solicitar(b.corporacion, b.tipo, b.numero, b.periodoLegislativo);
+    } catch (e) {
+      if (e instanceof FuenteDeshabilitada) throw new ErrorHttp(503, "La captura bajo demanda no está habilitada para esa fuente.");
+      if (e instanceof CapturaOcupada) throw new ErrorHttp(503, "Hay demasiadas capturas en curso. Intenta en unos segundos.", { "Retry-After": "10" });
+      throw e;
+    }
+    if (r.vigente) {
+      const fila = await consultas.proyectoPorId(db, r.proyectoId);
+      return res.status(200).json(consultas.resumenDeFila(fila));
+    }
+    res.set("Location", `/v1/proyectos/captura/${r.ejecucionId}`);
+    return res.status(202).json(await consultas.estadoCaptura(db, r.ejecucionId));
+  }));
+
+  router.get("/proyectos/captura/:ejecucionId", asincrona(async (req, res) => {
+    const estado = await consultas.estadoCaptura(db, req.params.ejecucionId);
+    if (!estado) throw new ErrorHttp(404, "No existe una captura con ese identificador.");
+    res.json(estado);
+  }));
+
+  // ---- detalle
+  router.get("/proyectos/:id", asincrona(async (req, res) => {
+    res.json(await consultas.detalleProyecto(db, await proyectoOError(req.params.id)));
+  }));
+
+  router.get("/proyectos/:id/estado", asincrona(async (req, res) => {
+    res.json(consultas.estadoDeFila(await proyectoOError(req.params.id)));
+  }));
+
+  router.get("/proyectos/:id/documentos", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const tipo = l.enumerado("tipo", TIPOS_DOCUMENTO);
+    l.cerrar();
+    const p = await proyectoOError(req.params.id);
+    res.json(await consultas.documentosDeProyecto(db, p.id, tipo, descargaHabilitada(p.corporacion_origen)));
+  }));
+
+  router.get("/proyectos/:id/hitos", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const tipo = l.enumerado("tipo", TIPOS_HITO);
+    l.cerrar();
+    const p = await proyectoOError(req.params.id);
+    res.json(await consultas.hitosDeProyecto(db, p.id, tipo));
+  }));
+
+  // ---- agenda, comisiones, resumen diario y estado de los datos
+  router.get("/agenda/sesiones", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const f = {
+      corporacion: l.enumerado("corporacion", CORPORACIONES),
+      comisionId: l.entero("comisionId", { min: 1 }),
+      tipo: l.enumerado("tipo", ["comision", "plenaria"]),
+      desde: l.fecha("desde"),
+      hasta: l.fecha("hasta"),
+      proyectoId: l.texto("proyectoId", { max: 36 }),
+    };
+    l.cerrar();
+    if (f.desde && f.hasta && f.hasta < f.desde) throw new ErrorHttp(422, "'hasta' no puede ser anterior a 'desde'");
+    res.json(await consultas.agendaSesiones(db, f));
+  }));
+
+  router.get("/comisiones", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const corporacion = l.enumerado("corporacion", CORPORACIONES);
+    l.cerrar();
+    res.json(await consultas.listarComisiones(db, corporacion));
+  }));
+
+  router.get("/resumen-diario", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const fecha = l.fecha("fecha");
+    l.cerrar();
+    const doc = await consultas.resumenDiario(db, fecha);
+    if (!doc) throw new ErrorHttp(404, "No hay resumen para esa fecha (fin de semana, festivo o día sin corrida).");
+    res.set("Cache-Control", "public, max-age=300");
+    res.json(doc);
+  }));
+
+  router.get("/estado-datos", asincrona(async (req, res) => {
+    res.json(await consultas.estadoDatos(db));
+  }));
+
+  return router;
+}
