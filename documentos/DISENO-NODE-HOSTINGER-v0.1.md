@@ -1,6 +1,6 @@
 # Diseño del cambio a Node.js en el hosting compartido de Hostinger (v0.1)
 
-**Fecha:** 14 de octubre de 2026 · **Estado:** BORRADOR para decisión del Product Lead · **Sustituye** la decisión D13-21 (MySQL en un VPS sin Docker) y D14-4 (Python en el VPS)
+**Fecha:** 14 de octubre de 2026 · **Estado:** decisiones 1 a 4 confirmadas el 14-oct; falta la 5 y las verificaciones de la sección 5 · **Sustituye** la decisión D13-21 (MySQL en un VPS sin Docker) y D14-4 (Python en el VPS)
 
 ## 1. Qué pasó
 
@@ -40,10 +40,10 @@ El Product Lead decidió alojar la beta como aplicación **Node.js del hosting c
 
 | # | Decisión | Mi recomendación |
 | --- | --- | --- |
-| 1 | **Confirmar el cambio** y que el backend Python (`backend/`) pasa a ser la **especificación ejecutable** de la que se porta a Node, no el servidor de la beta | Sí |
-| 2 | **Documentos:** guardar solo `url_origen`, hash y texto extraído; no el archivo (disco no persistente) | Sí; coherente con D13-16 |
-| 3 | **Un solo despliegue:** una app Node en `congreso.datalexlab.com` que sirve API (`/v1`) y web (`public/`); la web compilada se copia al repo con un script | Sí |
-| 4 | **Rama o carpeta de despliegue:** Hostinger despliega al empujar a la rama conectada. Para no publicar por accidente (ver el bot de SECOP), usar una **rama aparte `deploy`** o una carpeta con su propia app | Rama `deploy` |
+| 1 | **Confirmar el cambio** y que el backend Python (`backend/`) pasa a ser la **especificación ejecutable** de la que se porta a Node, no el servidor de la beta | Sí **Confirmada por el Product Lead el 14-oct.** |
+| 2 | **Documentos:** guardar solo `url_origen`, hash y texto extraído; no el archivo (disco no persistente) | Sí; coherente con D13-16 **Confirmada por el Product Lead el 14-oct.** |
+| 3 | **Un solo despliegue:** una app Node en `congreso.datalexlab.com` que sirve API (`/v1`) y web (`public/`); la web compilada se copia al repo con un script | Sí **Confirmada por el Product Lead el 14-oct.** |
+| 4 | **Rama o carpeta de despliegue:** Hostinger despliega al empujar a la rama conectada. Para no publicar por accidente (ver el bot de SECOP), usar una **rama aparte `deploy`** o una carpeta con su propia app | Rama `deploy` **Confirmada por el Product Lead el 14-oct.** |
 | 5 | **Cómo se programa la corrida diaria** (lunes a viernes, hora de Bogotá, sin festivos): primero hay que verificar los Cron Jobs del plan | Verificar antes de portar |
 
 ### 4.1 Adaptación del esquema a MariaDB 11.8 (lo que sí parece compatible y lo que no se sabe)
