@@ -44,7 +44,7 @@ El Product Lead decidió alojar la beta como aplicación **Node.js del hosting c
 | 2 | **Documentos:** guardar solo `url_origen`, hash y texto extraído; no el archivo (disco no persistente) | Sí; coherente con D13-16 **Confirmada por el Product Lead el 14-oct.** |
 | 3 | **Un solo despliegue:** una app Node en `congreso.datalexlab.com` que sirve API (`/v1`) y web (`public/`); la web compilada se copia al repo con un script | Sí **Confirmada por el Product Lead el 14-oct.** |
 | 4 | **Rama o carpeta de despliegue:** Hostinger despliega al empujar a la rama conectada. Para no publicar por accidente (ver el bot de SECOP), usar una **rama aparte `deploy`** o una carpeta con su propia app | Rama `deploy` **Confirmada por el Product Lead el 14-oct.** |
-| 5 | **Cómo se programa la corrida diaria** (lunes a viernes, hora de Bogotá, sin festivos) | Un Cron Job Custom de hPanel que llama con `curl` a `/interno/tareas/programada` (los Cron Jobs existen y admiten comandos libres). **Pendiente de su confirmación** |
+| 5 | **Cómo se programa la corrida diaria** (lunes a viernes, hora de Bogotá, sin festivos) | Un Cron Job Custom de hPanel que llama con `curl` a `/interno/tareas/programada` (los Cron Jobs existen y admiten comandos libres). **Confirmada por el Product Lead el 14-oct** |
 
 ### 4.1 Adaptación del esquema a MariaDB 11.8 (lo que sí parece compatible y lo que no se sabe)
 
