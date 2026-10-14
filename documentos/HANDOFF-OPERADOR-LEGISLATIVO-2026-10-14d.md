@@ -34,7 +34,7 @@
 
 1. ~~Pruebas de ETL, API, captura y tareas~~ — **hechas el 14-oct (noche)**: 76 pasan.
 2. ~~Base MariaDB de prueba~~ — **creada** (`…_ol_prueba`, usuario `…_Datalexlab`, bajo el sitio `datalexlab.com`) y esquema cargado. Falta: probar inserciones y `MATCH … AGAINST` reales, y correr `npm test` / la app contra ella (exige Remote MySQL o ejecutarlo dentro del hosting).
-3. **Product Lead / yo (lectura en hPanel):** verificar Cron Jobs del plan, versión de Node y si se puede elegir la carpeta del repo; decide la decisión 5.
+3. ~~Verificar Cron Jobs, Node y carpeta del repo~~ — **hecho** (ver `DISENO-NODE-HOSTINGER-v0.1.md` §5): Cron Jobs Custom disponibles, Node **22.x**, carpeta raíz configurable, cupo de apps 2/5. Falta que el Product Lead confirme la decisión 5 (cron con `curl`) y medir zona horaria y tope de tiempo del cron.
 4. Primera captura real de portales (OL-102) desde el hosting: puede bloquear la IP de un hosting compartido.
 5. Pasar la web compilada (`web/`) a `servidor/public/` con un script y probar el flujo completo.
 6. Ajustar SRS v0.5 y plan v0.2 (infraestructura), reescribir los textos legales (sin VPS, Redis ni logs de nginx; ubicación del centro de datos del hosting y retención de copias por confirmar con Hostinger).

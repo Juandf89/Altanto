@@ -44,7 +44,7 @@ El Product Lead decidió alojar la beta como aplicación **Node.js del hosting c
 | 2 | **Documentos:** guardar solo `url_origen`, hash y texto extraído; no el archivo (disco no persistente) | Sí; coherente con D13-16 **Confirmada por el Product Lead el 14-oct.** |
 | 3 | **Un solo despliegue:** una app Node en `congreso.datalexlab.com` que sirve API (`/v1`) y web (`public/`); la web compilada se copia al repo con un script | Sí **Confirmada por el Product Lead el 14-oct.** |
 | 4 | **Rama o carpeta de despliegue:** Hostinger despliega al empujar a la rama conectada. Para no publicar por accidente (ver el bot de SECOP), usar una **rama aparte `deploy`** o una carpeta con su propia app | Rama `deploy` **Confirmada por el Product Lead el 14-oct.** |
-| 5 | **Cómo se programa la corrida diaria** (lunes a viernes, hora de Bogotá, sin festivos): primero hay que verificar los Cron Jobs del plan | Verificar antes de portar |
+| 5 | **Cómo se programa la corrida diaria** (lunes a viernes, hora de Bogotá, sin festivos) | Un Cron Job Custom de hPanel que llama con `curl` a `/interno/tareas/programada` (los Cron Jobs existen y admiten comandos libres). **Pendiente de su confirmación** |
 
 ### 4.1 Adaptación del esquema a MariaDB 11.8 (lo que sí parece compatible y lo que no se sabe)
 
@@ -59,16 +59,18 @@ El Product Lead decidió alojar la beta como aplicación **Node.js del hosting c
 
 **No se ha cargado nada.** Probar el esquema en MariaDB exige crear una base (de prueba) en el hosting: lo hace el Product Lead en hPanel o me autoriza a guiarlo; no descargo MariaDB al equipo (D14-5).
 
-## 5. Qué falta verificar en hPanel (lo comprobamos antes de portar)
+## 5. Qué se verificó en hPanel (14-oct, solo lectura) y qué falta
 
-| Qué | Dónde | Por qué |
+| Qué | Resultado | Consecuencia |
 | --- | --- | --- |
-| **Cron Jobs** disponibles en el plan y si permiten ejecutar `node` o solo `curl`/PHP | Websites → sitio → Advanced → Cron Jobs | Decide cómo se programa la corrida |
-| Versión de Node del plan y si se puede elegir la carpeta raíz de un repositorio de GitHub | Crear sitio → Node.js Web App | Decide el despliegue (4) |
-| Si los portales de la Cámara y el Senado responden desde la IP del hosting | Una captura de prueba (OL-102) desde el servidor | Los portales pueden bloquear IP de hosting compartido |
-| Posición real de la IP del visitante en `X-Forwarded-For` detrás de la CDN | Pregunta a Hostinger o ruta de diagnóstico | Límite por IP y política de datos |
-| Ubicación del centro de datos del hosting compartido | Soporte de Hostinger o hPanel | Los textos legales dicen «Massachusetts» solo para el VPS |
-| Límite de procesos, memoria y tiempo de ejecución de una solicitud | Soporte de Hostinger | La captura bajo demanda tarda segundos |
+| **Cron Jobs** del plan | Existen (Websites → sitio → Advanced → Cron Jobs). El formulario ofrece «PHP» y «Custom» (comando libre), con minuto, hora, día, mes y día de semana. Ya hay uno de PHP en la cuenta | Decisión 5: un Cron Job **Custom** con `curl -X POST -H "Authorization: Bearer …" https://congreso.datalexlab.com/interno/tareas/programada` (el endpoint ya existe, apagado salvo `OL_TOKEN_TAREAS`). **Sin medir:** la zona horaria del cron (¿UTC?: 07:00 de Bogotá = `0 12 * * 1-5` en UTC), el tope de tiempo de una ejecución y si `node` está en el PATH del cron |
+| **Node** del plan | La app `api.datalexlab.com` corre **Node 22.x** (no 24). `package.json` pedía `>=24` | Corregido a `>=22.13` (`node:sqlite` sin bandera desde 22.13; en producción solo se usa mysql2) |
+| **Despliegue** | La app está conectada a GitHub con **auto-despliegue**, rama `main` y **carpeta raíz configurable** (`server` en `datalex-lab`). Despliegue en ~11 s | La carpeta raíz de la nueva app será `servidor`; para no publicar por accidente, conectar una rama aparte (`deploy`) |
+| **Cupo de apps** | «Web Apps 2/5», 50 GB de disco, 600 mil inodos, copias diarias del plan | Cabe una app Node más (`congreso.datalexlab.com`) |
+| Portales de la Cámara y el Senado desde la IP del hosting | **Sin verificar** | Una captura de prueba (OL-102) desde el hosting |
+| Posición de la IP del visitante tras la CDN | **Sin medir** | `OL_PROXY_SALTOS` queda en 1 por defecto |
+| Ubicación del centro de datos del hosting compartido | **Sin verificar** | Pregunta a Hostinger; los textos legales dicen «Massachusetts» solo del VPS descartado |
+| Límite de memoria y de tiempo por solicitud | **Sin verificar** | La captura bajo demanda y la corrida programada pueden toparse con él |
 
 ## 6. Efecto en lo ya hecho
 
