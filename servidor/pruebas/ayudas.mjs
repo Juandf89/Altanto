@@ -4,7 +4,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { aplicarEsquema } from "../base_datos.mjs";
+import { abrirSegunEntorno, aplicarEsquema } from "../base_datos.mjs";
 import { crearCache } from "../cache.mjs";
 import { crearEjecutor } from "../captura.mjs";
 import { leerConfig } from "../config.mjs";
@@ -18,8 +18,30 @@ export const DIR_CONFIG = path.join(AQUI, "..", "raspador", "config");
 export const BASE = "https://www.senado.gov.co";
 
 export async function baseEnMemoria() {
+  if (process.env.OL_PRUEBAS_MOTOR === "mariadb") return baseMariadbVacia();
   const db = abrirSqlite(":memory:");
   await aplicarEsquema(db);
+  return db;
+}
+
+// Tablas de datos en el orden que respeta las claves foráneas (esquema_version se conserva).
+const ORDEN_VACIADO = [
+  "cambio_proyecto", "sesion_proyecto", "sesion", "hito", "documento", "proyecto_participante", "ejecucion_scraping",
+  "proyecto", "participante", "comision", "resumen_diario", "registro_evento",
+];
+
+/**
+ * Opcional: con OL_PRUEBAS_MOTOR=mariadb las pruebas corren contra la base de PRUEBA del hosting (OL_MYSQL_*) en lugar de SQLite.
+ * Vacía todas las tablas antes de cada prueba, así que SOLO se permite si el nombre de la base contiene «prueba». Las pruebas
+ * no pueden correr en paralelo contra la misma base: usar `npm run test:mariadb`, que lo arregla.
+ */
+async function baseMariadbVacia() {
+  if (process.env.OL_ENTORNO === "prod" || !/prueba/i.test(process.env.OL_MYSQL_DATABASE || "")) {
+    throw new Error("OL_PRUEBAS_MOTOR=mariadb exige OL_MYSQL_DATABASE con «prueba» en el nombre y no estar en producción");
+  }
+  const db = await abrirSegunEntorno();
+  await aplicarEsquema(db);
+  for (const t of ORDEN_VACIADO) await db.ejecutar(`DELETE FROM ${t}`);
   return db;
 }
 

@@ -11,6 +11,8 @@
   "scripts": {
     "start": "node app.mjs",
     "test": "node --test --no-warnings \"pruebas/*.test.mjs\"",
+    "probar-mariadb": "node --no-warnings probar_mariadb.mjs",
+    "test:mariadb": "node --no-warnings pruebas/correr_en_mariadb.mjs",
     "migrar": "node --no-warnings migrar.mjs",
     "programada": "node --no-warnings tareas/programada.mjs",
     "anonimizar": "node --no-warnings tareas/anonimizar.mjs"
