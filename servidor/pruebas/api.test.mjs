@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { upsertProyecto, upsertSesion } from "../datos/etl.mjs";
 import { crearEjecucion } from "../datos/ejecuciones.mjs";
+import { jsonDe } from "../datos/util.mjs";
 import { FuenteNoDisponible, NoEncontrado } from "../raspador/fetcher.mjs";
 import { registroDocumento, registroHito, registroProyecto, registroSesion, registroVotacion } from "../raspador/modelos.mjs";
 import { generarYGuardar } from "../resumen.mjs";
@@ -357,7 +358,7 @@ test("una captura huérfana se marca fallida al arrancar", async () => {
     assert.equal(await h.captura.recuperarHuerfanas(), 1);
     const e = await h.db.una("SELECT estado, parametros FROM ejecucion_scraping WHERE id = ?", [id]);
     assert.equal(e.estado, "fallida");
-    assert.ok(JSON.parse(e.parametros).mensaje);
+    assert.ok(jsonDe(e.parametros).mensaje);
   } finally {
     await h.cerrar();
   }

@@ -147,6 +147,14 @@ export async function abrirMysql({ host, port = 3306, user, password, database, 
     ...(fechasComoTexto ? { dateStrings: true } : {}),
   });
 
+  // Modo SQL estricto en TODA conexión del pool. El MariaDB del hosting de Operador Legislativo arranca SIN modo estricto
+  // (medido el 15-oct-2026: IGNORE_SPACE, NO_AUTO_CREATE_USER, NO_ENGINE_SUBSTITUTION): ahí un enumerado inválido se guarda
+  // como texto vacío y un texto largo se corta sin error, mientras que las pruebas con SQLite y el esquema suponen que la
+  // base RECHAZA el dato malo. Con esto el comportamiento de la base en producción es el que las pruebas esperan.
+  pool.pool.on("connection", (c) => {
+    c.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+  });
+
   const operaciones = (cliente) => ({
     todas: async (sql, params = []) => (await cliente.query(sql, params))[0],
     una: async (sql, params = []) => (await cliente.query(sql, params))[0][0] ?? null,

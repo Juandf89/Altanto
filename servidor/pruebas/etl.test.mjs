@@ -119,7 +119,8 @@ test("la captura bajo demanda no toca la línea base programada", async () => {
   const p = await uno(db, "SELECT estado_actual, ultima_captura_origen, linea_base_programada AS b FROM proyecto");
   assert.ok(r.actualizado);
   assert.deepEqual([p.estado_actual, p.ultima_captura_origen], ["Con ponencia", "demanda"]);
-  assert.equal(p.b, baseAntes);
+  // En SQLite la columna llega como texto y en MariaDB como objeto: se compara el contenido, como lo lee la app.
+  assert.deepEqual(jsonDe(p.b), jsonDe(baseAntes));
   // La corrida programada siguiente vuelve a detectar el cambio contra su propia línea base...
   await programada(db, reg({ estado: "Con ponencia" }));
   const cambios = await todos(db, "SELECT ejecucion_id FROM cambio_proyecto WHERE tipo_cambio = 'cambio_estado'");

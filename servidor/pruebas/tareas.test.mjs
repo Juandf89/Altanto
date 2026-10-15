@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { aSql } from "../datos/util.mjs";
+import { aSql, jsonDe } from "../datos/util.mjs";
 import { FuenteNoDisponible } from "../raspador/fetcher.mjs";
 import { diasHabilesDesde, enviar, evaluarFuente } from "../tareas/alerta_interna.mjs";
 import { anonimizar } from "../tareas/anonimizar.mjs";
@@ -117,7 +117,7 @@ test("el cambio de HTML queda en los parámetros de la ejecución", async () => 
   const { fuente } = fuenteSenado({ [URL_LISTADO]: "<html><body>otra estructura</body></html>" });
   const res = await ejecutarFuente(db, fuente, opciones(reloj("2026-10-14T15:00:00Z")));
   const e = await db.una("SELECT parametros FROM ejecucion_scraping WHERE id = ?", [res.ejecucionId]);
-  assert.equal(JSON.parse(e.parametros).cambios_html.length, 1);
+  assert.equal(jsonDe(e.parametros).cambios_html.length, 1);
   await db.cerrar();
 });
 
@@ -135,7 +135,7 @@ test("el presupuesto de tiempo corta la corrida y la marca truncada", async () =
     const res = await ejecutarFuente(db, fuente, opciones(reloj("2026-10-14T15:00:00Z"), { maxMs: 5_000 }));
     assert.ok(res.truncada);
     assert.equal(res.vistos, 0);
-    assert.equal(JSON.parse((await db.una("SELECT parametros FROM ejecucion_scraping")).parametros).truncada, true);
+    assert.equal(jsonDe((await db.una("SELECT parametros FROM ejecucion_scraping")).parametros).truncada, true);
   } finally {
     Date.now = original;
   }

@@ -12,7 +12,7 @@
 // el usuario ni la clave: de los errores de la base solo imprime el código. Solo toca filas cuyo id o nombre empieza por «zz-».
 
 import { abrirSegunEntorno, aplicarEsquema } from "./base_datos.mjs";
-import { aSql, sha256 } from "./datos/util.mjs";
+import { aSql, jsonDe, sha256 } from "./datos/util.mjs";
 
 function salir(motivo) {
   console.error(`No se corre: ${motivo}`);
@@ -36,7 +36,14 @@ if (db.motor !== "mysql") salir("la conexión no es MySQL/MariaDB.");
 try {
   await db.una("SELECT 1 AS uno");
 } catch (e) {
-  salir(`no se pudo conectar (código ${e?.code || e?.name}). Revisa las variables, el puerto y que el acceso remoto a la base esté permitido para tu IP.`);
+  // Con «acceso denegado» el servidor dice desde qué IP vio la conexión: sirve para comparar con la regla de Remote MySQL.
+  // Solo se extrae esa IP y si llegó clave (SÍ/NO); el mensaje completo trae el usuario y no se imprime.
+  let pista = "";
+  if (e?.code === "ER_ACCESS_DENIED_ERROR") {
+    const m = /@'([^']*)'[^]*?using password: (YES|NO)/i.exec(String(e?.message || ""));
+    if (m) pista = ` El servidor te vio desde ${m[1]} (clave enviada: ${m[2] === "YES" ? "sí" : "no"}).`;
+  }
+  salir(`no se pudo conectar (código ${e?.code || e?.name}).${pista} Revisa la clave, el usuario y que la regla de Remote MySQL de esta base incluya esa IP.`);
 }
 
 const TS = "2026-10-14 12:00:00.000000";
@@ -57,15 +64,28 @@ function propio(texto) {
   return Object.assign(new Error(texto), { propio: true });
 }
 
-/** Ejecuta `sql` y exige que la base lo rechace con uno de estos códigos. */
+// Número de error de la base por nombre. Se compara por NÚMERO porque mysql2 trae los nombres de MySQL: el 4025, que en
+// MariaDB es «CHECK violado» (ER_CONSTRAINT_FAILED), mysql2 lo llama ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE (nombre de MySQL).
+const ERRNO = {
+  ER_DUP_ENTRY: 1062,
+  ER_NO_REFERENCED_ROW_2: 1452,
+  ER_NO_REFERENCED_ROW: 1216,
+  WARN_DATA_TRUNCATED: 1265,
+  ER_TRUNCATED_WRONG_VALUE_FOR_FIELD: 1366,
+  ER_CONSTRAINT_FAILED: 4025, // MariaDB
+  ER_CHECK_CONSTRAINT_VIOLATED: 3819, // MySQL 8
+};
+
+/** Ejecuta `sql` y exige que la base lo rechace con uno de estos errores (por nombre; se compara el número). */
 async function debeFallar(sql, params, codigos) {
+  const numeros = codigos.map((c) => ERRNO[c]);
   try {
     await db.ejecutar(sql, params);
   } catch (e) {
-    if (codigos.includes(e?.code)) return `rechazado (${e.code})`;
-    throw propio(`esperaba ${codigos.join(" o ")} y fue ${e?.code || e?.name}`);
+    if (numeros.includes(e?.errno)) return `rechazado (error ${e.errno})`;
+    throw propio(`esperaba el error ${numeros.join(" o ")} y fue ${e?.errno ?? e?.name}`);
   }
-  throw propio(`esperaba ${codigos.join(" o ")} y la base lo aceptó`);
+  throw propio(`esperaba el error ${numeros.join(" o ")} y la base lo aceptó`);
 }
 
 const insertar = (sql, params) => db.ejecutar(sql, params);
@@ -117,10 +137,14 @@ try {
   });
   await limpiar();
 
-  await prueba("versión, modo SQL estricto y colación", async () => {
-    const f = await db.una("SELECT VERSION() AS v, @@sql_mode AS modo, @@collation_database AS col, @@innodb_ft_min_token_size AS ft");
-    if (!/STRICT_(TRANS|ALL)_TABLES/.test(f.modo)) throw propio(`sin modo estricto (${f.modo}): un enumerado inválido se aceptaría como vacío`);
-    return `${f.v} · colación ${f.col} · token mínimo FULLTEXT ${f.ft}`;
+  await prueba("versión, modo SQL estricto en la sesión de la app y colación", async () => {
+    const f = await db.una(
+      "SELECT VERSION() AS v, @@SESSION.sql_mode AS sesion, @@GLOBAL.sql_mode AS servidor, @@collation_database AS col, @@innodb_ft_min_token_size AS ft",
+    );
+    const estricto = (m) => /STRICT_(TRANS|ALL)_TABLES/.test(m);
+    // Lo que importa es la sesión de la aplicación (conexion.mjs la pone estricta); el valor del servidor solo se informa.
+    if (!estricto(f.sesion)) throw propio(`la sesión de la app NO es estricta (${f.sesion}): un enumerado inválido se aceptaría como vacío`);
+    return `${f.v} · colación ${f.col} · token mínimo FULLTEXT ${f.ft} · servidor ${estricto(f.servidor) ? "estricto" : "SIN modo estricto (la app lo activa por sesión)"}`;
   });
 
   // ------------------------------------------------------------- claves únicas y enumerados
@@ -148,11 +172,13 @@ try {
   // ------------------------------------------------------------- JSON (en MariaDB es LONGTEXT con JSON_VALID)
   await prueba("JSON inválido rechazado por la base (proyecto.linea_base_programada)", () =>
     debeFallar("UPDATE proyecto SET linea_base_programada = ? WHERE id = 'zz-p1'", ["{esto no es json"], ["ER_CONSTRAINT_FAILED", "ER_CHECK_CONSTRAINT_VIOLATED"]));
-  await prueba("JSON válido aceptado y devuelto como texto (como en SQLite)", async () => {
+  await prueba("JSON válido aceptado y leído sin pérdida (la app lo lee con jsonDe: texto u objeto)", async () => {
     await insertar("UPDATE proyecto SET linea_base_programada = ? WHERE id = 'zz-p1'", [JSON.stringify({ hitos: ["a"], sesiones: [] })]);
     const f = await db.una("SELECT linea_base_programada AS j FROM proyecto WHERE id = 'zz-p1'");
-    if (typeof f.j !== "string") throw propio(`llegó como ${typeof f.j}; la aplicación espera texto`);
-    return "texto";
+    const v = jsonDe(f.j);
+    if (v?.hitos?.[0] !== "a") throw propio(`el JSON no se leyó bien (${typeof f.j})`);
+    // MariaDB declara la columna como JSON y mysql2 la entrega ya convertida en objeto; SQLite la entrega como texto.
+    return `llegó como ${typeof f.j}`;
   });
   await prueba("resumen diario: contenido inválido rechazado y válido aceptado", async () => {
     const a = await debeFallar("INSERT INTO resumen_diario (fecha, schema_version, sin_novedad, contenido, generado_at) VALUES (?, '1', 0, '{no', ?)", [RESUMEN_FECHA, TS], ["ER_CONSTRAINT_FAILED", "ER_CHECK_CONSTRAINT_VIOLATED"]);
