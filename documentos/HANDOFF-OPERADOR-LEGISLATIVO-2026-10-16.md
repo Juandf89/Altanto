@@ -50,3 +50,17 @@ Hitos: **21-oct** revisión de avance; **28-oct** congelamiento de alcance y rev
 - Cron Jobs (zona horaria, tope de tiempo, si `node` está en el PATH; el plan usa `curl`).
 - El parseo de HTML real de los portales (solo HTML sintético).
 - El aviso `ExperimentalWarning: SQLite` aparece en producción porque `conexion.mjs` importa `node:sqlite` aunque no se use; es inocuo, pero conviene cargarlo solo cuando haga falta.
+
+## 6. Actualización de la tarde del 16-oct: dominio, web y despliegue
+
+| Hecho | Resultado |
+| --- | --- |
+| Web compilada en `servidor/public/` (29 archivos, 876 KB) con `herramientas/copiar_web.mjs`; `npm run demo` siembra datos ficticios locales | Commit `acee59c`, empujado a `main` y a `deploy` |
+| Dominio: la app pasó a `congreso.datalexlab.com`. **El DNS de `datalexlab.com` NO está en Hostinger** (servidores de nombres `registrar-servers.com`, es decir Namecheap), así que hPanel no pudo crear el registro | El Product Lead agregó en su proveedor un registro **`A`: `congreso` → `82.197.83.149`** (TTL 300), el que pide el asistente de hPanel. **No** se cambiaron los servidores de nombres |
+| Verificación (con la IP forzada, porque el DNS del equipo aún tenía la respuesta negativa en caché) | 🟢 `https://congreso.datalexlab.com/health` → 200 `ok`, `db:true`; `/v1/estado-datos` → lee la base de producción; `/` y `/agenda` → 200 (web y rutas del cliente); certificado HTTPS válido |
+
+**Advertencia de operación:** el asistente de hPanel («Connect domain») ofrece por defecto «Connect via Nameservers». **No usarlo**: movería todo el DNS de `datalexlab.com` (correo, `api`, `api-latio`) a Hostinger. El registro se agrega solo con `A` en el proveedor actual.
+
+**Para publicar un cambio de la web:** `node herramientas/copiar_web.mjs` (requiere `npm install` en `web/`), commitear `servidor/public` y `git push origin main:deploy`.
+
+**Qué sigue** (actualiza la sección 4): ya no hacen falta los puntos 1 y 3. Quedan: OL-102 (primera captura real de los portales, selectores `verificado: true`), Cron Job con `curl` a `/interno/tareas/programada`, preguntas a Hostinger (centro de datos y IP tras la CDN), y reescribir textos legales, SRS y plan. Una observación de la web a revisar: en la agenda salen fechas como «Sábado, 17 De Octubre De 2026» (mayúsculas en «De»).
