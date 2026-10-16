@@ -123,7 +123,8 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   app.post("/interno/tareas/:nombre", (req, res, next) => {
     try {
       if (!config.tokenTareas) throw new ErrorHttp(404);
-      const dado = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+      // El token viaja en «Authorization: Bearer …» o, para comandos de cron sin comillas ni espacios, en «X-Token-Tareas».
+      const dado = (req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.headers["x-token-tareas"] || "").trim();
       if (!dado || !igualesEnTiempoConstante(dado, config.tokenTareas)) throw new ErrorHttp(403, "Token inválido.");
       const tarea = tareas[req.params.nombre];
       if (!tarea) throw new ErrorHttp(404);
