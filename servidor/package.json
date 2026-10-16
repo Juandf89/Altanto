@@ -15,7 +15,8 @@
     "test:mariadb": "node --no-warnings pruebas/correr_en_mariadb.mjs",
     "migrar": "node --no-warnings migrar.mjs",
     "programada": "node --no-warnings tareas/programada.mjs",
-    "anonimizar": "node --no-warnings tareas/anonimizar.mjs"
+    "anonimizar": "node --no-warnings tareas/anonimizar.mjs",
+    "demo": "node --no-warnings sembrar_demo.mjs && node --no-warnings app.mjs"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
