@@ -33,9 +33,20 @@ const fuentes = construirFuentes(config);
 console.log(`[arranque] fuentes habilitadas: ${Object.keys(fuentes).join(", ") || "ninguna"}`);
 
 const cache = crearCache();
+/** La IP del registro de eventos se borra a los 30 días (D13-15): sin un cron propio, la dispara el propio proceso. */
+async function anonimizarSeguro() {
+  try {
+    const n = await anonimizar(db, { dias: config.ipAnonimizarDias });
+    if (n) console.log(`[anonimizar] eventos con IP anonimizada: ${n}`);
+  } catch (e) {
+    console.error("[anonimizar] falló:", e?.code || e?.name);
+  }
+}
+
 const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
   programada: async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
+    await anonimizarSeguro(); // la anonimización corre todos los días, también en los que la corrida no trabaja
     if (!esDiaHabil(hoyBogota(), extrasDesde(config.diasSinCorridaExtra))) return;
     const elegidas = fuente ? Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === fuente)) : fuentes;
     await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
@@ -45,6 +56,9 @@ const tareas = {
 const app = crearApp({ config, db, cache, fuentes, tareas });
 const n = await app.locals.captura.recuperarHuerfanas();
 if (n) console.log(`[arranque] capturas interrumpidas por el reinicio: ${n}`);
+
+await anonimizarSeguro();
+setInterval(anonimizarSeguro, 6 * 3600 * 1000).unref();
 
 const servidor = app.listen(PUERTO, () => console.log(`[arranque] escuchando en ${PUERTO}`));
 

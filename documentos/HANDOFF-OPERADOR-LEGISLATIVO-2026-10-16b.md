@@ -52,3 +52,9 @@ Gacetas del Senado con fragmento en la URL; solo hitos propios del Senado; nombr
 - Reescribir los borradores legales (sin VPS/Redis/nginx); SRS v0.5 y plan v0.2; revisión del abogado el 28-oct; `FUENTES_CONDICIONES_REGISTRADAS` (términos de uso de cada portal sin revisar).
 - Menores: mayúscula de «De» en la agenda de la web; carga perezosa de `node:sqlite` para evitar el ExperimentalWarning en producción.
 - Hito: congelamiento 28-oct; apertura 2-nov-2026.
+
+## 7. Después del handoff (misma noche)
+
+- **Cron Job:** quedó programado a las 7:00 (el Product Lead lo creó y confirmó que funciona; la corrida manual de las 15:53 cargó cientos de proyectos). La zona horaria del cron se confirma el lunes 19-oct a las 7:10 viendo `ultimaEjecucionAt` en `/v1/estado-datos` (si marca ~02:00 de Bogotá, el cron va en UTC y debe ser `0 12 * * 1-5`). Comando con la cabecera `X-Token-Tareas:<token>`, sin comillas (commit 3227483, desplegado).
+- **Hueco cerrado en la anonimización de IP:** ninguna tarea programada llamaba a `anonimizar`; `app.mjs` ahora la ejecuta al arrancar, cada 6 h y en cada corrida (también días sin corrida). **Falta desplegarlo** (commit posterior).
+- **Textos legales v0.2:** `BORRADORES-LEGALES-OPERADOR-LEGISLATIVO-v0.2.md` sustituye a la v0.1 (sin VPS/Redis/nginx). Reabre dos decisiones (transmisión internacional y copias) y lista tres preguntas para Hostinger: país del centro de datos, retención de copias y de logs de acceso, acuerdo de tratamiento de datos.
