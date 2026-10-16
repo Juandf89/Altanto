@@ -18,6 +18,19 @@ export const ARCHIVOS_ESQUEMA = {
 };
 export const VERSION_ESQUEMA = 1;
 
+/**
+ * Resumen SEGURO de un error de la base para el registro de ejecución: código, número y, si el servidor rechazó el
+ * acceso, desde qué host llega la conexión y si la app envió contraseña. NUNCA el usuario, el host del servidor de
+ * bases ni la clave (el mensaje de mysql2 los trae).
+ */
+export function resumenErrorBase(e) {
+  const partes = [e?.code || e?.name || "error"];
+  if (e?.errno) partes.push(`errno ${e.errno}`);
+  const m = /@'([^']*)' \(using password: (YES|NO)\)/.exec(String(e?.message || ""));
+  if (m) partes.push(`conexión desde '${m[1]}', con contraseña: ${m[2]}`);
+  return partes.join(" · ");
+}
+
 export async function abrirSegunEntorno(env = process.env) {
   const cfg = configMysqlDesdeEntorno(env);
   if (cfg) {

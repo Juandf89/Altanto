@@ -199,6 +199,16 @@ test("no se cae a SQLite en el hosting ni con variables a medias", () => {
   assert.ok(!m.includes("secreto-host"));
 });
 
+test("el resumen del error de la base no filtra usuario, servidor ni clave", async () => {
+  const { resumenErrorBase } = await import("../base_datos.mjs");
+  const denegado = Object.assign(new Error("Access denied for user 'u_secreto'@'203.0.113.9' (using password: YES)"), { code: "ER_ACCESS_DENIED_ERROR", errno: 1045 });
+  const r = resumenErrorBase(denegado);
+  assert.match(r, /ER_ACCESS_DENIED_ERROR · errno 1045 · conexión desde '203\.0\.113\.9', con contraseña: YES/);
+  assert.ok(!r.includes("u_secreto"));
+  assert.equal(resumenErrorBase(Object.assign(new Error("getaddrinfo ENOTFOUND host-secreto.example"), { code: "ENOTFOUND" })), "ENOTFOUND");
+  assert.equal(resumenErrorBase(new TypeError("x")), "TypeError");
+});
+
 // ----------------------------------------------------------------------------------------------------- descarga
 function respuesta(status, cuerpo = "", cabeceras = {}) {
   return { status, headers: { get: (k) => cabeceras[k.toLowerCase()] ?? null }, text: async () => cuerpo, arrayBuffer: async () => new TextEncoder().encode(cuerpo).buffer };

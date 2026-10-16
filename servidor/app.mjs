@@ -3,7 +3,7 @@
 // de lsnode, listen() sin guarda de «is-main» (con guarda Hostinger devuelve 503).
 
 import { leerConfig } from "./config.mjs";
-import { abrirSegunEntorno, aplicarEsquema } from "./base_datos.mjs";
+import { abrirSegunEntorno, aplicarEsquema, resumenErrorBase } from "./base_datos.mjs";
 import { crearApp } from "./crear_app.mjs";
 import { crearCache } from "./cache.mjs";
 import { construirFuentes } from "./raspador/fuentes.mjs";
@@ -24,7 +24,7 @@ try {
 } catch (e) {
   // Nunca se imprime el mensaje de mysql2: trae usuario y host. El de SIN_CONFIG_MYSQL es nuestro y solo trae
   // NOMBRES de variables que faltan (nunca valores), así que ese sí se imprime.
-  console.error("[arranque] no se pudo abrir la base:", e?.code || e?.name);
+  console.error("[arranque] no se pudo abrir la base:", resumenErrorBase(e));
   if (e?.code === "SIN_CONFIG_MYSQL") console.error(`[arranque] ${e.message}`);
   process.exit(1);
 }
