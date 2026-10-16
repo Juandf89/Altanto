@@ -22,8 +22,10 @@ try {
   db = await abrirSegunEntorno();
   await aplicarEsquema(db);
 } catch (e) {
-  // Nunca se imprime el mensaje de mysql2: trae usuario y host.
+  // Nunca se imprime el mensaje de mysql2: trae usuario y host. El de SIN_CONFIG_MYSQL es nuestro y solo trae
+  // NOMBRES de variables que faltan (nunca valores), así que ese sí se imprime.
   console.error("[arranque] no se pudo abrir la base:", e?.code || e?.name);
+  if (e?.code === "SIN_CONFIG_MYSQL") console.error(`[arranque] ${e.message}`);
   process.exit(1);
 }
 
