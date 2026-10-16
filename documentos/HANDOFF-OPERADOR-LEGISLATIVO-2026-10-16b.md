@@ -56,5 +56,26 @@ Gacetas del Senado con fragmento en la URL; solo hitos propios del Senado; nombr
 ## 7. Después del handoff (misma noche)
 
 - **Cron Job:** quedó programado a las 7:00 (el Product Lead lo creó y confirmó que funciona; la corrida manual de las 15:53 cargó cientos de proyectos). La zona horaria del cron se confirma el lunes 19-oct a las 7:10 viendo `ultimaEjecucionAt` en `/v1/estado-datos` (si marca ~02:00 de Bogotá, el cron va en UTC y debe ser `0 12 * * 1-5`). Comando con la cabecera `X-Token-Tareas:<token>`, sin comillas (commit 3227483, desplegado).
-- **Hueco cerrado en la anonimización de IP:** ninguna tarea programada llamaba a `anonimizar`; `app.mjs` ahora la ejecuta al arrancar, cada 6 h y en cada corrida (también días sin corrida). **Falta desplegarlo** (commit posterior).
+- **Hueco cerrado en la anonimización de IP:** ninguna tarea programada llamaba a `anonimizar`; `app.mjs` ahora la ejecuta al arrancar, cada 6 h y en cada corrida (también días sin corrida). **Desplegado** en `f37777a` (`main` y `deploy`).
 - **Textos legales v0.2:** `BORRADORES-LEGALES-OPERADOR-LEGISLATIVO-v0.2.md` sustituye a la v0.1 (sin VPS/Redis/nginx). Reabre dos decisiones (transmisión internacional y copias) y lista tres preguntas para Hostinger: país del centro de datos, retención de copias y de logs de acceso, acuerdo de tratamiento de datos.
+
+## 8. Estado al cierre (16-oct, ~16:20 hora de Bogotá)
+
+| Cosa | Estado |
+| --- | --- |
+| Producción | `https://congreso.datalexlab.com` en `f37777a`; `/health` ok |
+| Datos | Corrida manual de las 15:53 completada: **Senado 275 proyectos, Cámara 323** (la Cámara trae ~414 en la legislatura 2026-2027; el resto se completa en las corridas diarias) |
+| Cron Job | 7:00, Custom, `curl` con `X-Token-Tareas`. **Pendiente confirmar la zona horaria el lunes 19-oct a las 7:10** (ver §3 y §7) |
+| Git | `main` = `deploy` = `f37777a` más el commit de este handoff en `main` |
+| Pruebas | 93 pasan (`npm test` en `servidor/`); no se corrieron contra MariaDB (`pruebas/correr_en_mariadb.mjs`) |
+
+### Para la próxima sesión (en este orden)
+
+1. **Lunes 19-oct 7:10:** leer `/v1/estado-datos` y decidir si el cron queda como está o pasa a `0 12 * * 1-5`.
+2. **Preguntas a Hostinger** (Product Lead): país del centro de datos, retención de copias y logs de acceso, acuerdo de tratamiento de datos; con eso se cierran los `[[…]]` de los textos legales v0.2.
+3. **Hito 21-oct (avance):** revisar el resumen diario con datos reales y la web con los 598 proyectos.
+4. **Pendiente técnico:** actos legislativos del Senado (`search_pal.php`), agenda de sesiones (sin fuente), votaciones, parseo del número de Gaceta (`gacetaNumero` sale vacío), medir `OL_PROXY_SALTOS` tras la CDN, ejecutar las pruebas contra MariaDB.
+5. **Hito 28-oct:** congelamiento y revisión del abogado de los textos legales; sustituir `web/src/pages/LegalPages.tsx` por los textos A–C aprobados.
+6. **Documentos:** SRS v0.5 y plan v0.2 siguen con infraestructura de VPS; `FUENTES_CONDICIONES_REGISTRADAS` (términos de uso de cada portal) sigue vacío.
+
+**Reglas de trabajo que siguen vigentes:** los pushes y los deploys los autoriza el Product Lead uno por uno («solo main» vs «main y deploy»); no se retiene un deploy con una corrida en curso; contraseñas y tokens nunca por el chat ni ejecutados por el asistente.
