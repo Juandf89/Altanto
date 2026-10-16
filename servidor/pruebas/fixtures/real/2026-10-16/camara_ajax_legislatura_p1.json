@@ -1,0 +1,121 @@
+{
+ "success": true,
+ "data": {
+  "items": [
+   {
+    "nro_camara": "447/2026C",
+    "nro_senado": null,
+    "titulo": "Por el cual se modifican los artículos 180, 182, 183 y 346 de la Constitución Política, se establece el régimen de declaración pública de intereses de los congresistas y se dictan otras disposiciones",
+    "proyecto": "DECLARACIÓN PÚBLICA DE INTERESES DE CONGRESISTAS",
+    "tipo": "Acto Legislativo",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "declaracion-publica-de-intereses-de-congresistas",
+    "comisiones_pack": "1||Comisión Primera Constitucional Permanente||https://www.camara.gov.co/comision-primera-constitucional-permanente/",
+    "autores_pack": "10319||Alejandra Gabriela Abasolo Gómez||representantes/alejandra-gabriela-abasolo-gomez::10322||Alejandro Castillo Gaitán||representantes/alejandro-castillo-gaitan::10403||Ana Ligia Mora Martínez||representantes/ana-ligia-mora-martinez",
+    "otros_autores": "Ministro del Interior Rodrigo Lara Restrepo."
+   },
+   {
+    "nro_camara": "435/2026C",
+    "nro_senado": null,
+    "titulo": "POR MEDIO DEL CUAL SE MODIFICA EL ARTÍCULO 122 DE LA LEY 30 DE 1992",
+    "proyecto": "MATRICULA EXTRAORDINARIA",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "matricula-extraordinaria",
+    "comisiones_pack": "",
+    "autores_pack": "10418||Mello Castro Gonzalez||representantes/mello-castro-gonzalez",
+    "otros_autores": null
+   },
+   {
+    "nro_camara": "433/2026C",
+    "nro_senado": null,
+    "titulo": "Por medio de la cual se modifica, adiciona y prórroga la Ley 418 de 1997, sus prórrogas y se establece la política estatal para garantizar el orden público y lograr una intervención territorial integral",
+    "proyecto": "POLÍTICA ESTATAL PARA GARANTIZAR EL ORDEN PÚBLICO",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "politica-estatal-para-garantizar-el-orden-publico",
+    "comisiones_pack": "1||Comisión Primera Constitucional Permanente||https://www.camara.gov.co/comision-primera-constitucional-permanente/",
+    "autores_pack": "",
+    "otros_autores": "Ministro del Interior Rodrigo Lara Restrepo, Ministro de Justicia y del Derecho Iván Alfonso Cancino"
+   },
+   {
+    "nro_camara": "431/2026C",
+    "nro_senado": null,
+    "titulo": "POR MEDIO DE LA CUAL SE ESTABLECEN LÍMITES AL AVALÚO CATASTRAL Y AL COBRO PROGRESIVO DEL IMPUESTO PREDIAL UNIFICADO, SE FIJAN REGLAS DE PROTECCIÓN AL CONTRIBUYENTE Y SE DICTAN OTRAS DISPOSICIONES EN MATERIA CATASTRAL Y TRIBUTARIA TERRITORIAL",
+    "proyecto": "PROTECCIÓN AL CONTRIBUYENTE PREDIAL",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "proteccion-al-contribuyente-predial",
+    "comisiones_pack": "",
+    "autores_pack": "10397||Camilo Andrés Gómez Mosquera||representantes/camilo-andres-gomez-mosquera",
+    "otros_autores": null
+   },
+   {
+    "nro_camara": "430/2026C",
+    "nro_senado": null,
+    "titulo": "Por medio de la cual se regula el Servicio de Transporte Intermediado por Plataformas Digitales, se moderniza la prestación del servicio público individual tipo taxi y se dictan otras disposiciones - Ley Por Allá Sí Voy",
+    "proyecto": "LEY POR ALLÁ SÍ VOY",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "ley-por-alla-si-voy",
+    "comisiones_pack": "",
+    "autores_pack": "28||Catherine Juvinao Clavijo||representantes/catherine-juvinao-clavijo::10353||Daniel Felipe Briceño Montes||representantes/daniel-felipe-briceno-montes::10344||Jaime Ignacio Arizabaleta Fajardo||representantes/jaime-ignacio-arizabaleta-fajardo",
+    "otros_autores": null
+   },
+   {
+    "nro_camara": "429/2026C",
+    "nro_senado": null,
+    "titulo": "POR MEDIO DE LA CUAL LA NACIÓN SE ASOCIA A LACONMEMORACIÓN DE LOS 100 AÑOS DE FUNDACIÓN DEL MUNICIPIO DE VILLARRICA, DEPARTAMENTO DEL TOLIMA, SE RINDE HOMENAJE A SU HISTORIA, SE RECONOCE SU PATRIMONIO NATURAL Y CULTURAL, Y SE DICTAN OTRAS DISPOSICIONES",
+    "proyecto": "CONMEMORACIÓN VILLARICA",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "conmemoracion-villarica",
+    "comisiones_pack": "",
+    "autores_pack": "5||Delcy Esperanza Isaza Buenaventura||representantes/delcy-esperanza-isaza-buenaventura",
+    "otros_autores": null
+   },
+   {
+    "nro_camara": "428/2026C",
+    "nro_senado": null,
+    "titulo": "Por medio de la cual se modifica la Ley 270 de 1996 —Estatutaria de la Administración de Justicia— para garantizar la paridad entre mujeres y hombres en la conformación de las altas cortes",
+    "proyecto": "PARIDAD DE GÉNERO EN LAS ALTAS CORTES",
+    "tipo": "Ley Estatutaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "paridad-de-genero-en-las-altas-cortes",
+    "comisiones_pack": "1||Comisión Primera Constitucional Permanente||https://www.camara.gov.co/comision-primera-constitucional-permanente/",
+    "autores_pack": "155||Alexander Harley Bermúdez Lasso||representantes/alexander-harley-bermudez-lasso::10335||Ana Leidy Erazo Ruiz||representantes/ana-leidy-erazo-ruiz::10352||Bleidy del Carmen Pérez Ballestas||representantes/bleidy-del-carmen-perez-ballestas",
+    "otros_autores": "Defensora del Pueblo Iris Marín Ortiz, Presidente Corte Suprema de Justicia Iván Mauricio Lenis Gómez. Y otras firmas."
+   },
+   {
+    "nro_camara": "427/2026C",
+    "nro_senado": null,
+    "titulo": "Por medio de la cual se protege el patrimonio de los comerciantes y ciudadanos frente a los daños ocasionados en hechos de violencia colectiva, se crea el Fondo de Solidaridad y Reparación, y se dictan otras disposiciones",
+    "proyecto": "SEGURO CONTRA VANDALISMO",
+    "tipo": "Ley Ordinaria",
+    "estado": "Trámite en Comisión",
+    "origen": "Cámara",
+    "vigencia": "2026-2027",
+    "link_web": "seguro-contra-vandalismo",
+    "comisiones_pack": "",
+    "autores_pack": "10459||Juan Fernando Caicedo Callejas||",
+    "otros_autores": null
+   }
+  ],
+  "total": 414,
+  "total_pages": 9
+ }
+}

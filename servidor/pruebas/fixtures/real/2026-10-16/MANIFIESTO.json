@@ -1,0 +1,60 @@
+{
+ "capturado_el": "2026-10-16",
+ "user_agent": "OperadorLegislativoBot/0.1 (+investigacion OL-102)",
+ "archivos": [
+  {
+   "archivo": "camara_catalogos.json",
+   "url": "https://www.camara.gov.co/proyectos-de-ley/",
+   "metodo": "GET",
+   "bytes_original": 760966,
+   "sha256_original": "9da0ee9e2bebff4b3880bb6e8cd5d155d6d98ea37830be34eb53aba0dffb01de",
+   "bytes_guardado": 2842,
+   "nota": "Opciones de los selectores del formulario de búsqueda (el valor es lo que se envía al AJAX)."
+  },
+  {
+   "archivo": "camara_ajax_legislatura_p1.json",
+   "url": "https://www.camara.gov.co/wp-admin/admin-ajax.php (action=get_proyectos_ley_page, legislatura=20, per_page=50, page=1)",
+   "metodo": "POST",
+   "bytes_original": 62342,
+   "sha256_original": "05366190f7b1a958c0f4db86acb17122743f8ef60010abf0a8799d355cf3a633",
+   "bytes_guardado": 6438,
+   "nota": "Recortado a 8 de 50 ítems y a 3 autores por ítem. total=414 y total_pages=9 son los del original."
+  },
+  {
+   "archivo": "camara_ficha_matricula-extraordinaria.html",
+   "url": "https://www.camara.gov.co/matricula-extraordinaria/",
+   "metodo": "GET",
+   "bytes_original": 746447,
+   "sha256_original": "d7e0e90a6e9b18080c0ed8bf0665f945b37ebba38831864230b4d1ec4e6a7da0",
+   "bytes_guardado": 32007,
+   "nota": "La página completa pesa 746 KB; se guardó solo el bloque con las clases pl-* (sin estilos ni imágenes)."
+  },
+  {
+   "archivo": "senado_search_pdly_2026-2027.json",
+   "url": "https://leyes.senado.gov.co/api/search_pdly.php (legislatura=2026-2027)",
+   "metodo": "POST",
+   "bytes_original": 171625,
+   "sha256_original": "848b75bd7501e3f809e39559c03a3d8f7dcd38ed31d886a5ba3272a5dc92e12c",
+   "bytes_guardado": 5030,
+   "nota": "Recortado a 8 de 298 ítems, uno por estado distinto. total_results es el del original."
+  },
+  {
+   "archivo": "senado_detalle_pdly_inicial.html",
+   "url": "https://leyes.senado.gov.co/api/get_detalle_pdly.php?id=298/26",
+   "metodo": "GET",
+   "bytes_original": 12637,
+   "sha256_original": "0adb4e0bbe7ef8463c9ebef8e42d822f7d0b3c6590ffaa2e75c5b6969d423067",
+   "bytes_guardado": 12637,
+   "nota": "Detalle completo del proyecto 298/26."
+  },
+  {
+   "archivo": "senado_detalle_pdly_avanzado.html",
+   "url": "https://leyes.senado.gov.co/api/get_detalle_pdly.php?id=193/26",
+   "metodo": "GET",
+   "bytes_original": 13472,
+   "sha256_original": "ce45c5a444fe05e07a4586f64650e23a199af8536b983e0814b475bdad9fd083",
+   "bytes_guardado": 13472,
+   "nota": "Detalle completo del proyecto 193/26."
+  }
+ ]
+}
