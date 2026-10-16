@@ -128,9 +128,16 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
       const tarea = tareas[req.params.nombre];
       if (!tarea) throw new ErrorHttp(404);
       if (enCurso) throw new ErrorHttp(409, "Ya hay una tarea en curso.");
+      // Límites opcionales para pruebas cortas: ?fuente=senado|camara&max_paginas=N&max_segundos=N
+      const entero = (v, tope) => (/^\d{1,4}$/.test(String(v ?? "")) ? Math.min(Number(v), tope) : null);
+      const opciones = {
+        fuente: ["senado", "camara"].includes(req.query.fuente) ? req.query.fuente : null,
+        maxPaginas: entero(req.query.max_paginas, 500),
+        maxSegundos: entero(req.query.max_segundos, 3600),
+      };
       enCurso = true;
       Promise.resolve()
-        .then(tarea)
+        .then(() => tarea(opciones))
         .catch((e) => registro.error("[tareas] falla", req.params.nombre, e?.name))
         .finally(() => {
           enCurso = false;

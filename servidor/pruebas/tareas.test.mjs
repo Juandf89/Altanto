@@ -229,7 +229,7 @@ test("/interno/tareas está apagado sin token, exige el token y no corre dos tar
     liberar = r;
   });
   const ejecutadas = [];
-  const h = await iniciarApp({ env: { OL_TOKEN_TAREAS: "secreto-de-prueba" }, tareas: { anonimizar: async () => { ejecutadas.push("anonimizar"); await lenta; } } });
+  const h = await iniciarApp({ env: { OL_TOKEN_TAREAS: "secreto-de-prueba" }, tareas: { anonimizar: async (op) => { ejecutadas.push(op); await lenta; } } });
   try {
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST" })).status, 403);
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: { Authorization: "Bearer otro" } })).status, 403);
@@ -242,7 +242,11 @@ test("/interno/tareas está apagado sin token, exige el token y no corre dos tar
     liberar();
     await new Promise((res) => setTimeout(res, 30));
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: bien })).status, 202);
-    assert.deepEqual(ejecutadas, ["anonimizar", "anonimizar"]);
+    assert.deepEqual(ejecutadas, [{ fuente: null, maxPaginas: null, maxSegundos: null }, { fuente: null, maxPaginas: null, maxSegundos: null }]);
+    liberar();
+    await new Promise((res) => setTimeout(res, 30));
+    assert.equal((await h.pedir("/interno/tareas/anonimizar?fuente=camara&max_paginas=1&max_segundos=60&x=y", { metodo: "POST", cabeceras: bien })).status, 202);
+    assert.deepEqual(ejecutadas[2], { fuente: "camara", maxPaginas: 1, maxSegundos: 60 });
   } finally {
     liberar();
     await h.cerrar();

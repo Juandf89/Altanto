@@ -35,9 +35,10 @@ console.log(`[arranque] fuentes habilitadas: ${Object.keys(fuentes).join(", ") |
 const cache = crearCache();
 const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
-  programada: async () => {
+  programada: async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
     if (!esDiaHabil(hoyBogota(), extrasDesde(config.diasSinCorridaExtra))) return;
-    await ejecutarTodo(db, fuentes, config, { maxMs: 10 * 60 * 1000 });
+    const elegidas = fuente ? Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === fuente)) : fuentes;
+    await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
   },
 };
 
