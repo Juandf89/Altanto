@@ -1,0 +1,81 @@
+# =====================================================================================
+# CONFIGURACION DE PRUEBAS del lector generico por selectores CSS (Fuente). No es la de produccion.
+# Esta configuración sigue la estructura HTML del fixture de pruebas (tests/fixtures), no la
+# del portal. Hasta contar con la evidencia de OL-102 (fuentes probadas, campos, tasa de éxito)
+# `verificado` debe seguir en false: en producción la fuente queda deshabilitada (H-13).
+# Al verificar: reemplazar URLs y selectores, subir `verificado: true` y anotar la fecha.
+# =====================================================================================
+fuente: senado
+camara: senado
+verificado: false
+verificado_en: null
+base_url: "https://www.senado.gov.co"   # PENDIENTE OL-102: confirmar dominio y rutas
+
+# Catálogo inicial de estados (P-01 sigue abierto): primera coincidencia gana.
+estados:
+  - { patron: "archiv", codigo: "archivado" }
+  - { patron: "retir", codigo: "retirado" }
+  - { patron: "sancion", codigo: "sancionado" }
+  - { patron: "concilia", codigo: "conciliacion" }
+  - { patron: "plenaria.*aprob|aprob.*plenaria", codigo: "aprobado_plenaria" }
+  - { patron: "segundo debate|ponencia.*plenaria", codigo: "segundo_debate" }
+  - { patron: "aprob.*(primer debate|comisi)", codigo: "aprobado_primer_debate" }
+  - { patron: "ponencia|primer debate", codigo: "primer_debate" }
+  - { patron: "radica", codigo: "radicado" }
+estados_cerrados: [archivado, retirado, sancionado]
+
+listado:
+  url: "/proyectos-de-ley?page={pagina}"   # PENDIENTE OL-102
+  pagina_inicial: 1
+  max_paginas: 500
+  item: ["div.proyecto-item", "article.proyecto"]
+  campos:
+    numero: ["span.numero", ".num"]
+    titulo: ["h3.titulo", "h3"]
+    tipo: ["span.tipo"]
+    estado: ["span.estado", ".estado"]
+    comision: ["span.comision"]
+    legislatura: ["span.legislatura"]
+    fecha_radicacion: ["span.fecha"]
+    autores: ["span.autor"]
+    url_detalle: ["a.detalle@href", "h3 a@href"]
+
+detalle:
+  campos:
+    titulo: ["h1.titulo"]
+    estado: ["div.estado-actual"]
+    comision: ["div.comision-actual"]
+    legislatura: ["div.legislatura"]
+    fecha_radicacion: ["div.fecha-radicacion"]
+  autores: ["ul.autores li"]
+  hitos:
+    item: ["ul.tramite li"]
+    tipo: [".hito-tipo"]
+    fecha: [".hito-fecha"]
+    descripcion: [".hito-desc"]
+  votaciones:
+    item: ["table.votaciones tbody tr"]
+    instancia: ["td.instancia"]
+    fecha: ["td.fecha"]
+    a_favor: ["td.favor"]
+    en_contra: ["td.contra"]
+    abstenciones: ["td.abstencion"]
+    resultado: ["td.resultado"]
+  documentos:
+    item: ["ul.documentos li"]
+    titulo: ["a"]
+    url: ["a@href"]
+    tipo: ["span.doc-tipo"]
+
+captura:
+  url: "/proyectos-de-ley/{numero}"   # PENDIENTE OL-102
+
+agenda:
+  url: "/agenda"   # PENDIENTE OL-102
+  item: ["div.sesion"]
+  tipo: [".sesion-tipo"]
+  comision: [".sesion-comision"]
+  fecha_hora: [".sesion-fecha"]
+  lugar: [".sesion-lugar"]
+  orden_del_dia_url: ["a.orden-dia@href"]
+  proyectos: [".sesion-proyectos"]

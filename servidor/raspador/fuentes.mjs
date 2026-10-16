@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 
 import { Fetcher } from "./fetcher.mjs";
+import { FuenteCamara, FuenteSenado } from "./lectores.mjs";
 import { Fuente, cargarConfig } from "./portal.mjs";
+
+const LECTORES = { camara_wp_ajax: FuenteCamara, senado_api: FuenteSenado };
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const DIR_CONFIG = path.join(AQUI, "config");
@@ -25,7 +28,7 @@ export function fetcherDesde(config) {
  * Fuentes habilitadas. En producción se omiten las que tienen `verificado: false` (selectores sin la evidencia de
  * OL-102) salvo que se pida lo contrario.
  */
-export function construirFuentes(config, { permitirNoVerificado = false, fetcher = null, dirConfig = DIR_CONFIG, aviso = console.warn } = {}) {
+export function construirFuentes(config, { permitirNoVerificado = false, fetcher = null, dirConfig = DIR_CONFIG, aviso = console.warn, ahora = () => new Date() } = {}) {
   const fuentes = {};
   const comun = fetcher || fetcherDesde(config);
   for (const nombre of NOMBRES) {
@@ -34,7 +37,9 @@ export function construirFuentes(config, { permitirNoVerificado = false, fetcher
       aviso(`No existe ${ruta}: la fuente ${nombre} queda deshabilitada.`);
       continue;
     }
-    const fuente = new Fuente(cargarConfig(ruta), comun);
+    const cfg = cargarConfig(ruta);
+    const Clase = LECTORES[cfg.lector] || Fuente;
+    const fuente = new Clase(cfg, comun, { ahora });
     if (!fuente.verificado && config.entorno === "prod" && !permitirNoVerificado) {
       aviso(`La fuente ${nombre} tiene verificado=false (selectores sin evidencia de OL-102): deshabilitada en producción.`);
       continue;

@@ -19,11 +19,11 @@ function fechaSegura(a, m, d) {
   return `${a}-${dos(m)}-${dos(d)}`;
 }
 
-/** Acepta 2026-10-14, 14/10/2026, 14-10-2026 y «14 de octubre de 2026». */
+/** Acepta 2026-10-14, 2026/10/14, 14/10/2026, 14-10-2026 y «14 de octubre de 2026». */
 export function parseFecha(texto) {
   if (!texto) return null;
   const t = sinTildes(String(texto).trim().toLowerCase());
-  let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  let m = t.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (m) return fechaSegura(+m[1], +m[2], +m[3]);
   m = t.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
   if (m) return fechaSegura(+m[3], +m[2], +m[1]);

@@ -14,7 +14,8 @@ import { NoEncontrado } from "../raspador/fetcher.mjs";
 import { Fuente, cargarConfig } from "../raspador/portal.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
-export const DIR_CONFIG = path.join(AQUI, "..", "raspador", "config");
+export const DIR_CONFIG = path.join(AQUI, "fixtures", "config_html"); // configuración del lector genérico (HTML sintético)
+export const DIR_CONFIG_REAL = path.join(AQUI, "..", "raspador", "config");
 export const BASE = "https://www.senado.gov.co";
 
 export async function baseEnMemoria() {
@@ -97,6 +98,16 @@ export class FetcherFalso {
     const valor = this.paginas[url];
     if (valor instanceof Error) throw valor;
     return valor;
+  }
+  /** POST: la entrada es «POST <url>» y su valor es el texto, un Error o una función (campos) => texto. */
+  async post(url, campos) {
+    this.posts = this.posts || [];
+    this.posts.push({ url, campos });
+    const clave = `POST ${url}`;
+    if (!(clave in this.paginas)) throw new NoEncontrado(`404 en ${url}`);
+    const valor = this.paginas[clave];
+    if (valor instanceof Error) throw valor;
+    return typeof valor === "function" ? valor(campos) : valor;
   }
 }
 

@@ -57,11 +57,13 @@ export class Fetcher {
     this._robots = new Map();
   }
 
-  async _solicitar(url) {
+  async _solicitar(url, init = {}) {
     return this._fetch(url, {
-      headers: { "User-Agent": this.userAgent, Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+      headers: { "User-Agent": this.userAgent, Accept: "text/html,application/xhtml+xml,application/json,*/*;q=0.8", ...(init.headers || {}) },
       signal: AbortSignal.timeout(this.timeoutMs),
       redirect: "follow",
+      ...(init.method ? { method: init.method } : {}),
+      ...(init.body !== undefined ? { body: init.body } : {}),
     });
   }
 
@@ -97,13 +99,23 @@ export class Fetcher {
 
   /** Texto de la página (o Buffer con `binario`). */
   async get(url, { binario = false, maxBytes = null } = {}) {
+    return this._pedir(url, {}, { binario, maxBytes });
+  }
+
+  /** POST de un formulario (`campos` es un objeto): lo que hacen las propias páginas de los portales para sus listados. */
+  async post(url, campos, { maxBytes = null } = {}) {
+    const cuerpo = new URLSearchParams(Object.entries(campos).map(([k, v]) => [k, String(v ?? "")])).toString();
+    return this._pedir(url, { method: "POST", body: cuerpo, headers: { "Content-Type": "application/x-www-form-urlencoded" } }, { maxBytes });
+  }
+
+  async _pedir(url, init, { binario = false, maxBytes = null } = {}) {
     if (!(await this.permitido(url))) throw new FuenteNoDisponible(`robots.txt no permite descargar ${url}`);
     let ultimoError = null;
     for (let intento = 0; intento <= this.reintentos; intento += 1) {
       await this._esperar();
       let resp = null;
       try {
-        resp = await this._solicitar(url);
+        resp = await this._solicitar(url, init);
       } catch (e) {
         ultimoError = e;
       }

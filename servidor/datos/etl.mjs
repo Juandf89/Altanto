@@ -193,6 +193,26 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
   return { proyectoId: existente.id, nuevo: false, actualizado: contenidoNuevo || cambios.length > 0, cambios, advertencias };
 }
 
+/**
+ * Lo ya guardado de un proyecto que el listado volvió a mostrar: { id, estado_actual, comision, fecha_radicacion }
+ * o null. Sirve para decidir si hace falta pedir su detalle (la ficha de la Cámara pesa ~750 KB).
+ */
+export async function proyectoPrevio(tx, reg) {
+  const periodo = mapeo.periodoLegislativo(reg.legislatura, reg.fechaRadicacion);
+  if (periodo == null) return null;
+  return tx.una(
+    `SELECT p.id, p.estado_actual, p.fecha_radicacion, c.nombre AS comision
+       FROM proyecto p LEFT JOIN comision c ON c.id = p.comision_id
+      WHERE p.corporacion_origen = ? AND p.tipo = ? AND p.numero = ? AND p.periodo_legislativo = ?`,
+    [reg.camara, mapeo.TIPO_PROYECTO_A_DB[reg.tipoProyecto], reg.numero, periodo],
+  );
+}
+
+/** El listado lo confirma sin cambios: solo se anota la captura. No toca la línea base ni los hijos. */
+export async function confirmarProyecto(tx, proyectoId, ahora = new Date()) {
+  await tx.ejecutar("UPDATE proyecto SET ultima_captura_at = ?, ultima_captura_origen = 'programada' WHERE id = ?", [aSql(ahora), proyectoId]);
+}
+
 /** Agrega hitos, documentos y autores nuevos. No borra lo que el portal deje de mostrar. */
 async function sincronizarHijos(tx, proyectoId, reg, hitos, documentos, ahora) {
   const hitosPrevios = new Map();

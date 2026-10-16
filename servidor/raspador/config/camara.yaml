@@ -1,77 +1,26 @@
-# =====================================================================================
-# PLACEHOLDER — SELECTORES NO VERIFICADOS CONTRA EL PORTAL REAL (ver senado.yaml)
-# El SDLC menciona "Congreso.gov.co" para la Cámara: confirmar dominio con la evidencia de OL-102.
-# =====================================================================================
+# Lector de la Camara: admin-ajax de WordPress (listado JSON) y ficha HTML (OL-102, documentos/OL-102-EVIDENCIA-2026-10-16.md).
+# Verificado contra capturas reales del 16-oct-2026. NO probado desde la IP del hosting.
 fuente: camara
 camara: camara
-verificado: false
-verificado_en: null
-base_url: "https://www.camara.gov.co"   # PENDIENTE OL-102: confirmar dominio y rutas
+lector: camara_wp_ajax
+verificado: true
+verificado_en: "2026-10-16"
+base_url: "https://www.camara.gov.co"
+# La ficha pesa ~750 KB: solo se pide para un proyecto nuevo o cuyo estado o comision cambio.
+detalle_solo_si_cambia: true
+por_pagina: 50
 
+# Primera coincidencia gana; el patron se aplica al estado del portal sin tildes y en minusculas.
 estados:
-  - { patron: "archiv", codigo: "archivado" }
-  - { patron: "retir", codigo: "retirado" }
-  - { patron: "sancion", codigo: "sancionado" }
-  - { patron: "concilia", codigo: "conciliacion" }
-  - { patron: "plenaria.*aprob|aprob.*plenaria", codigo: "aprobado_plenaria" }
-  - { patron: "segundo debate|ponencia.*plenaria", codigo: "segundo_debate" }
-  - { patron: "aprob.*(primer debate|comisi)", codigo: "aprobado_primer_debate" }
-  - { patron: "ponencia|primer debate", codigo: "primer_debate" }
-  - { patron: "radica", codigo: "radicado" }
+  - { patron: "retirado", codigo: "retirado" }
+  - { patron: "archivado|acumulado", codigo: "archivado" }
+  - { patron: "^ley$|^acto legislativo$", codigo: "sancionado" }
+  - { patron: "conciliacion", codigo: "conciliacion" }
+  - { patron: "corte constitucional|objeciones|sancion presidencial|tramite en senado", codigo: "aprobado_plenaria" }
+  - { patron: "pendiente por designar ponentes", codigo: "radicado" }
+  - { patron: "tramite en plenaria|ponencia segundo debate|debate de plenaria|sesion conjunta", codigo: "segundo_debate" }
+  - { patron: "tramite en comision|ponencia primer debate|debate de comision", codigo: "primer_debate" }
 estados_cerrados: [archivado, retirado, sancionado]
 
-listado:
-  url: "/proyectos?pagina={pagina}"   # PENDIENTE OL-102
-  pagina_inicial: 1
-  max_paginas: 500
-  item: ["li.pl-item", "div.pl-item"]
-  campos:
-    numero: ["span.pl-numero"]
-    titulo: ["a.pl-titulo", "h4"]
-    tipo: ["span.pl-tipo"]
-    estado: ["span.pl-estado"]
-    comision: ["span.pl-comision"]
-    legislatura: ["span.pl-legislatura"]
-    fecha_radicacion: ["time.pl-fecha"]
-    autores: ["span.pl-autor"]
-    url_detalle: ["a.pl-titulo@href"]
-
-detalle:
-  campos:
-    titulo: ["h1.pl-titulo"]
-    estado: ["div.pl-estado-actual"]
-    comision: ["div.pl-comision-actual"]
-    legislatura: ["div.pl-legislatura"]
-    fecha_radicacion: ["div.pl-fecha-radicacion"]
-  autores: ["ul.pl-autores li"]
-  hitos:
-    item: ["ol.pl-tramite li"]
-    tipo: [".h-tipo"]
-    fecha: [".h-fecha"]
-    descripcion: [".h-desc"]
-  votaciones:
-    item: ["table.pl-votaciones tbody tr"]
-    instancia: ["td.v-instancia"]
-    fecha: ["td.v-fecha"]
-    a_favor: ["td.v-favor"]
-    en_contra: ["td.v-contra"]
-    abstenciones: ["td.v-abst"]
-    resultado: ["td.v-resultado"]
-  documentos:
-    item: ["ul.pl-docs li"]
-    titulo: ["a"]
-    url: ["a@href"]
-    tipo: ["span.d-tipo"]
-
 captura:
-  url: "/proyectos/{numero}"   # PENDIENTE OL-102
-
-agenda:
-  url: "/agenda"   # PENDIENTE OL-102
-  item: ["div.ag-sesion"]
-  tipo: [".ag-tipo"]
-  comision: [".ag-comision"]
-  fecha_hora: [".ag-fecha"]
-  lugar: [".ag-lugar"]
-  orden_del_dia_url: ["a.ag-orden@href"]
-  proyectos: [".ag-proyectos"]
+  habilitada: true

@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 
 import { leerConfig } from "../config.mjs";
 import { abrirSegunEntorno } from "../base_datos.mjs";
-import { SesionInvalida, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
+import { SesionInvalida, confirmarProyecto, proyectoPrevio, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
 import { actualizarEjecucion, corridasProgramadas, crearEjecucion } from "../datos/ejecuciones.mjs";
 import { esDiaHabil, extrasDesde } from "../festivos.mjs";
 import { FuenteNoDisponible } from "../raspador/fetcher.mjs";
@@ -80,6 +80,13 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
         if (alcance === "en_tramite" && !base.enTramite) continue;
         vistos += 1;
         try {
+          const previo = fuente.puedeOmitirDetalle ? await proyectoPrevio(db, base) : null;
+          if (previo && fuente.puedeOmitirDetalle(base, previo)) {
+            // Sin cambios de estado ni de comisión: no se pide el detalle (ahorra tiempo y carga a los portales).
+            await confirmarProyecto(db, previo.id, ahora());
+            exitos += 1;
+            continue;
+          }
           const completo = await fuente.detalle(base);
           const r = await db.transaccion((tx) => upsertProyecto(tx, completo, { ejecucionId, origen: "programada", ahora: ahora() }));
           exitos += 1;

@@ -93,7 +93,7 @@ export function crearServicioCaptura({ db, cache, fuentes, config, ejecutor = nu
       await actualizarEjecucion(db, ejecucionId, { estado: "en_curso", iniciadaAt: ahora() });
       const final = { estado: "completada", error: null };
       try {
-        const registroPortal = await fuentes[corporacion].capturar(numero, TIPO_PROYECTO_DE_DB[tipo]);
+        const registroPortal = await fuentes[corporacion].capturar(numero, TIPO_PROYECTO_DE_DB[tipo], periodo);
         if (registroPortal === null) {
           final.estado = "fallida";
           mensaje = MENSAJE_NO_ENCONTRADO;
