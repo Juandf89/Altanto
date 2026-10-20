@@ -5,6 +5,7 @@
 import { leerConfig } from "./config.mjs";
 import { abrirSegunEntorno, aplicarEsquema, resumenErrorBase } from "./base_datos.mjs";
 import { crearApp } from "./crear_app.mjs";
+import { repararNombresDeComision } from "./datos/reparaciones.mjs";
 import { crearCache } from "./cache.mjs";
 import { construirFuentes } from "./raspador/fuentes.mjs";
 import { anonimizar } from "./tareas/anonimizar.mjs";
@@ -27,6 +28,13 @@ try {
   console.error("[arranque] no se pudo abrir la base:", resumenErrorBase(e));
   if (e?.code === "SIN_CONFIG_MYSQL") console.error(`[arranque] ${e.message}`);
   process.exit(1);
+}
+
+try {
+  const rep = await repararNombresDeComision(db);
+  if (rep.renombradas || rep.fusionadas) console.log(`[arranque] comisiones con el nombre corregido: ${rep.renombradas}; fusionadas: ${rep.fusionadas}`);
+} catch (e) {
+  console.error("[arranque] la reparación de nombres de comisión falló (no impide arrancar):", e?.code || e?.name);
 }
 
 const fuentes = construirFuentes(config);

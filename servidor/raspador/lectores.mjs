@@ -218,14 +218,19 @@ export class FuenteCamara extends FuenteApi {
 }
 
 // ======================================================================================================= Senado
-const ORDINALES = new Set(["PRIMERA", "SEGUNDA", "TERCERA", "CUARTA", "QUINTA", "SEXTA", "SEPTIMA"]);
+// Nombre canónico de cada comisión constitucional, con su tilde. El portal del Senado entrega a veces «SEPTIMA» y a veces
+// «SÉPTIMA»; con la colación de MariaDB (sin tildes) la base no distingue ambas escrituras, así que el nombre se fija aquí.
+export const ORDINALES_COMISION = {
+  PRIMERA: "Primera", SEGUNDA: "Segunda", TERCERA: "Tercera", CUARTA: "Cuarta", QUINTA: "Quinta", SEXTA: "Sexta", SEPTIMA: "Séptima",
+};
 
 export function nombreComisionSenado(texto) {
   const t = norm(texto);
   if (!t) return null;
   const sinTilde = t.normalize("NFD").replace(/\p{Mn}/gu, "").toUpperCase();
-  const bonito = t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
-  return ORDINALES.has(sinTilde) ? `Comisión ${bonito} Constitucional Permanente` : bonito;
+  if (ORDINALES_COMISION[sinTilde]) return `Comisión ${ORDINALES_COMISION[sinTilde]} Constitucional Permanente`;
+  if (sinTilde === "ECONOMICAS") return "Económicas";
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 }
 
 /** «H.S. A, B, H.R. C» → ['A', 'B', 'C']. */

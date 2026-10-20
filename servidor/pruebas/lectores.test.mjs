@@ -208,6 +208,11 @@ test("Senado: comisiones y autores", () => {
   assert.equal(nombreComisionSenado("QUINTA"), "Comisión Quinta Constitucional Permanente");
   assert.equal(nombreComisionSenado("SÉPTIMA"), "Comisión Séptima Constitucional Permanente");
   assert.equal(nombreComisionSenado("ECONÓMICAS"), "Económicas");
+  // El portal entrega a veces «SEPTIMA» sin tilde: el nombre sale siempre con su tilde y no hay dos escrituras de la misma comisión.
+  assert.equal(nombreComisionSenado("SEPTIMA"), "Comisión Séptima Constitucional Permanente");
+  assert.equal(nombreComisionSenado("septima"), "Comisión Séptima Constitucional Permanente");
+  assert.equal(nombreComisionSenado("ECONOMICAS"), "Económicas");
+  assert.equal(nombreComisionSenado("PRIMERA"), nombreComisionSenado("Primera"));
   assert.equal(nombreComisionSenado(""), null);
   assert.deepEqual(autoresSenado("H.S. MARCOS PINEDA, NADIA BLEL, H.R. ALEJANDRO DE LA OSSA"), ["MARCOS PINEDA", "NADIA BLEL", "ALEJANDRO DE LA OSSA"]);
 });
