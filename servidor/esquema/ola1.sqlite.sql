@@ -153,3 +153,44 @@ CREATE TABLE IF NOT EXISTS registro_evento (
     ip          TEXT,
     resultado   TEXT NOT NULL
 )
+;
+
+CREATE TABLE IF NOT EXISTS fuente_noticia (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    clave    TEXT NOT NULL UNIQUE,
+    nombre   TEXT NOT NULL,
+    tipo     TEXT NOT NULL CHECK (tipo IN ('institucional', 'medio')),
+    alcance  TEXT CHECK (alcance IN ('nacional', 'internacional')),
+    url_base TEXT NOT NULL,
+    activa   INTEGER NOT NULL DEFAULT 1,
+    CHECK (tipo = 'medio' OR alcance IS NULL)
+);
+
+CREATE TABLE IF NOT EXISTS noticia (
+    id                TEXT NOT NULL PRIMARY KEY,
+    fuente_id         INTEGER NOT NULL REFERENCES fuente_noticia (id),
+    titular           TEXT NOT NULL,
+    url               TEXT NOT NULL,
+    url_hash          TEXT NOT NULL UNIQUE,
+    fecha_publicacion TEXT NOT NULL,
+    tema              TEXT,
+    capturada_at      TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_noticia_fecha ON noticia (fecha_publicacion);
+
+CREATE INDEX IF NOT EXISTS idx_noticia_fuente ON noticia (fuente_id, fecha_publicacion);
+
+CREATE INDEX IF NOT EXISTS idx_noticia_tema ON noticia (tema, fecha_publicacion);
+
+CREATE TABLE IF NOT EXISTS ranking_medios (
+    fecha_corte    TEXT NOT NULL,
+    alcance        TEXT NOT NULL CHECK (alcance IN ('nacional', 'internacional')),
+    posicion       INTEGER NOT NULL CHECK (posicion BETWEEN 1 AND 5),
+    fuente_id      INTEGER NOT NULL REFERENCES fuente_noticia (id),
+    metrica        TEXT,
+    valor          REAL,
+    fuente_ranking TEXT NOT NULL,
+    PRIMARY KEY (fecha_corte, alcance, posicion),
+    UNIQUE (fecha_corte, alcance, fuente_id)
+)

@@ -405,3 +405,48 @@ describe("agenda y estado de datos", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("todavía no está habilitada");
   });
 });
+
+describe("medios", () => {
+  const fuente = (id: number, nombre: string, alcance: string) => ({ id, nombre, tipo: "medio", alcance, urlBase: `https://m${id}.test`, activa: true });
+  const noticia = (o: Record<string, unknown> = {}) => ({
+    id: "n1",
+    fuenteId: 1,
+    titular: "Reforma tributaria: nuevo impuesto",
+    url: "https://m1.test/a",
+    fechaPublicacion: "2026-10-20T14:00:00-05:00",
+    tema: "Comisión Tercera",
+    ...o,
+  });
+  it("lista los titulares con su medio y tema, y filtra por comisión", async () => {
+    const { llamadas } = simularApi({
+      "/noticias": { json: pagina([noticia()]) },
+      "/medios/mas-leidos": {
+        json: {
+          fechaCorte: "2026-10-20",
+          fuenteRanking: "Fuente de prueba",
+          nacional: [{ posicion: 1, fuente: fuente(1, "Medio Uno", "nacional") }],
+          internacional: [{ posicion: 1, fuente: fuente(2, "Medio Dos", "internacional") }],
+        },
+      },
+      "/medios": { json: [fuente(1, "Medio Uno", "nacional"), fuente(2, "Medio Dos", "internacional")] },
+    });
+    verApp("/medios");
+    const enlace = await screen.findByRole("link", { name: /Reforma tributaria: nuevo impuesto/ });
+    expect(enlace).toHaveAttribute("href", "https://m1.test/a");
+    expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByText(/Medio Uno · /)).toBeInTheDocument();
+    expect(screen.getByText(/Fuente de prueba/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Tema (comisión)"), "Comisión Séptima");
+    await waitFor(() => expect(llamadas.some((l) => l.includes("tema=Comisi%C3%B3n+S%C3%A9ptima"))).toBe(true));
+  });
+  it("sin ranking cargado no muestra el bloque y explica cuando no hay titulares", async () => {
+    simularApi({
+      "/noticias": { json: pagina([]) },
+      "/medios/mas-leidos": { status: 404, json: { status: 404, title: "x", detail: "no hay" } },
+      "/medios": { json: [] },
+    });
+    verApp("/medios");
+    expect(await screen.findByText("Todavía no hay titulares para este tema.")).toBeInTheDocument();
+    expect(screen.queryByText("Medios que seguimos")).toBeNull();
+  });
+});

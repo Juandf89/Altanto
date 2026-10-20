@@ -27,7 +27,7 @@ export async function baseEnMemoria() {
 
 // Tablas de datos en el orden que respeta las claves foráneas (esquema_version se conserva).
 const ORDEN_VACIADO = [
-  "cambio_proyecto", "sesion_proyecto", "sesion", "hito", "documento", "proyecto_participante", "ejecucion_scraping",
+  "noticia", "ranking_medios", "fuente_noticia", "cambio_proyecto", "sesion_proyecto", "sesion", "hito", "documento", "proyecto_participante", "ejecucion_scraping",
   "proyecto", "participante", "comision", "resumen_diario", "registro_evento",
 ];
 

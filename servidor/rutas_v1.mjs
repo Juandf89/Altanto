@@ -1,7 +1,7 @@
 // API v1 de la Ola 1, según openapi.yaml 0.2.0. Toda anónima (RF-AUT-04).
 //
-// Las rutas /admin no existen (D13-17). Las rutas de las Olas 2 y 3 (impacto, brief, ficha, noticias, medios)
-// tampoco: el contrato las conserva pero no se construyen el 2 de noviembre.
+// Las rutas /admin no existen (D13-17). Las rutas de las Olas 2 y 3 (impacto, brief, ficha) tampoco; las de medios
+// (noticias, medios, medios/mas-leidos) se adelantaron a la Ola 1 por decisión del Product Lead (20-oct).
 // Adiciones del Backend, fuera del contrato y por aprobar: GET /comisiones y GET /estado-datos.
 // GET /documentos/{id}/archivo (adición del backend Python) NO existe en esta versión: en el hosting compartido el
 // disco no persiste y los documentos no se guardan como archivo (D14-8); `urlDescarga` es siempre null.
@@ -9,9 +9,11 @@
 import express from "express";
 
 import * as consultas from "./datos/consultas.mjs";
+import * as medios from "./datos/medios.mjs";
 import { CapturaOcupada, FuenteDeshabilitada } from "./captura.mjs";
 import { ErrorHttp } from "./problemas.mjs";
 import { fechaValida } from "./tiempo.mjs";
+import { NOMBRES_DE_TEMAS } from "./medios/temas.mjs";
 
 const CORPORACIONES = ["senado", "camara"];
 const TIPOS_PROYECTO = ["proyecto_ley", "proyecto_acto_legislativo"];
@@ -218,6 +220,45 @@ export function crearRouterV1({ db, config, captura }) {
 
   router.get("/estado-datos", asincrona(async (req, res) => {
     res.json(await consultas.estadoDatos(db));
+  }));
+
+  // ---- medios (solo fuente, fecha, titular y enlace; el tema es la comisión cuyo asunto toca el titular)
+  router.get("/noticias", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const f = {
+      fuenteId: l.entero("fuenteId", { min: 1 }),
+      tipoFuente: l.enumerado("tipoFuente", ["institucional", "medio"]),
+      desde: l.fecha("desde"),
+      hasta: l.fecha("hasta"),
+      tema: l.enumerado("tema", NOMBRES_DE_TEMAS),
+    };
+    const proyectoId = l.texto("proyectoId", { max: 36 });
+    const pagina = l.entero("pagina", { min: 1, porDefecto: 1 });
+    const tamanoPagina = l.entero("tamanoPagina", { min: 1, max: 100, porDefecto: 25 });
+    l.cerrar();
+    if (f.desde && f.hasta && f.hasta < f.desde) throw new ErrorHttp(422, "'hasta' no puede ser anterior a 'desde'");
+    if (proyectoId) {
+      // Relación por tema: noticias del tema de la comisión del proyecto (no por mención del proyecto).
+      const p = await medios.temaDelProyecto(db, proyectoId);
+      if (!p.existe) throw new ErrorHttp(404, NO_PROYECTO);
+      if (f.tema && p.tema && f.tema !== p.tema) f.tema = "__ninguno__";
+      else f.tema = p.tema ?? "__ninguno__";
+    }
+    res.json(await medios.listarNoticias(db, f, pagina, tamanoPagina));
+  }));
+
+  router.get("/medios", asincrona(async (req, res) => {
+    const l = lector(req.query);
+    const tipo = l.enumerado("tipo", ["institucional", "medio"]);
+    l.cerrar();
+    res.json(await medios.listarFuentes(db, tipo));
+  }));
+
+  router.get("/medios/mas-leidos", asincrona(async (req, res) => {
+    const ranking = await medios.rankingVigente(db);
+    if (!ranking) throw new ErrorHttp(404, "Todavía no hay un ranking de medios cargado.");
+    res.set("Cache-Control", "public, max-age=300");
+    res.json(ranking);
   }));
 
   return router;

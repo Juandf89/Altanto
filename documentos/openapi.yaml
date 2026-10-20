@@ -386,8 +386,12 @@ paths:
       tags: [Medios]
       operationId: listarNoticias
       summary: Noticias del barrido institucional y de medios
-      description: No se construye el 2 de noviembre (Ola 3).
-      x-ola: 3
+      description: |
+        Solo fuente, fecha, titular y enlace (RF-MED-05). El tema de cada noticia es la comisión constitucional
+        permanente cuyo asunto toca el titular (Ley 754 de 2002); sin coincidencia no tiene tema. Los medios
+        internacionales solo reciben tema si el titular menciona a Colombia. Adelantada a la Ola 1 por decisión
+        del Product Lead (20 de octubre de 2026).
+      x-ola: 1
       x-requisitos: [RF-MED-07]
       parameters:
         - name: fuenteId
@@ -404,10 +408,12 @@ paths:
           schema: { type: string, format: date }
         - name: tema
           in: query
-          schema: { type: string }
+          schema:
+            type: string
+            enum: [Comisión Primera, Comisión Segunda, Comisión Tercera, Comisión Cuarta, Comisión Quinta, Comisión Sexta, Comisión Séptima]
         - name: proyectoId
           in: query
-          description: Noticias relacionadas con este proyecto
+          description: Noticias del tema de la comisión de este proyecto (relación por tema, no por mención del proyecto)
           schema: { type: string, format: uuid }
         - $ref: '#/components/parameters/Pagina'
         - $ref: '#/components/parameters/TamanoPagina'
@@ -432,8 +438,8 @@ paths:
       summary: Catálogo de fuentes (institucionales y medios)
       description: |
         Lista fija definida por el Product Lead (DT-03): los 5 medios más leídos del país y los 5 más
-        leídos a nivel internacional (D13-24). No se construye el 2 de noviembre (Ola 3).
-      x-ola: 3
+        leídos a nivel internacional (D13-24). Adelantada a la Ola 1.
+      x-ola: 1
       x-requisitos: [RF-MED-01]
       parameters:
         - name: tipo
@@ -454,9 +460,9 @@ paths:
       operationId: obtenerMediosMasLeidos
       summary: Los 5 medios más leídos del país y los 5 más leídos a nivel internacional
       description: |
-        Reemplaza a /medios/top10 de la v0.1 (D13-24). La fuente y la metodología del ranking siguen
-        pendientes (OQ-06). No se construye el 2 de noviembre (Ola 3).
-      x-ola: 3
+        Reemplaza a /medios/top10 de la v0.1 (D13-24). Trae la fuente y la metodología del ranking
+        (`fuenteRanking`). 404 mientras no haya un ranking cargado. Adelantada a la Ola 1.
+      x-ola: 1
       x-requisitos: [RF-MED-08]
       responses:
         '200':

@@ -193,3 +193,47 @@ CREATE TABLE IF NOT EXISTS registro_evento (
     resultado   VARCHAR(100) NOT NULL,
     KEY idx_registro_evento_fecha (ocurrido_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+;
+
+-- Medios (Ola 3, adelantada). Se guardan solo fuente, fecha, titular y enlace (RF-MED-05, H-18).
+CREATE TABLE IF NOT EXISTS fuente_noticia (
+    id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    clave    VARCHAR(60) NOT NULL,
+    nombre   VARCHAR(200) NOT NULL,
+    tipo     ENUM('institucional', 'medio') NOT NULL,
+    alcance  ENUM('nacional', 'internacional'),
+    url_base VARCHAR(500) NOT NULL,
+    activa   BOOLEAN NOT NULL DEFAULT TRUE,
+    UNIQUE KEY uq_fuente_clave (clave),
+    CONSTRAINT chk_fuente_alcance CHECK (tipo = 'medio' OR alcance IS NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS noticia (
+    id                CHAR(36) NOT NULL PRIMARY KEY,
+    fuente_id         INT UNSIGNED NOT NULL,
+    titular           TEXT NOT NULL,
+    url               TEXT NOT NULL,
+    url_hash          CHAR(64) NOT NULL,
+    fecha_publicacion DATETIME(6) NOT NULL,
+    tema              VARCHAR(200),
+    capturada_at      DATETIME(6) NOT NULL,
+    UNIQUE KEY uq_noticia_url (url_hash),
+    KEY idx_noticia_fecha (fecha_publicacion),
+    KEY idx_noticia_fuente (fuente_id, fecha_publicacion),
+    KEY idx_noticia_tema (tema, fecha_publicacion),
+    CONSTRAINT fk_noticia_fuente FOREIGN KEY (fuente_id) REFERENCES fuente_noticia (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ranking_medios (
+    fecha_corte    DATE NOT NULL,
+    alcance        ENUM('nacional', 'internacional') NOT NULL,
+    posicion       TINYINT UNSIGNED NOT NULL,
+    fuente_id      INT UNSIGNED NOT NULL,
+    metrica        VARCHAR(100),
+    valor          DECIMAL(20, 4),
+    fuente_ranking VARCHAR(500) NOT NULL,
+    PRIMARY KEY (fecha_corte, alcance, posicion),
+    UNIQUE KEY uq_ranking_fuente (fecha_corte, alcance, fuente_id),
+    CONSTRAINT chk_ranking_posicion CHECK (posicion BETWEEN 1 AND 5),
+    CONSTRAINT fk_ranking_fuente FOREIGN KEY (fuente_id) REFERENCES fuente_noticia (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

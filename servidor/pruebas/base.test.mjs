@@ -22,13 +22,13 @@ function leerEsquema(sql) {
   return tablas;
 }
 
-test("el esquema de SQLite crea las 13 tablas y se puede aplicar dos veces", async () => {
+test("el esquema de SQLite crea las 16 tablas y se puede aplicar dos veces", async () => {
   const db = await baseEnMemoria();
   await aplicarEsquema(db);
   const tablas = (await db.todas("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")).map((t) => t.name).sort();
   assert.deepEqual(tablas, [
-    "cambio_proyecto", "comision", "documento", "ejecucion_scraping", "esquema_version", "hito", "participante", "proyecto",
-    "proyecto_participante", "registro_evento", "resumen_diario", "sesion", "sesion_proyecto",
+    "cambio_proyecto", "comision", "documento", "ejecucion_scraping", "esquema_version", "fuente_noticia", "hito", "noticia", "participante", "proyecto",
+    "proyecto_participante", "ranking_medios", "registro_evento", "resumen_diario", "sesion", "sesion_proyecto",
   ]);
   const v = await db.todas("SELECT version FROM esquema_version");
   assert.equal(v.length, 1);

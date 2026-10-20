@@ -1,0 +1,110 @@
+# Catálogo fijo de medios (DT-03, D13-24): los 5 más leídos del país y los 5 más leídos a nivel internacional.
+# Investigación y fuentes: documentos/INVESTIGACION-MEDIOS-2026-10-20.md
+#
+# `verificado: true` solo cuando el feed se comprobó con el propio lector de la app (robots.txt incluido): el 20-oct-2026
+# desde el equipo del desarrollador, NO desde la IP del hosting. En
+# producción se recolectan únicamente los medios verificados. Los medios sin feed público quedan en el ranking
+# pero no aportan titulares.
+# Activos en la beta (decisión del Product Lead, 20-oct): solo Semana y El Espectador. El Tiempo, BBC y The New York Times
+# tienen feed que funciona pero sus condiciones de uso restringen la reutilización: se activan tras la revisión del abogado.
+# Se guardan solo fuente, fecha, titular y enlace (RF-MED-05, H-18). Las condiciones de uso de cada medio NO están
+# revisadas por un abogado (ver la investigación).
+
+ranking:
+  fecha_corte: "2026-10-20"
+  fuente: >-
+    Nacional: alcance semanal online, Digital News Report 2026 del Reuters Institute (capítulo Colombia, junio de 2026;
+    cifras de la nota de Pulzo y de El Tiempo, sin confirmar en la página de Reuters; empate en el puesto 5 resuelto por
+    la disponibilidad de feed). Internacional: visitas mensuales de Similarweb publicadas por Press Gazette
+    (mayo de 2026), sin agregadores ni portales generales.
+
+medios:
+  - clave: el-tiempo
+    nombre: El Tiempo
+    alcance: nacional
+    idioma: es
+    url_base: https://www.eltiempo.com
+    feeds: ["https://www.eltiempo.com/rss/politica.xml"]
+    verificado: false  # feed comprobado, apagado por sus condiciones de uso hasta la revisión legal (20-oct)
+    ranking: { posicion: 1, metrica: "Alcance semanal online (%)", valor: 30 }
+
+  - clave: noticias-caracol
+    nombre: Noticias Caracol
+    alcance: nacional
+    idioma: es
+    url_base: https://noticias.caracoltv.com
+    feeds: []
+    verificado: false
+    ranking: { posicion: 2, metrica: "Alcance semanal online (%)", valor: 22 }
+
+  - clave: semana
+    nombre: Semana
+    alcance: nacional
+    idioma: es
+    url_base: https://www.semana.com
+    feeds: ["https://www.semana.com/arc/outboundfeeds/rss/category/politica/?outputType=xml"]
+    verificado: true
+    ranking: { posicion: 3, metrica: "Alcance semanal online (%)", valor: 20 }
+
+  - clave: pulzo
+    nombre: Pulzo
+    alcance: nacional
+    idioma: es
+    url_base: https://www.pulzo.com
+    feeds: []
+    verificado: false
+    ranking: { posicion: 4, metrica: "Alcance semanal online (%)", valor: 19 }
+
+  - clave: el-espectador
+    nombre: El Espectador
+    alcance: nacional
+    idioma: es
+    url_base: https://www.elespectador.com
+    feeds: ["https://www.elespectador.com/arc/outboundfeeds/discover/"]
+    verificado: true
+    ranking: { posicion: 5, metrica: "Alcance semanal online (%)", valor: 16 }
+
+  - clave: bbc
+    nombre: BBC
+    alcance: internacional
+    idioma: es
+    url_base: https://www.bbc.com
+    feeds: ["https://feeds.bbci.co.uk/mundo/rss.xml"]
+    verificado: false  # feed comprobado, apagado por sus condiciones de uso hasta la revisión legal (20-oct)
+    ranking: { posicion: 1, metrica: "Visitas mensuales (millones)", valor: 894.7 }
+
+  - clave: yahoo-news-japon
+    nombre: Yahoo! News Japón
+    alcance: internacional
+    idioma: ja
+    url_base: https://news.yahoo.co.jp
+    feeds: []
+    verificado: false
+    ranking: { posicion: 2, metrica: "Visitas mensuales (millones)", valor: 815.4 }
+
+  - clave: globo-g1
+    nombre: Globo / g1
+    alcance: internacional
+    idioma: pt
+    url_base: https://g1.globo.com
+    feeds: []
+    verificado: false
+    ranking: { posicion: 3, metrica: "Visitas mensuales (millones)", valor: 758.7 }
+
+  - clave: nytimes
+    nombre: The New York Times
+    alcance: internacional
+    idioma: es
+    url_base: https://www.nytimes.com
+    feeds: ["https://rss.nytimes.com/services/xml/rss/nyt/es.xml"]
+    verificado: false  # feed comprobado, apagado por sus condiciones de uso hasta la revisión legal (20-oct)
+    ranking: { posicion: 4, metrica: "Visitas mensuales (millones)", valor: 592.6 }
+
+  - clave: cnn
+    nombre: CNN
+    alcance: internacional
+    idioma: en
+    url_base: https://www.cnn.com
+    feeds: []
+    verificado: false
+    ranking: { posicion: 5, metrica: "Visitas mensuales (millones)", valor: 357.7 }

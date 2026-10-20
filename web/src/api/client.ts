@@ -5,10 +5,13 @@ import type {
   EstadoDatos,
   EstadoProyecto,
   FiltrosBusqueda,
+  FuenteNoticia,
   Hito,
+  Noticia,
   Pagina,
   Proyecto,
   ProyectoResumen,
+  RankingMedios,
   RespuestaCaptura,
   Sesion,
   SolicitudCaptura,
@@ -105,6 +108,11 @@ export const api = {
     pedir<Documento[]>(`/proyectos/${id}/documentos`, { signal }),
   agenda: (p: { desde?: string; hasta?: string; corporacion?: string }, signal?: AbortSignal) =>
     pedir<Sesion[]>(`/agenda/sesiones${consulta(p)}`, { signal }),
+  noticias: (p: { tema?: string; fuenteId?: number; pagina?: number; tamanoPagina?: number }, signal?: AbortSignal) =>
+    pedir<Pagina<Noticia>>(`/noticias${consulta(p)}`, { signal }),
+  medios: (signal?: AbortSignal) => pedir<FuenteNoticia[]>(`/medios`, { signal }),
+  /** 404 mientras no haya un ranking cargado. */
+  masLeidos: (signal?: AbortSignal) => pedir<RankingMedios>(`/medios/mas-leidos`, { signal }),
   comisiones: (signal?: AbortSignal) => pedir<Comision[]>(`/comisiones`, { signal }),
   estadoDatos: (signal?: AbortSignal) => pedir<EstadoDatos>(`/estado-datos`, { signal }),
   /** 200: el proyecto guardado sigue vigente. 202: se inició una captura; se consulta con `estadoCaptura`. */

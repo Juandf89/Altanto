@@ -85,6 +85,38 @@ export interface Sesion {
   proyectoIds: string[];
 }
 
+export interface FuenteNoticia {
+  id: number;
+  nombre: string;
+  tipo: "institucional" | "medio";
+  alcance?: "nacional" | "internacional";
+  urlBase: string;
+  activa: boolean;
+}
+
+export interface Noticia {
+  id: string;
+  fuenteId: number;
+  titular: string;
+  url: string;
+  fechaPublicacion: string;
+  tema?: string;
+}
+
+export interface ItemRanking {
+  posicion: number;
+  fuente: FuenteNoticia;
+  metrica?: string;
+  valor?: number;
+}
+
+export interface RankingMedios {
+  fechaCorte: string;
+  fuenteRanking: string | null;
+  nacional: ItemRanking[];
+  internacional: ItemRanking[];
+}
+
 export interface SolicitudCaptura {
   corporacion: Corporacion;
   tipo: TipoProyecto;

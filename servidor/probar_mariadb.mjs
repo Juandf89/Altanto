@@ -128,11 +128,11 @@ const cuantos = async (sql, params = []) => Number((await db.una(sql, params)).n
 try {
   await limpiar().catch(() => {}); // restos de una corrida anterior; si las tablas no existen todavía, el esquema las crea
 
-  await prueba("esquema aplicado (se puede repetir) y 13 tablas", async () => {
+  await prueba("esquema aplicado (se puede repetir) y 16 tablas", async () => {
     await aplicarEsquema(db);
     await aplicarEsquema(db);
     const n = await cuantos("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'");
-    if (n < 13) throw propio(`hay ${n} tablas y se esperaban al menos 13`);
+    if (n < 16) throw propio(`hay ${n} tablas y se esperaban al menos 16`);
     return `${n} tablas`;
   });
   await limpiar();

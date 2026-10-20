@@ -65,6 +65,9 @@ export function Layout() {
             <NavLink to="/agenda" className={enlace}>
               Agenda
             </NavLink>
+            <NavLink to="/medios" className={enlace}>
+              Medios
+            </NavLink>
             <NavLink to="/consultar" className={enlace}>
               Consultar por número
             </NavLink>

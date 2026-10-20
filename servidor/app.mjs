@@ -7,9 +7,11 @@ import { abrirSegunEntorno, aplicarEsquema, resumenErrorBase } from "./base_dato
 import { crearApp } from "./crear_app.mjs";
 import { repararNombresDeComision } from "./datos/reparaciones.mjs";
 import { crearCache } from "./cache.mjs";
-import { construirFuentes } from "./raspador/fuentes.mjs";
+import { construirFuentes, fetcherDesde } from "./raspador/fuentes.mjs";
 import { anonimizar } from "./tareas/anonimizar.mjs";
 import { ejecutarTodo } from "./tareas/programada.mjs";
+import { recolectarMedios } from "./tareas/medios.mjs";
+import { cargarCatalogo } from "./medios/catalogo.mjs";
 import { esDiaHabil, extrasDesde } from "./festivos.mjs";
 import { hoyBogota } from "./tiempo.mjs";
 
@@ -40,6 +42,7 @@ try {
 const fuentes = construirFuentes(config);
 console.log(`[arranque] fuentes habilitadas: ${Object.keys(fuentes).join(", ") || "ninguna"}`);
 
+const fetcherDeMedios = fetcherDesde(config);
 const cache = crearCache();
 /** La IP del registro de eventos se borra a los 30 días (D13-15): sin un cron propio, la dispara el propio proceso. */
 async function anonimizarSeguro() {
@@ -51,6 +54,16 @@ async function anonimizarSeguro() {
   }
 }
 
+/** Un medio caído o un catálogo dañado nunca debe tumbar la corrida de proyectos. */
+async function recolectarMediosSeguro() {
+  try {
+    const r = await recolectarMedios(db, cargarCatalogo(), fetcherDeMedios, { entorno: config.entorno, retencionDias: config.noticiasRetencionDias });
+    console.log(`[medios] ${r.estado}: feeds=${r.feedsLeidos} nuevas=${r.nuevas} errores=${r.errores}`);
+  } catch (e) {
+    console.error("[medios] falló:", e?.code || e?.name);
+  }
+}
+
 const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
   programada: async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
@@ -58,6 +71,7 @@ const tareas = {
     if (!esDiaHabil(hoyBogota(), extrasDesde(config.diasSinCorridaExtra))) return;
     const elegidas = fuente ? Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === fuente)) : fuentes;
     await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
+    if (!fuente) await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
   },
 };
 

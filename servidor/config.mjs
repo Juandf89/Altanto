@@ -79,6 +79,7 @@ export function leerConfig(env = process.env) {
     capturaMaxEnCola: entero(env, "OL_CAPTURA_MAX_EN_COLA", 10, { min: 1 }),
     ipAnonimizarDias: entero(env, "OL_IP_ANONIMIZAR_DIAS", 30, { min: 1 }),
     fuentesCondicionesRegistradas: new Set(lista(env, "OL_FUENTES_CONDICIONES_REGISTRADAS")),
+    noticiasRetencionDias: entero(env, "OL_NOTICIAS_RETENCION_DIAS", 90, { min: 1 }),
     diasSinCorridaExtra: lista(env, "OL_DIAS_SIN_CORRIDA_EXTRA"),
     alcanceProyectos: alcance,
     scraperUserAgent: env.OL_SCRAPER_USER_AGENT || "OperadorLegislativoBot/0.1 (+contacto por definir)",
