@@ -3,18 +3,35 @@
 import { isoBogota, limitesDiaUtc, sumarDias, hoyBogota } from "../tiempo.mjs";
 import { contiene, dia, deSql, jsonDe, marcadores, aSql } from "./util.mjs";
 import { documentoDelDia, sesionJson, vinculosDeSesiones } from "../resumen.mjs";
+import { fechaFueraDelPeriodo } from "../mapeo.mjs";
 
-export const resumenDeFila = (p) => ({
-  id: p.id,
-  corporacionOrigen: p.corporacion_origen,
-  tipo: p.tipo,
-  numero: p.numero,
-  periodoLegislativo: p.periodo_legislativo,
-  titulo: p.titulo ?? null,
-  fechaRadicacion: dia(p.fecha_radicacion),
-  comision: p.comision_nombre ?? null,
-  etapa: p.etapa ?? null,
-});
+/** Avisos sobre la calidad del dato de la fuente. La fecha se conserva como llega; el aviso solo la marca. */
+export function advertenciasDeFila(p) {
+  const avisos = [];
+  if (fechaFueraDelPeriodo(dia(p.fecha_radicacion), p.periodo_legislativo)) {
+    avisos.push({
+      codigo: "fecha_radicacion_fuera_del_periodo",
+      mensaje: `La fecha de radicación que informa la fuente no cae dentro del periodo legislativo ${p.periodo_legislativo}.`,
+    });
+  }
+  return avisos;
+}
+
+export const resumenDeFila = (p) => {
+  const avisos = advertenciasDeFila(p);
+  return {
+    id: p.id,
+    corporacionOrigen: p.corporacion_origen,
+    tipo: p.tipo,
+    numero: p.numero,
+    periodoLegislativo: p.periodo_legislativo,
+    titulo: p.titulo ?? null,
+    fechaRadicacion: dia(p.fecha_radicacion),
+    comision: p.comision_nombre ?? null,
+    etapa: p.etapa ?? null,
+    ...(avisos.length ? { advertencias: avisos } : {}),
+  };
+};
 
 const COLUMNAS_RESUMEN = "p.*, c.nombre AS comision_nombre";
 const UNION_COMISION = "LEFT JOIN comision c ON c.id = p.comision_id";

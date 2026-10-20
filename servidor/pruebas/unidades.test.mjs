@@ -266,3 +266,14 @@ test("se decodifica según el charset", () => {
   assert.equal(decodificar(Buffer.from('<meta charset="windows-1252">Año', "latin1")), '<meta charset="windows-1252">Año');
   assert.equal(decodificar(Buffer.from("Año", "utf8"), "text/html"), "Año");
 });
+
+test("fechaFueraDelPeriodo: el periodo va del 20 de julio al 19 de julio del año siguiente", async () => {
+  const { fechaFueraDelPeriodo } = await import("../mapeo.mjs");
+  assert.equal(fechaFueraDelPeriodo("2026-07-20", "2026-2027"), false);
+  assert.equal(fechaFueraDelPeriodo("2027-07-19", "2026-2027"), false);
+  assert.equal(fechaFueraDelPeriodo("2026-07-19", "2026-2027"), true);
+  assert.equal(fechaFueraDelPeriodo("2025-11-26", "2026-2027"), true);
+  assert.equal(fechaFueraDelPeriodo("2027-07-20", "2026-2027"), true);
+  assert.equal(fechaFueraDelPeriodo(null, "2026-2027"), false);
+  assert.equal(fechaFueraDelPeriodo("2026-10-01", null), false);
+});

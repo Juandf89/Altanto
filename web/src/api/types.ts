@@ -18,6 +18,8 @@ export interface ProyectoResumen {
   fechaRadicacion: string | null;
   comision: string | null;
   etapa: string | null;
+  /** Avisos sobre la calidad del dato de la fuente; solo viene cuando hay alguno. */
+  advertencias?: { codigo: string; mensaje: string }[];
 }
 
 export interface Participante {

@@ -24,6 +24,13 @@ export function periodoDeFecha(fecha) {
   return `${inicio}-${inicio + 1}`;
 }
 
+/** ¿La fecha de radicación cae fuera de las fechas de su periodo (20-jul a 19-jul del año siguiente)? Falso si falta algún dato. */
+export function fechaFueraDelPeriodo(fecha, periodo) {
+  const m = /^(\d{4})-(\d{4})$/.exec(periodo || "");
+  if (!fecha || !m) return false;
+  return fecha < `${m[1]}-07-20` || fecha > `${m[2]}-07-19`;
+}
+
 /** '2026-2027' a partir del texto del portal o, si no lo trae, de la fecha de radicación. */
 export function periodoLegislativo(legislatura, fechaRadicacion) {
   if (legislatura) {

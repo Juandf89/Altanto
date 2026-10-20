@@ -616,6 +616,15 @@ components:
         fechaRadicacion: { type: string, format: date }
         comision: { type: string }
         etapa: { type: string }
+        advertencias:
+          type: array
+          description: Avisos sobre la calidad del dato de la fuente. Solo aparece cuando hay alguno; el valor original no se modifica.
+          items:
+            type: object
+            required: [codigo, mensaje]
+            properties:
+              codigo: { type: string, enum: [fecha_radicacion_fuera_del_periodo] }
+              mensaje: { type: string }
     Proyecto:
       allOf:
         - $ref: '#/components/schemas/ProyectoResumen'

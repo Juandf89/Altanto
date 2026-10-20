@@ -408,3 +408,16 @@ test("sirve la web compilada con CSP, caché de assets y regreso a index.html, s
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------------------- calidad del dato
+test("una fecha de radicación fuera de su periodo se conserva y se marca con una advertencia", () =>
+  conDatos({}, async (h, ids) => {
+    const raro = await cargar(h.db, proyecto("293/2026", "Fecha dudosa", { fechaRadicacion: "2025-11-26" }));
+    const lista = (await h.pedir("/v1/proyectos?tamanoPagina=100")).json.data;
+    const r = lista.find((p) => p.id === raro);
+    assert.equal(r.fechaRadicacion, "2025-11-26");
+    assert.deepEqual(r.advertencias.map((a) => a.codigo), ["fecha_radicacion_fuera_del_periodo"]);
+    assert.ok(r.advertencias[0].mensaje.includes("2026-2027"));
+    assert.equal(lista.find((p) => p.id === ids.uno).advertencias, undefined);
+    assert.equal((await h.pedir(`/v1/proyectos/${raro}`)).json.advertencias.length, 1);
+  }));

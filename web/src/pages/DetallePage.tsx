@@ -111,6 +111,11 @@ export function DetallePage() {
         <Dato titulo="Comisión">{p.comision ?? "Sin dato"}</Dato>
         <Dato titulo="Radicado">
           <span className="tabular">{fechaCorta(p.fechaRadicacion)}</span>
+          {p.advertencias?.some((a) => a.codigo === "fecha_radicacion_fuera_del_periodo") && (
+            <span className="mt-1 block text-sm font-normal text-tinta-suave">
+              Fecha tal como la informa el portal; no coincide con el periodo legislativo. Verifícala en la fuente.
+            </span>
+          )}
         </Dato>
         <Dato titulo="Legislatura">{p.periodoLegislativo}</Dato>
         {p.numeroCruzado && <Dato titulo="Número en la otra cámara">{p.numeroCruzado}</Dato>}
