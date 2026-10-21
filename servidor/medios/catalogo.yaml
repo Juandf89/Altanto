@@ -61,6 +61,8 @@ medios:
     idioma: es
     url_base: https://www.elespectador.com
     feeds: ["https://www.elespectador.com/arc/outboundfeeds/discover/"]
+    # El feed de Discover mezcla noticias con columnas, caricaturas y cartas (13 de 20 el 21-oct): solo noticias.
+    excluir_url: ["/opinion/"]
     verificado: true
     ranking: { posicion: 5, metrica: "Alcance semanal online (%)", valor: 16 }
 

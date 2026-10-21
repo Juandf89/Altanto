@@ -41,6 +41,7 @@ export function leerCatalogo(texto) {
       urlBase: m?.url_base,
       feeds,
       verificado: m?.verificado === true,
+      excluirUrl: Array.isArray(m?.excluir_url) ? m.excluir_url.map(String).filter(Boolean) : [],
       ranking: r ? { posicion: r.posicion, metrica: r.metrica ?? null, valor: r.valor ?? null } : null,
       exigirEnTitular: m?.exigir_en_titular ?? (m?.alcance === "internacional" ? "colombia" : null),
     });
@@ -61,7 +62,7 @@ export function cargarCatalogo(ruta = RUTA_CATALOGO) {
 export async function sincronizarCatalogo(db, catalogo) {
   const ids = {};
   for (const m of catalogo.medios) {
-    ids[m.clave] = await upsertFuente(db, { clave: m.clave, nombre: m.nombre, tipo: "medio", alcance: m.alcance, urlBase: m.urlBase, activa: true });
+    ids[m.clave] = await upsertFuente(db, { clave: m.clave, nombre: m.nombre, tipo: "medio", alcance: m.alcance, urlBase: m.urlBase, activa: m.verificado && m.feeds.length > 0 });
   }
   const items = catalogo.medios
     .filter((m) => m.ranking)

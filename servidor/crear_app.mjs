@@ -149,6 +149,19 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
     }
   });
 
+  // -------------------------------------------------------------------------------- documentación de la API
+  // /openapi.yaml es la especificación de lo que existe hoy (la genera herramientas/publicar_openapi.mjs desde el contrato
+  // completo) y /docs la muestra con Swagger UI. Viven en servidor/documentacion porque `public` se regenera con la web.
+  const dirDocumentacion = path.join(AQUI, "documentacion");
+  if (fs.existsSync(path.join(dirDocumentacion, "openapi.yaml"))) {
+    const cabeceras = (res) => res.set({ "Content-Security-Policy": CSP, "Cache-Control": "public, max-age=300" });
+    app.get("/openapi.yaml", (req, res) => {
+      cabeceras(res);
+      res.type("application/yaml").sendFile(path.join(dirDocumentacion, "openapi.yaml"));
+    });
+    app.use("/docs", express.static(dirDocumentacion, { index: "index.html", etag: true, setHeaders: cabeceras }));
+  }
+
   // -------------------------------------------------------------------------------- web compilada (SPA)
   if (fs.existsSync(dirPublica)) {
     app.use(

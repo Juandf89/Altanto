@@ -1,0 +1,1169 @@
+# GENERADO por herramientas/publicar_openapi.mjs desde documentos/openapi.yaml. No editar a mano.
+openapi: 3.1.0
+info:
+  title: Operador Legislativo — API pública (beta)
+  version: 0.2.0
+  summary: Proyectos del Congreso de Colombia, resumen diario y medios
+  description: |-
+    API pública y anónima de la beta de Operador Legislativo: proyectos de ley y de acto legislativo del Congreso de Colombia (Senado y Cámara de Representantes), su línea de tiempo, el resumen diario de cambios y los titulares de medios clasificados por comisión.
+
+    - **Sin cuentas ni autenticación.** Cada dirección IP puede hacer 60 solicitudes por minuto; la captura bajo demanda y otras consultas costosas tienen límites menores. Al superarlos la API responde 429 con `Retry-After`.
+    - **Errores** en `application/problem+json` (RFC 7807).
+    - **Fechas** en ISO 8601; las marcas de tiempo llevan la hora de Colombia (-05:00).
+    - **Origen de los datos.** Vienen de los portales públicos del Senado y la Cámara; la información oficial es la que publican esos portales. Cada proyecto indica cuándo se capturó y si fue por la corrida programada o bajo demanda.
+    - **Advertencias.** Cuando un dato de la fuente parece inconsistente (por ejemplo, una fecha de radicación fuera de su periodo legislativo), el proyecto trae `advertencias` y el dato se conserva como llega.
+    - **Descargas.** La exportación y la descarga de documentos de cada fuente se habilitan cuando quedan registradas sus condiciones de uso; mientras tanto responden 403.
+    - **Medios.** De cada noticia solo se guardan fuente, fecha, titular y enlace. El tema es la comisión constitucional permanente cuyo asunto toca el titular, según una regla de palabras clave.
+servers:
+  - url: https://congreso.datalexlab.com/v1
+    description: Subdominio de la beta (D13-22). La ruta base /v1 es una propuesta del redactor.
+tags:
+  - name: Consulta
+  - name: Tracker
+  - name: Medios
+paths:
+  /proyectos:
+    get:
+      tags:
+        - Consulta
+      operationId: listarProyectos
+      summary: Consulta con filtros interactivos
+      description: |
+        Filtros combinables por comisión, número de proyecto, palabra y fecha de radicación.
+        El parámetro `q` usa los índices FULLTEXT de MySQL sobre el título y el texto
+        extraído de los documentos (palanca L5).
+      parameters:
+        - $ref: "#/components/parameters/Corporacion"
+        - $ref: "#/components/parameters/Comision"
+        - $ref: "#/components/parameters/Numero"
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/RadicacionDesde"
+        - $ref: "#/components/parameters/RadicacionHasta"
+        - $ref: "#/components/parameters/TipoProyecto"
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/TamanoPagina"
+      responses:
+        "200":
+          description: Página de proyectos
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ProyectoResumen"
+                  meta:
+                    $ref: "#/components/schemas/Paginacion"
+        "422":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/export:
+    get:
+      tags:
+        - Consulta
+      operationId: exportarProyectos
+      summary: Exportación masiva de proyectos en formato abierto
+      description: |
+        En la beta solo JSON (palanca L5); CSV y XML quedan para después. No hay más parámetros
+        definidos que formato y año (RF-CON-07). La exportación de una fuente se habilita cuando
+        sus condiciones de uso queden registradas (D13-16, RF-ING-09).
+      parameters:
+        - name: formato
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+            default: json
+        - name: ano
+          in: query
+          description: Año de radicación
+          schema:
+            type: integer
+            minimum: 1990
+        - $ref: "#/components/parameters/Corporacion"
+      responses:
+        "200":
+          description: Proyectos que cumplen el filtro
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProyectoResumen"
+        "422":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/captura:
+    post:
+      tags:
+        - Tracker
+      operationId: solicitarCapturaProyecto
+      summary: Captura bajo demanda de un proyecto, de forma anónima
+      description: |
+        Permite generar línea de tiempo, brief o ficha de cualquier proyecto de los portales.
+        El resultado se guarda en la base, en las mismas tablas que la tarea programada, marcado con
+        su origen (D13-12). Si la tarea programada ya cargó el proyecto dentro del umbral de vigencia
+        (propuesta: 24 horas), se devuelve lo guardado sin volver a extraerlo (200); una captura
+        nunca reemplaza datos cargados por la tarea programada.
+
+        RF-ING-10 dice "por su número", pero el contrato pide los cuatro datos que identifican un
+        proyecto; falta decidir si el visitante da solo el número.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudCaptura"
+      responses:
+        "200":
+          description: El proyecto ya está cargado y vigente; no se extrajo de nuevo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProyectoResumen"
+        "202":
+          description: Captura aceptada; consultar su estado en la ruta del encabezado Location
+          headers:
+            Location:
+              description: Ruta de GET /proyectos/captura/{ejecucionId}
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoCaptura"
+        "422":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/captura/{ejecucionId}:
+    get:
+      tags:
+        - Tracker
+      operationId: obtenerEstadoCaptura
+      summary: Estado de una captura bajo demanda
+      description: |
+        Ruta pública que reemplaza la consulta de ejecuciones de /admin, que no se publica (D13-17).
+        Solo devuelve el estado y el proyecto; no expone detalles de la operación del scraping.
+      parameters:
+        - $ref: "#/components/parameters/EjecucionId"
+      responses:
+        "200":
+          description: Estado de la captura
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoCaptura"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/{proyectoId}:
+    get:
+      tags:
+        - Consulta
+      operationId: obtenerProyecto
+      summary: Detalle de un proyecto
+      parameters:
+        - $ref: "#/components/parameters/ProyectoId"
+      responses:
+        "200":
+          description: Proyecto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Proyecto"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/{proyectoId}/estado:
+    get:
+      tags:
+        - Consulta
+      operationId: obtenerEstadoProyecto
+      summary: Estado actual de un proyecto
+      description: |
+        RF-CON-05. Se solapa con el detalle, que ya trae `estadoActual`; el SRS pide consolidarlos
+        o justificar la ruta.
+      parameters:
+        - $ref: "#/components/parameters/ProyectoId"
+      responses:
+        "200":
+          description: Estado actual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoProyecto"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/{proyectoId}/documentos:
+    get:
+      tags:
+        - Consulta
+      operationId: listarDocumentosProyecto
+      summary: Documentos del proyecto
+      description: |
+        Textos radicados, fichas técnicas, gaceta e informes legislativos del Senado.
+        La descarga de los documentos de una fuente se habilita cuando sus condiciones de uso queden
+        registradas (D13-16).
+      parameters:
+        - $ref: "#/components/parameters/ProyectoId"
+        - name: tipo
+          in: query
+          schema:
+            $ref: "#/components/schemas/TipoDocumento"
+      responses:
+        "200":
+          description: Documentos disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Documento"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /proyectos/{proyectoId}/hitos:
+    get:
+      tags:
+        - Tracker
+      operationId: listarHitosProyecto
+      summary: Línea de tiempo de hitos del proyecto
+      parameters:
+        - $ref: "#/components/parameters/ProyectoId"
+        - name: tipo
+          in: query
+          schema:
+            $ref: "#/components/schemas/TipoHito"
+      responses:
+        "200":
+          description: Hitos en orden cronológico
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hito"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /resumen-diario:
+    get:
+      tags:
+        - Tracker
+      operationId: obtenerResumenDiario
+      summary: Resumen diario en JSON de los proyectos que cambiaron
+      description: |
+        Un documento por día hábil con todos los proyectos que cambiaron y las sesiones nuevas, o la
+        marca "sin novedad". Es una estructura para el consumo de servicios, sin pantalla en la beta
+        (RF-TRK-07, sección 2.7 del SRS). Reemplaza a la ruta por proyecto de la v0.1.
+
+        Se alimenta solo de las corridas de la tarea programada. El de un lunes, o el del día hábil
+        siguiente a un festivo, cubre todo lo ocurrido desde el último JSON generado (D13-19).
+        El contenido es una propuesta del redactor, por confirmar (OQ-25); un cambio incompatible
+        sube `schemaVersion`.
+      parameters:
+        - name: fecha
+          in: query
+          description: Por defecto, el día hábil más reciente con resumen generado
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Resumen del día
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenDiarioDia"
+        "404":
+          description: No hay resumen para esa fecha (fin de semana, festivo o día sin corrida)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "422":
+          $ref: "#/components/responses/ParametrosInvalidos"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /agenda/sesiones:
+    get:
+      tags:
+        - Tracker
+      operationId: listarSesiones
+      summary: Agenda de sesiones de comisión y plenarias
+      parameters:
+        - $ref: "#/components/parameters/Corporacion"
+        - $ref: "#/components/parameters/Comision"
+        - name: tipo
+          in: query
+          schema:
+            type: string
+            enum:
+              - comision
+              - plenaria
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: proyectoId
+          in: query
+          description: Solo sesiones cuyo orden del día incluye este proyecto
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Sesiones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sesion"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /comisiones:
+    get:
+      tags:
+        - Tracker
+      operationId: listarComisiones
+      summary: Comisiones registradas en la base
+      description: |
+        Las comisiones que ya aparecen en los proyectos o sesiones capturados. Sirve para llenar el filtro
+        `comisionId` de la búsqueda. Adición del backend, fuera del contrato original.
+      parameters:
+        - name: corporacion
+          in: query
+          schema:
+            $ref: "#/components/schemas/Corporacion"
+      responses:
+        "200":
+          description: Comisiones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComisionRegistrada"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /estado-datos:
+    get:
+      tags:
+        - Tracker
+      operationId: obtenerEstadoDatos
+      summary: Frescura de los datos por fuente
+      description: |
+        Cuándo corrió por última vez la tarea programada de cada corporación, con qué resultado, cuántos
+        proyectos hay y el último resumen diario generado. Adición del backend, fuera del contrato original.
+      responses:
+        "200":
+          description: Estado de las fuentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoDatos"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /noticias:
+    get:
+      tags:
+        - Medios
+      operationId: listarNoticias
+      summary: Noticias del barrido institucional y de medios
+      description: |
+        Solo fuente, fecha, titular y enlace (RF-MED-05). El tema de cada noticia es la comisión constitucional
+        permanente cuyo asunto toca el titular (Ley 754 de 2002); sin coincidencia no tiene tema. Los medios
+        internacionales solo reciben tema si el titular menciona a Colombia. Adelantada a la Ola 1 por decisión
+        del Product Lead (20 de octubre de 2026).
+      parameters:
+        - name: fuenteId
+          in: query
+          schema:
+            type: integer
+        - name: tipoFuente
+          in: query
+          schema:
+            type: string
+            enum:
+              - institucional
+              - medio
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: tema
+          in: query
+          schema:
+            type: string
+            enum:
+              - Comisión Primera
+              - Comisión Segunda
+              - Comisión Tercera
+              - Comisión Cuarta
+              - Comisión Quinta
+              - Comisión Sexta
+              - Comisión Séptima
+        - name: proyectoId
+          in: query
+          description: Noticias del tema de la comisión de este proyecto (relación por tema, no por mención del proyecto)
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Pagina"
+        - $ref: "#/components/parameters/TamanoPagina"
+      responses:
+        "200":
+          description: Página de noticias
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Noticia"
+                  meta:
+                    $ref: "#/components/schemas/Paginacion"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /medios:
+    get:
+      tags:
+        - Medios
+      operationId: listarMedios
+      summary: Catálogo de fuentes (institucionales y medios)
+      description: |
+        Lista fija definida por el Product Lead (DT-03): los 5 medios más leídos del país y los 5 más
+        leídos a nivel internacional (D13-24). Adelantada a la Ola 1.
+      parameters:
+        - name: tipo
+          in: query
+          schema:
+            type: string
+            enum:
+              - institucional
+              - medio
+      responses:
+        "200":
+          description: Fuentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FuenteNoticia"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+  /medios/mas-leidos:
+    get:
+      tags:
+        - Medios
+      operationId: obtenerMediosMasLeidos
+      summary: Los 5 medios más leídos del país y los 5 más leídos a nivel internacional
+      description: |
+        Reemplaza a /medios/top10 de la v0.1 (D13-24). Trae la fuente y la metodología del ranking
+        (`fuenteRanking`). 404 mientras no haya un ranking cargado. Adelantada a la Ola 1.
+      responses:
+        "200":
+          description: Ranking vigente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RankingMedios"
+        "429":
+          $ref: "#/components/responses/LimiteExcedido"
+components:
+  parameters:
+    Comision:
+      name: comisionId
+      in: query
+      description: Identificador de la comisión (ver catálogo en la base)
+      schema:
+        type: integer
+    Corporacion:
+      name: corporacion
+      in: query
+      schema:
+        $ref: "#/components/schemas/Corporacion"
+    EjecucionId:
+      name: ejecucionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Numero:
+      name: numero
+      in: query
+      description: Número de proyecto tal como lo asigna la corporación (ej. 123/2026C)
+      schema:
+        type: string
+    Pagina:
+      name: pagina
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    ProyectoId:
+      name: proyectoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Q:
+      name: q
+      in: query
+      description: Búsqueda por palabra sobre título y texto extraído
+      schema:
+        type: string
+        minLength: 2
+    RadicacionDesde:
+      name: radicadoDesde
+      in: query
+      schema:
+        type: string
+        format: date
+    RadicacionHasta:
+      name: radicadoHasta
+      in: query
+      schema:
+        type: string
+        format: date
+    TamanoPagina:
+      name: tamanoPagina
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    TipoProyecto:
+      name: tipo
+      in: query
+      schema:
+        $ref: "#/components/schemas/TipoProyecto"
+  responses:
+    LimiteExcedido:
+      description: Se superó el límite de solicitudes por dirección IP (RF-AUT-02). Reintentar pasados los segundos de Retry-After.
+      headers:
+        Retry-After:
+          description: Segundos que debe esperar el cliente antes de reintentar
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+    NoEncontrado:
+      description: Recurso inexistente. Para proyectos, usar POST /proyectos/captura.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+    ParametrosInvalidos:
+      description: Parámetros inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+  schemas:
+    CambioProyecto:
+      type: object
+      description: Un cambio detectado por la tarea programada en un proyecto (RF-TRK-04).
+      required:
+        - proyectoId
+        - numero
+        - tipoCambio
+        - fecha
+      properties:
+        proyectoId:
+          type: string
+          format: uuid
+        numero:
+          type: string
+        tipoCambio:
+          type: string
+          enum:
+            - cambio_estado
+            - cambio_etapa
+            - hito_nuevo
+            - otro
+        valorAnterior:
+          type:
+            - string
+            - "null"
+        valorNuevo:
+          type:
+            - string
+            - "null"
+        fecha:
+          type: string
+          format: date
+        urlFuente:
+          type: string
+          format: uri
+    ComisionRegistrada:
+      type: object
+      required:
+        - id
+        - corporacion
+        - nombre
+        - tipo
+      properties:
+        id:
+          type: integer
+        corporacion:
+          $ref: "#/components/schemas/Corporacion"
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - constitucional_permanente
+            - legal
+            - accidental
+    Corporacion:
+      type: string
+      enum:
+        - senado
+        - camara
+    Documento:
+      type: object
+      required:
+        - id
+        - tipo
+        - urlOrigen
+        - capturadoAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          $ref: "#/components/schemas/TipoDocumento"
+        titulo:
+          type: string
+        gacetaNumero:
+          type: string
+        gacetaFecha:
+          type: string
+          format: date
+        urlOrigen:
+          type: string
+          format: uri
+        urlDescarga:
+          type: string
+          format: uri
+          description: Solo se informa cuando las condiciones de uso de la fuente están registradas (D13-16)
+        hashSha256:
+          type: string
+        capturadoAt:
+          type: string
+          format: date-time
+    EstadoCaptura:
+      type: object
+      description: Estado público de una captura bajo demanda (RF-ING-10).
+      required:
+        - ejecucionId
+        - estado
+      properties:
+        ejecucionId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum:
+            - en_cola
+            - en_curso
+            - completada
+            - fallida
+        proyectoId:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: Nulo hasta que la captura crea o localiza el proyecto
+        iniciadaAt:
+          type: string
+          format: date-time
+        finalizadaAt:
+          type: string
+          format: date-time
+        mensaje:
+          type: string
+          description: Texto breve para el visitante si la captura falló; no incluye detalles internos
+    EstadoDatos:
+      type: object
+      required:
+        - fuentes
+      properties:
+        fuentes:
+          type: array
+          items:
+            type: object
+            required:
+              - fuente
+              - proyectosEnBase
+            properties:
+              fuente:
+                $ref: "#/components/schemas/Corporacion"
+              ultimaEjecucionAt:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+              estado:
+                type:
+                  - string
+                  - "null"
+                enum:
+                  - en_cola
+                  - en_curso
+                  - completada
+                  - fallida
+                  - null
+              proyectosEnBase:
+                type: integer
+              ultimaCapturaAt:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+        ultimoResumenDiario:
+          type:
+            - string
+            - "null"
+          format: date
+    EstadoProyecto:
+      type: object
+      required:
+        - proyectoId
+        - estadoActual
+      properties:
+        proyectoId:
+          type: string
+          format: uuid
+        estadoActual:
+          type: string
+        etapa:
+          type: string
+        ultimaCapturaAt:
+          type: string
+          format: date-time
+        origenUltimaCaptura:
+          $ref: "#/components/schemas/OrigenCaptura"
+    FuenteNoticia:
+      type: object
+      required:
+        - id
+        - nombre
+        - tipo
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - institucional
+            - medio
+        alcance:
+          type: string
+          enum:
+            - nacional
+            - internacional
+          description: Solo para los medios de comunicación (tipo medio); las fuentes institucionales no lo llevan
+        urlBase:
+          type: string
+          format: uri
+        activa:
+          type: boolean
+    Hito:
+      type: object
+      required:
+        - id
+        - tipo
+        - fecha
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          $ref: "#/components/schemas/TipoHito"
+        fecha:
+          type: string
+          format: date
+        corporacion:
+          $ref: "#/components/schemas/Corporacion"
+        instancia:
+          type: string
+          description: Comisión o plenaria
+        descripcion:
+          type: string
+        documentoId:
+          type: string
+          format: uuid
+        votacion:
+          type:
+            - object
+            - "null"
+          description: |
+            Resultado del debate cuando el hito es una votación (D13-20). No se guarda el voto de cada
+            congresista; el conteo solo consta si el portal lo trae.
+          properties:
+            resultado:
+              type: string
+              enum:
+                - aprobado
+                - negado
+                - otro
+            votosFavor:
+              type:
+                - integer
+                - "null"
+              minimum: 0
+            votosContra:
+              type:
+                - integer
+                - "null"
+              minimum: 0
+    ItemRanking:
+      type: object
+      required:
+        - posicion
+        - fuente
+      properties:
+        posicion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        fuente:
+          $ref: "#/components/schemas/FuenteNoticia"
+        metrica:
+          type: string
+        valor:
+          type: number
+    Noticia:
+      type: object
+      required:
+        - id
+        - fuenteId
+        - titular
+        - url
+        - fechaPublicacion
+      properties:
+        id:
+          type: string
+          format: uuid
+        fuenteId:
+          type: integer
+        titular:
+          type: string
+        url:
+          type: string
+          format: uri
+        fechaPublicacion:
+          type: string
+          format: date-time
+        resumen:
+          type: string
+        tema:
+          type: string
+        proyectoIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    OrigenCaptura:
+      type: string
+      description: Quién escribió la última versión del proyecto (D13-12).
+      enum:
+        - programada
+        - demanda
+    Paginacion:
+      type: object
+      required:
+        - pagina
+        - tamanoPagina
+        - total
+      properties:
+        pagina:
+          type: integer
+        tamanoPagina:
+          type: integer
+        total:
+          type: integer
+    Participante:
+      type: object
+      required:
+        - nombre
+        - rol
+      properties:
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - congresista
+            - ministro
+            - entidad
+            - iniciativa_popular
+        bancada:
+          type: string
+        rol:
+          type: string
+          enum:
+            - autor
+            - ponente
+            - coordinador_ponente
+    Problema:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    Proyecto:
+      allOf:
+        - $ref: "#/components/schemas/ProyectoResumen"
+        - type: object
+          properties:
+            numeroCruzado:
+              type: string
+              description: Número del mismo proyecto en la otra corporación
+            estadoActual:
+              type: string
+            urlFuente:
+              type: string
+              format: uri
+            ultimaCapturaAt:
+              type: string
+              format: date-time
+            origenUltimaCaptura:
+              $ref: "#/components/schemas/OrigenCaptura"
+            participantes:
+              type: array
+              items:
+                $ref: "#/components/schemas/Participante"
+    ProyectoResumen:
+      type: object
+      required:
+        - id
+        - corporacionOrigen
+        - tipo
+        - numero
+        - periodoLegislativo
+      properties:
+        id:
+          type: string
+          format: uuid
+        corporacionOrigen:
+          $ref: "#/components/schemas/Corporacion"
+        tipo:
+          $ref: "#/components/schemas/TipoProyecto"
+        numero:
+          type: string
+        periodoLegislativo:
+          type: string
+          examples:
+            - 2026-2027
+        titulo:
+          type: string
+        fechaRadicacion:
+          type: string
+          format: date
+        comision:
+          type: string
+        etapa:
+          type: string
+        advertencias:
+          type: array
+          description: Avisos sobre la calidad del dato de la fuente. Solo aparece cuando hay alguno; el valor original no se modifica.
+          items:
+            type: object
+            required:
+              - codigo
+              - mensaje
+            properties:
+              codigo:
+                type: string
+                enum:
+                  - fecha_radicacion_fuera_del_periodo
+              mensaje:
+                type: string
+    RankingMedios:
+      type: object
+      description: Los 5 medios más leídos del país y los 5 más leídos a nivel internacional (D13-24).
+      required:
+        - fechaCorte
+        - nacional
+        - internacional
+      properties:
+        fechaCorte:
+          type: string
+          format: date
+        fuenteRanking:
+          type: string
+          description: Origen y metodología del ranking de más leídos (pendiente, OQ-06)
+        nacional:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/ItemRanking"
+        internacional:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/ItemRanking"
+    ResumenDiarioDia:
+      type: object
+      description: |
+        JSON del día hábil (RF-TRK-07). Contenido mínimo propuesto por el redactor, por confirmar (OQ-25).
+      required:
+        - schemaVersion
+        - fecha
+        - sinNovedad
+        - cambios
+        - sesionesNuevas
+      properties:
+        schemaVersion:
+          type: string
+          description: Un cambio incompatible de la estructura sube esta versión
+          examples:
+            - "1"
+        fecha:
+          type: string
+          format: date
+        sinNovedad:
+          type: boolean
+        cambios:
+          type: array
+          items:
+            $ref: "#/components/schemas/CambioProyecto"
+        sesionesNuevas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sesion"
+        generadoAt:
+          type: string
+          format: date-time
+    Sesion:
+      type: object
+      required:
+        - id
+        - tipo
+        - corporacion
+        - fechaHora
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum:
+            - comision
+            - plenaria
+        corporacion:
+          $ref: "#/components/schemas/Corporacion"
+        comision:
+          type: string
+        fechaHora:
+          type: string
+          format: date-time
+        ordenDelDiaUrl:
+          type: string
+          format: uri
+        proyectoIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    SolicitudCaptura:
+      type: object
+      required:
+        - corporacion
+        - tipo
+        - numero
+        - periodoLegislativo
+      properties:
+        corporacion:
+          $ref: "#/components/schemas/Corporacion"
+        tipo:
+          $ref: "#/components/schemas/TipoProyecto"
+        numero:
+          type: string
+        periodoLegislativo:
+          type: string
+    TipoDocumento:
+      type: string
+      enum:
+        - texto_radicado
+        - ficha_tecnica_ley
+        - ficha_tecnica_acto_legislativo
+        - gaceta_congreso
+        - informe_legislativo_senado
+    TipoHito:
+      type: string
+      enum:
+        - radicacion
+        - publicacion_gaceta
+        - reparto
+        - ponencia_primer_debate
+        - aprobacion_comision
+        - ponencia_segundo_debate
+        - aprobacion_plenaria
+        - conciliacion
+        - sancion
+        - archivo
+        - otro
+    TipoProyecto:
+      type: string
+      enum:
+        - proyecto_ley
+        - proyecto_acto_legislativo

@@ -29,6 +29,7 @@ export async function recolectarMedios(db, catalogo, fetcher, { entorno = "dev",
   let nuevas = 0;
   let feedsLeidos = 0;
   let omitidos = 0;
+  let excluidas = 0;
   try {
     for (const medio of catalogo.medios) {
       if (!medio.verificado && entorno === "prod" && !permitirNoVerificado) {
@@ -43,6 +44,10 @@ export async function recolectarMedios(db, catalogo, fetcher, { entorno = "dev",
           else if (descartadas / total > 0.5) errores.push(`${medio.clave}: ${descartadas} de ${total} entradas sin titular o enlace`);
           feedsLeidos += 1;
           for (const e of entradas) {
+            if (medio.excluirUrl.some((x) => e.url.includes(x))) {
+              excluidas += 1; // p. ej. opinión: columnas, caricaturas y cartas no son noticias
+              continue;
+            }
             leidas += 1;
             const tema = temaDeTitular(e.titular, { exigir: medio.exigirEnTitular });
             const nueva = await guardarNoticia(db, { fuenteId: ids[medio.clave], titular: e.titular, url: e.url, fecha: e.fecha || ahora(), tema }, ahora());
@@ -61,7 +66,7 @@ export async function recolectarMedios(db, catalogo, fetcher, { entorno = "dev",
       registrosNuevos: nuevas,
       finalizadaAt: ahora(),
       error: errores.slice(0, MAX_ERRORES).join("\n").slice(0, 20000) || null,
-      parametros: { medios: catalogo.medios.length, omitidos_no_verificados: omitidos, feeds_leidos: feedsLeidos, entradas: leidas, nuevas, podadas, errores: errores.length },
+      parametros: { medios: catalogo.medios.length, omitidos_no_verificados: omitidos, feeds_leidos: feedsLeidos, entradas: leidas, excluidas, nuevas, podadas, errores: errores.length },
     });
     return { ejecucionId, estado, feedsLeidos, leidas, nuevas, podadas, omitidos, errores: errores.length };
   } catch (e) {

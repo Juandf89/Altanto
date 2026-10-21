@@ -145,6 +145,17 @@ test("en producción se omiten los medios sin verificar, y un feed caído no det
   await db2.cerrar();
 });
 
+test("las URLs excluidas del catálogo (p. ej. /opinion/) no se guardan", async () => {
+  const db = await baseEnMemoria();
+  const catalogo = leerCatalogo(CATALOGO.replace('feeds: ["https://medio.test/rss"]', 'feeds: ["https://medio.test/rss"]\n    excluir_url: ["/b"]'));
+  assert.deepEqual(catalogo.medios[0].excluirUrl, ["/b"]);
+  const r = await recolectarMedios(db, catalogo, new FetcherFalso({ "https://medio.test/rss": RSS }), { entorno: "dev", registro: { error() {} } });
+  assert.equal(r.nuevas, 1); // «/b» (licencia de maternidad) se excluyó
+  assert.deepEqual((await db.todas("SELECT url FROM noticia")).map((n) => n.url), ["https://medio.test/a?id=7"]);
+  assert.deepEqual(leerCatalogo(CATALOGO).medios[0].excluirUrl, []);
+  await db.cerrar();
+});
+
 test("las noticias viejas se podan con la retención configurada", async () => {
   const db = await baseEnMemoria();
   const ids = await sincronizarCatalogo(db, leerCatalogo(CATALOGO));
@@ -170,6 +181,8 @@ test("la API lista fuentes, noticias con filtros y el ranking vigente", async ()
     const medios = (await h.pedir("/v1/medios")).json;
     assert.deepEqual(medios.map((m) => [m.nombre, m.alcance]), [["Medio Dos", "internacional"], ["Medio Uno", "nacional"]]);
     assert.equal((await h.pedir("/v1/medios?tipo=institucional")).json.length, 0);
+    // «activa» = se recolectan sus titulares (verificado y con feed); Medio Dos está sin verificar
+    assert.deepEqual(medios.map((m) => [m.nombre, m.activa]), [["Medio Dos", false], ["Medio Uno", true]]);
 
     const todas = (await h.pedir("/v1/noticias")).json;
     assert.equal(todas.meta.total, 3);

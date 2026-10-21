@@ -381,6 +381,44 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Sesion' }
         '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /comisiones:
+    get:
+      tags: [Tracker]
+      operationId: listarComisiones
+      summary: Comisiones registradas en la base
+      description: |
+        Las comisiones que ya aparecen en los proyectos o sesiones capturados. Sirve para llenar el filtro
+        `comisionId` de la búsqueda. Adición del backend, fuera del contrato original.
+      x-ola: 1
+      parameters:
+        - name: corporacion
+          in: query
+          schema: { $ref: '#/components/schemas/Corporacion' }
+      responses:
+        '200':
+          description: Comisiones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ComisionRegistrada' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
+  /estado-datos:
+    get:
+      tags: [Tracker]
+      operationId: obtenerEstadoDatos
+      summary: Frescura de los datos por fuente
+      description: |
+        Cuándo corrió por última vez la tarea programada de cada corporación, con qué resultado, cuántos
+        proyectos hay y el último resumen diario generado. Adición del backend, fuera del contrato original.
+      x-ola: 1
+      responses:
+        '200':
+          description: Estado de las fuentes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoDatos' }
+        '429': { $ref: '#/components/responses/LimiteExcedido' }
   /noticias:
     get:
       tags: [Medios]
@@ -849,6 +887,30 @@ components:
           type: string
           enum: [completa, incompleta, pendiente_revision]
         generadaAt: { type: string, format: date-time }
+    ComisionRegistrada:
+      type: object
+      required: [id, corporacion, nombre, tipo]
+      properties:
+        id: { type: integer }
+        corporacion: { $ref: '#/components/schemas/Corporacion' }
+        nombre: { type: string }
+        tipo: { type: string, enum: [constitucional_permanente, legal, accidental] }
+    EstadoDatos:
+      type: object
+      required: [fuentes]
+      properties:
+        fuentes:
+          type: array
+          items:
+            type: object
+            required: [fuente, proyectosEnBase]
+            properties:
+              fuente: { $ref: '#/components/schemas/Corporacion' }
+              ultimaEjecucionAt: { type: [string, 'null'], format: date-time }
+              estado: { type: [string, 'null'], enum: [en_cola, en_curso, completada, fallida, null] }
+              proyectosEnBase: { type: integer }
+              ultimaCapturaAt: { type: [string, 'null'], format: date-time }
+        ultimoResumenDiario: { type: [string, 'null'], format: date }
     FuenteNoticia:
       type: object
       required: [id, nombre, tipo]
