@@ -12,6 +12,7 @@ import * as consultas from "./datos/consultas.mjs";
 import * as medios from "./datos/medios.mjs";
 import { CapturaOcupada, FuenteDeshabilitada } from "./captura.mjs";
 import { ErrorHttp } from "./problemas.mjs";
+import { periodoValido } from "./mapeo.mjs";
 import { fechaValida } from "./tiempo.mjs";
 import { NOMBRES_DE_TEMAS } from "./medios/temas.mjs";
 
@@ -135,7 +136,7 @@ export function crearRouterV1({ db, config, captura }) {
     if (!CORPORACIONES.includes(b.corporacion)) errores.push(`corporacion: debe ser uno de ${CORPORACIONES.join(", ")}`);
     if (!TIPOS_PROYECTO.includes(b.tipo)) errores.push(`tipo: debe ser uno de ${TIPOS_PROYECTO.join(", ")}`);
     if (typeof b.numero !== "string" || b.numero.length < 1 || b.numero.length > 40) errores.push("numero: debe tener entre 1 y 40 caracteres");
-    if (typeof b.periodoLegislativo !== "string" || !/^\d{4}-\d{4}$/.test(b.periodoLegislativo)) errores.push("periodoLegislativo: debe tener la forma AAAA-AAAA");
+    if (typeof b.periodoLegislativo !== "string" || !periodoValido(b.periodoLegislativo)) errores.push("periodoLegislativo: debe tener la forma AAAA-AAAA con años consecutivos");
     if (errores.length) throw new ErrorHttp(422, errores.join("; "));
 
     let r;

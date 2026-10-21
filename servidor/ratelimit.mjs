@@ -34,9 +34,17 @@ export function crearLimitador(cache, limites) {
  * `saltos` direcciones de la derecha (las que agregó la infraestructura, no el visitante) y se toma la
  * siguiente. Lo que el visitante escriba a la izquierda no cuenta. Si la cadena es más corta, se toma la
  * dirección más a la derecha válida y, sin cabecera, la del socket. `saltos` SIN MEDIR (ver el diseño §5).
+ * MEDIDO el 21-oct-2026 en producción: con saltos=1 un X-Forwarded-For falso evadía el límite y, sin él, todos los
+ * visitantes compartían un mismo cupo (la dirección que agrega el hosting es de su infraestructura, no del visitante).
+ * Se usa /interno/diagnostico-red (con el token) para ver qué cabeceras llegan y fijar OL_IP_CABECERA u OL_PROXY_SALTOS.
  */
-export function ipCliente(req, saltos = 1) {
+export function ipCliente(req, saltos = 1, cabeceraIp = null) {
   const directa = req.socket?.remoteAddress || "0.0.0.0";
+  // Si el hosting entrega la IP real en una cabecera propia que su borde sobrescribe (OL_IP_CABECERA), esa manda.
+  if (cabeceraIp) {
+    const v = String(req.headers[String(cabeceraIp).toLowerCase()] || "").split(",")[0].trim();
+    if (net.isIP(v)) return v;
+  }
   const xff = (req.headers["x-forwarded-for"] || "").toString();
   const candidatos = xff.split(",").map((p) => p.trim()).filter(Boolean);
   if (!candidatos.length) return directa;

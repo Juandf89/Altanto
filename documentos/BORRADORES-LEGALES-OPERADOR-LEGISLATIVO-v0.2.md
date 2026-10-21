@@ -25,7 +25,7 @@ Alcance: la **Ola 1** de la beta (consulta de proyectos, seguimiento local, capt
 
 | Dato | Valor | Estado | Nota |
 | --- | --- | --- | --- |
-| Responsable | Juan Pablo López Mejía, persona natural (C.C. 1.143.826.296) | Recibido | La cédula **no se publica** en los textos; queda aquí. Domicilio de contacto: **Colombia** (confirmado el 14-oct). «Colombia» es un país, no un domicilio; el abogado debe decidir si basta o si el aviso debe dar una dirección o ciudad. |
+| Responsable | Juan Pablo López Mejía, persona natural (número de cédula entregado al abogado; no se guarda en el repositorio) | Recibido | La cédula **no se publica** en los textos ni se guarda en el repositorio. Domicilio de contacto: **Colombia** (confirmado el 14-oct). «Colombia» es un país, no un domicilio; el abogado debe decidir si basta o si el aviso debe dar una dirección o ciudad. |
 | Correo para derechos del titular (RF-CMP-04) | juanpablo.lopez.mejia@gmail.com | Recibido | Es un correo personal que quedará público en la política. Puede preferir un buzón propio del dominio (por ejemplo, datos@datalexlab.com); no cambia el texto. |
 | Encargado de atender solicitudes | Juan Pablo López Mejía | Recibido | |
 | Fecha de vigencia | 2 de noviembre de 2026 | Recibido | |

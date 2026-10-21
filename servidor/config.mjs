@@ -71,6 +71,7 @@ export function leerConfig(env = process.env) {
     // IP del visitante detrás de la CDN de Hostinger: cuántas direcciones desde la DERECHA de X-Forwarded-For
     // son de la infraestructura (no del visitante). SIN MEDIR: ver DISENO-NODE-HOSTINGER-v0.1.md §5.
     proxySaltos: entero(env, "OL_PROXY_SALTOS", 1, { max: 5 }),
+    ipCabecera: /^[A-Za-z0-9-]{1,60}$/.test(env.OL_IP_CABECERA || "") ? env.OL_IP_CABECERA : null,
     limiteGeneralPorMin: entero(env, "OL_LIMITE_GENERAL", 60, { min: 1 }),
     limiteCostosoPorMin: entero(env, "OL_LIMITE_COSTOSO", 10, { min: 1 }),
     limiteCapturaPorMin: entero(env, "OL_LIMITE_CAPTURA", 5, { min: 1 }),

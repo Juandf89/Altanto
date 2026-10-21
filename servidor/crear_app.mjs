@@ -61,6 +61,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
     });
     next();
   });
@@ -97,12 +98,17 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   }
 
   app.use("/v1", (req, res, next) => {
-    const ip = ipCliente(req, config.proxySaltos);
+    const ip = ipCliente(req, config.proxySaltos, config.ipCabecera);
     // La CDN de Hostinger cachea GET repetidos y el límite no los vería: todo /v1 sale sin caché (salvo el resumen diario).
     res.set("Cache-Control", "no-store");
     const decision = limitador.evaluar(ip, req.method, req.originalUrl.split("?")[0]);
     if (!decision.permitida) {
-      registrarEvento(req, ip, "limitado", 429);
+      // Un solo evento «limitado» por IP y ventana: si no, quien insiste llena la tabla de eventos con una fila por solicitud.
+      try {
+        if (cache.incrWindow(`rl429log:${ip}`, 60) === 1) registrarEvento(req, ip, "limitado", 429);
+      } catch {
+        /* sin caché no se registra */
+      }
       return enviarProblema(res, 429, `Superaste el límite de solicitudes. Reintenta en ${decision.reintentarEn} segundos.`, req.originalUrl.split("?")[0], {
         "Retry-After": String(decision.reintentarEn),
       });
@@ -120,12 +126,35 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   // --------------------------------------- tareas programadas disparadas por un Cron Job del hosting (decisión 5)
   // Desactivado salvo que exista OL_TOKEN_TAREAS. No es una ruta /admin ni se documenta en el contrato público.
   let enCurso = false;
+  function exigirToken(req) {
+    if (!config.tokenTareas) throw new ErrorHttp(404);
+    // El token viaja en «Authorization: Bearer …» o, para comandos de cron sin comillas ni espacios, en «X-Token-Tareas».
+    const dado = (req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.headers["x-token-tareas"] || "").trim();
+    if (!dado || !igualesEnTiempoConstante(dado, config.tokenTareas)) throw new ErrorHttp(403, "Token inválido.");
+  }
+
+  // Qué ve la app de la solicitud (dirección del socket y cabeceras, sin credenciales) y qué IP calcula de ahí. Sirve para fijar
+  // OL_IP_CABECERA u OL_PROXY_SALTOS sin adivinar la cadena de proxies del hosting. Solo con el token; devuelve lo de quien pregunta.
+  app.get("/interno/diagnostico-red", (req, res, next) => {
+    try {
+      exigirToken(req);
+      const ocultas = new Set(["authorization", "cookie", "x-token-tareas"]);
+      const cabeceras = Object.fromEntries(Object.entries(req.headers).filter(([k]) => !ocultas.has(k)));
+      res.set("Cache-Control", "no-store").json({
+        socket: req.socket?.remoteAddress ?? null,
+        cabeceras,
+        proxySaltos: config.proxySaltos,
+        ipCabecera: config.ipCabecera,
+        ipCalculada: ipCliente(req, config.proxySaltos, config.ipCabecera),
+      });
+    } catch (e) {
+      next(e);
+    }
+  });
+
   app.post("/interno/tareas/:nombre", (req, res, next) => {
     try {
-      if (!config.tokenTareas) throw new ErrorHttp(404);
-      // El token viaja en «Authorization: Bearer …» o, para comandos de cron sin comillas ni espacios, en «X-Token-Tareas».
-      const dado = (req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.headers["x-token-tareas"] || "").trim();
-      if (!dado || !igualesEnTiempoConstante(dado, config.tokenTareas)) throw new ErrorHttp(403, "Token inválido.");
+      exigirToken(req);
       const tarea = tareas[req.params.nombre];
       if (!tarea) throw new ErrorHttp(404);
       if (enCurso) throw new ErrorHttp(409, "Ya hay una tarea en curso.");
