@@ -51,3 +51,22 @@ Producción, `main` y `deploy` en `ba28bb5`. Continúa el `HANDOFF-OPERADOR-LEGI
 4. Lista de medios internacionales (Yahoo Japón y Globo no sirven en español) y encender El Tiempo, BBC y NYT tras el abogado.
 5. Entrevistas a UTL y aceptación interna (RNF-OPS-06).
 6. Respuestas pendientes de Hostinger: retención de copias y logs, CDN, acuerdo de tratamiento de datos.
+
+## 6. Resultado de las cuatro sesiones (26-oct, mediodía) — commits locales sin subir
+Cuatro commits nuevos sobre `826c345`: `0913b53` (backend), `99a9b13` (web), `5fc2af2` (informes) y `aea947b` (seguridad). Servidor: **159 pruebas** pasan; web: lint, tipos, **46 pruebas** y compilación pasan; `servidor/public` ya trae la web compilada.
+- **Backend (`INFORME-BACKEND-CALIDAD-2026-10-26.md`):** alerta interna verificada y con dos defectos corregidos; número de Gaceta guardado (y reparado al arrancar); **cada salida de la tarea programada deja línea en el log y una fila `TAREA programada` en `registro_evento`**; el código de error de la base ya no pierde su causa. La causa de los 202 sin ejecución **no se pudo demostrar**; hipótesis principal: `OL_DIAS_SIN_CORRIDA_EXTRA` contiene `2026-10-26` (se mira en hPanel; no es secreta).
+- **Web (`REVISION-ACCESIBILIDAD-2026-10-26.md`):** 0 violaciones de axe-core en 10 rutas a 1280, 375 y 320 px; correcciones de contraste, encabezados, títulos, objetivos táctiles y reflujo. La comisión vacía dice «No informada por el portal» (el informe proponía «Por asignar», que afirma más de lo que sabemos). La agenda sin fuente dice la verdad. Sin lector de pantalla ni dispositivos reales.
+- **Fuentes (`FUENTES-CONDICIONES-DE-USO-2026-10-26.md`):** ninguna fuente queda «claramente permitida» ni «prohibida». La Cámara publica sus proyectos de ley en datos.gov.co con **CC BY-SA 4.0**, pero los términos del sitio prohíben reproducir y almacenar sin autorización escrita: **el raspado diario ya está en tensión con esos términos**, aunque la exportación siga apagada. Hay un solo interruptor para exportación y descarga.
+- **Seguridad (`REVISION-SEGURIDAD-CODIGO-2026-10-26.md`):** 0 altos, 3 medios, 7 bajos y 2 informativos. Se aplicaron las correcciones que no requieren decisión (§9 del informe).
+
+### Decisiones nuevas del Product Lead (además de las de la sección 5)
+1. **Desplegar `aea947b` antes de las 7:00 del 27-oct** para que la corrida de mañana deje rastro. El despliegue ejecuta una reparación de Gaceta (escritura masiva pequeña, idempotente y reversible).
+2. **Mirar `OL_DIAS_SIN_CORRIDA_EXTRA` en hPanel** (hipótesis principal de los 202).
+3. **Postura de apertura frente a las fuentes** (D-1 a D-7 del informe de fuentes): recomendación de la sesión: abrir con exportación y descarga apagadas, pedir confirmación escrita a la Cámara, el Senado y la Imprenta, y mostrar atribución en el pie.
+4. **Raspado diario y términos de la Cámara:** aceptar el riesgo documentado mientras se pide autorización, o pedirla y esperar.
+5. **Cobertura de la alerta «la corrida ni siquiera ocurrió»:** recomendación: un monitor externo gratuito sobre `/v1/estado-datos`.
+6. **Canal de la alerta:** ¿existe `OL_ALERTA_WEBHOOK_URL` en producción?
+7. **Registro de las tareas en `registro_evento`** (3 filas por día, sin IP): confirmar con el abogado que el texto legal lo admite.
+8. **Rango de periodos y patrón del número de la captura** (RS-02), **retención de `registro_evento`** (RS-07).
+9. **Pasada con lector de pantalla y dispositivos reales** y compromiso de accesibilidad en los textos.
+10. **Orden de decisiones de producto:** textos de apoyo de las etapas (propuestas en el informe de accesibilidad) y si la pantalla «Agenda» se oculta del menú.
