@@ -14,7 +14,7 @@
 import { pathToFileURL } from "node:url";
 
 import { leerConfig } from "../config.mjs";
-import { abrirSegunEntorno } from "../base_datos.mjs";
+import { abrirSegunEntorno, codigoDeError } from "../base_datos.mjs";
 import { SesionInvalida, confirmarProyecto, proyectoPrevio, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
 import { actualizarEjecucion, corridasProgramadas, crearEjecucion } from "../datos/ejecuciones.mjs";
 import { esDiaHabil, extrasDesde } from "../festivos.mjs";
@@ -96,7 +96,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
         } catch (e) {
           if (e instanceof FuenteNoDisponible) errores.push(`${base.numero}: ${e.message}`);
           else {
-            registro.error("[programada] error procesando", base.numero, e?.name);
+            registro.error("[programada] error procesando", base.numero, codigoDeError(e));
             errores.push(`${base.numero}: ${e?.name}: ${e?.message}`);
           }
         }
@@ -107,7 +107,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
   } catch (e) {
     if (e instanceof FuenteNoDisponible) errores.push(`listado: ${e.message}`);
     else {
-      registro.error("[programada] falla inesperada en", fuente.nombre, e?.name);
+      registro.error("[programada] falla inesperada en", fuente.nombre, codigoDeError(e));
       errores.push(`${e?.name}: ${e?.message}`);
     }
     estado = exitos ? "completada" : "fallida";
@@ -127,18 +127,27 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
   return { ejecucionId, estado, vistos, exitos, nuevos, actualizados, errores: errores.length, truncada };
 }
 
-export async function ejecutarTodo(db, fuentes, config, { baseline = false, maxPaginas = null, maxMs = null, ahora = () => new Date(), notificar = null, registro = console } = {}) {
+export async function ejecutarTodo(db, fuentes, config, { baseline = false, maxPaginas = null, maxMs = null, ahora = () => new Date(), notificar = null, fetchAlerta = globalThis.fetch, registro = console } = {}) {
   const extras = extrasDesde(config.diasSinCorridaExtra);
-  const avisar = notificar || ((m) => alerta.enviar(m, { webhookUrl: config.alertaWebhookUrl, registro }));
+  const avisar = notificar || ((m) => alerta.enviar(m, { webhookUrl: config.alertaWebhookUrl, fetchFn: fetchAlerta, registro }));
   const resultados = [];
   for (const fuente of Object.values(fuentes)) {
     const primera = baseline || (await esPrimeraCorrida(db, fuente.nombre));
     resultados.push(await ejecutarFuente(db, fuente, { alcance: config.alcanceProyectos, baseline: primera, maxPaginas, maxMs, ahora, registro }));
   }
-  await generarYGuardar(db, hoyBogota(ahora()), ahora());
-  for (const fuente of Object.values(fuentes)) {
-    const mensaje = await alerta.evaluarFuente(db, fuente.nombre, hoyBogota(ahora()), extras);
-    if (mensaje) await avisar(mensaje);
+  try {
+    await generarYGuardar(db, hoyBogota(ahora()), ahora());
+  } finally {
+    // La alerta (RF-ALT-06) no depende de que el resumen diario se haya podido guardar, y un fallo al evaluarla o enviarla
+    // nunca debe tumbar la corrida (dejaría sin recolectar los medios y sin el resultado en el log).
+    for (const fuente of Object.values(fuentes)) {
+      try {
+        const mensaje = await alerta.evaluarFuente(db, fuente.nombre, hoyBogota(ahora()), extras);
+        if (mensaje) await avisar(mensaje);
+      } catch (e) {
+        registro.error("[programada] no se pudo evaluar o enviar la alerta de", fuente.nombre, codigoDeError(e));
+      }
+    }
   }
   return resultados;
 }

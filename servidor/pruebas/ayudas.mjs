@@ -127,13 +127,14 @@ export async function registro(numero, titulo, extra = {}) {
 
 // ------------------------------------------------------------------------------------------- servidor HTTP
 /** Levanta la app en un puerto libre con una base en memoria. */
-export async function iniciarApp({ env = {}, fuentes = {}, tareas = {}, dirPublica = null, ahora = undefined } = {}) {
+export async function iniciarApp({ env = {}, fuentes = {}, tareas = {}, dirPublica = null, ahora = undefined, registro = null } = {}) {
   const db = await baseEnMemoria();
   const config = configPrueba(env);
   const cache = crearCache();
   const ejecutor = crearEjecutor(2);
-  const silencio = { error() {}, warn() {}, log() {} };
-  const app = crearApp({ config, db, cache, fuentes, ejecutor, tareas, registro: silencio, ...(dirPublica ? { dirPublica } : { dirPublica: path.join(AQUI, "no-existe") }), ...(ahora ? { ahora } : {}) });
+  const silencio = registro || { error() {}, warn() {}, log() {} };
+  // `tareas` puede ser una función que recibe { db, config }: las tareas reales necesitan la base que crea esta ayuda.
+  const app = crearApp({ config, db, cache, fuentes, ejecutor, tareas: typeof tareas === "function" ? tareas({ db, config }) : tareas, registro: silencio, ...(dirPublica ? { dirPublica } : { dirPublica: path.join(AQUI, "no-existe") }), ...(ahora ? { ahora } : {}) });
   const servidor = await new Promise((resolver) => {
     const s = app.listen(0, "127.0.0.1", () => resolver(s));
   });

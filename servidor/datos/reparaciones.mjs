@@ -1,5 +1,6 @@
 // Reparaciones de datos que corren al arrancar la app. Todas son idempotentes: sin nada que reparar no cambian nada.
 
+import { numeroDeGaceta } from "../mapeo.mjs";
 import { ORDINALES_COMISION } from "../raspador/lectores.mjs";
 
 const NOMBRE_CONSTITUCIONAL = /^comisi[oó]n\s+([a-záéíóúñ]+)\s+constitucional\s+permanente$/i;
@@ -46,4 +47,21 @@ export async function repararNombresDeComision(db) {
     }
   }
   return { renombradas, fusionadas };
+}
+
+/**
+ * Completa `gaceta_numero` en las gacetas cargadas antes de que el lector extrajera el número: sale del título («Primera
+ * Ponencia — GACETA 1302/2026» → «1302/2026»). Sin esto solo se rellenarían al cambiar el contenido del proyecto, porque la
+ * corrida programada no vuelve a pedir el detalle de los proyectos sin cambios.
+ */
+export async function repararNumerosDeGaceta(db) {
+  const filas = await db.todas("SELECT id, titulo FROM documento WHERE tipo = 'gaceta_congreso' AND gaceta_numero IS NULL");
+  let completadas = 0;
+  for (const f of filas) {
+    const numero = numeroDeGaceta(f.titulo);
+    if (!numero) continue;
+    await db.ejecutar("UPDATE documento SET gaceta_numero = ? WHERE id = ?", [numero.slice(0, 40), f.id]);
+    completadas += 1;
+  }
+  return { completadas };
 }

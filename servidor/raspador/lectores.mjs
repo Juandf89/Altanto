@@ -6,7 +6,7 @@
 
 import * as cheerio from "cheerio";
 
-import { periodoDeFecha, plano } from "../mapeo.mjs";
+import { numeroDeGaceta, periodoDeFecha, plano } from "../mapeo.mjs";
 import { hoyBogota } from "../tiempo.mjs";
 import { FuenteNoDisponible } from "./fetcher.mjs";
 import { Fuente, crearAyudantes } from "./portal.mjs";
@@ -317,10 +317,10 @@ export class FuenteSenado extends FuenteApi {
     hito("fecha de conciliacion senado", "Conciliación en el Senado", "conciliacion");
 
     const vistos = new Set(datos.documentos.map((d) => d.url));
-    const agregar = (url, tipo, titulo) => {
+    const agregar = (url, tipo, titulo, gacetaNumero = null) => {
       if (vistos.has(url)) return;
       vistos.add(url);
-      datos.documentos.push(registroDocumento({ url, tipo, titulo }));
+      datos.documentos.push(registroDocumento({ url, tipo, titulo, gacetaNumero }));
     };
     // Todas las gacetas enlazan a la misma página de la Imprenta: se distinguen con un fragmento (no cambia el destino).
     $("table.detalle-desplegable").slice(0, 1).find("td.celda-dato a[href]").each((_, a) => {
@@ -334,7 +334,7 @@ export class FuenteSenado extends FuenteApi {
         return;
       }
       url.hash = `${etiqueta}-${gaceta}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-      agregar(url.toString(), "Gaceta", `${etiqueta} — ${gaceta}`);
+      agregar(url.toString(), "Gaceta", `${etiqueta} — ${gaceta}`, numeroDeGaceta(gaceta));
     });
     const texto = $("#textoRadicadoBtn").attr("data-link");
     if (texto) {

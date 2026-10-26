@@ -41,7 +41,10 @@ function canonico(valor) {
 
 export function hashRegistro(reg) {
   const { urlDetalle: _omitido, ...resto } = reg;
-  return crypto.createHash("sha256").update(canonico(resto), "utf8").digest("hex");
+  // gacetaNumero se deduce del título (ya está en la huella): dejarlo fuera evita marcar como «actualizados» a los proyectos
+  // que ya estaban cargados cuando el lector empezó a extraerlo.
+  const documentos = (resto.documentos || []).map(({ gacetaNumero: _g, ...d }) => d);
+  return crypto.createHash("sha256").update(canonico({ ...resto, documentos }), "utf8").digest("hex");
 }
 
 // ------------------------------------------------------------------------------------------ instantáneas
@@ -232,13 +235,23 @@ async function sincronizarHijos(tx, proyectoId, reg, hitos, documentos, ahora) {
     }
   }
 
-  const hashes = new Set((await tx.todas("SELECT url_hash FROM documento WHERE proyecto_id = ?", [proyectoId])).map((d) => d.url_hash));
+  const previos = new Map((await tx.todas("SELECT url_hash, gaceta_numero FROM documento WHERE proyecto_id = ?", [proyectoId])).map((d) => [d.url_hash, d.gaceta_numero]));
   for (const [urlHash, d] of documentos) {
-    if (hashes.has(urlHash)) continue;
-    hashes.add(urlHash);
+    const tipo = mapeo.tipoDocumento(d.tipo, d.titulo);
+    // Solo las gacetas llevan número; si el lector no lo trajo, se intenta con el título.
+    const gaceta = tipo === "gaceta_congreso" ? (d.gacetaNumero || mapeo.numeroDeGaceta(d.titulo))?.slice(0, 40) ?? null : null;
+    if (previos.has(urlHash)) {
+      // Documentos cargados antes de que existiera la extracción: se les completa el número, sin tocar lo demás.
+      if (gaceta && !previos.get(urlHash)) {
+        await tx.ejecutar("UPDATE documento SET gaceta_numero = ? WHERE proyecto_id = ? AND url_hash = ?", [gaceta, proyectoId, urlHash]);
+        previos.set(urlHash, gaceta);
+      }
+      continue;
+    }
+    previos.set(urlHash, gaceta);
     await tx.ejecutar(
-      "INSERT INTO documento (id, proyecto_id, tipo, titulo, url_origen, url_hash, capturado_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [uuid(), proyectoId, mapeo.tipoDocumento(d.tipo, d.titulo), d.titulo, d.url, urlHash, aSql(ahora)],
+      "INSERT INTO documento (id, proyecto_id, tipo, titulo, gaceta_numero, url_origen, url_hash, capturado_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [uuid(), proyectoId, tipo, d.titulo, gaceta, d.url, urlHash, aSql(ahora)],
     );
   }
 

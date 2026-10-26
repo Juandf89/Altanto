@@ -3,17 +3,15 @@
 // de lsnode, listen() sin guarda de «is-main» (con guarda Hostinger devuelve 503).
 
 import { leerConfig } from "./config.mjs";
-import { abrirSegunEntorno, aplicarEsquema, resumenErrorBase } from "./base_datos.mjs";
+import { abrirSegunEntorno, aplicarEsquema, codigoDeError, resumenErrorBase } from "./base_datos.mjs";
 import { crearApp } from "./crear_app.mjs";
-import { repararNombresDeComision } from "./datos/reparaciones.mjs";
+import { repararNombresDeComision, repararNumerosDeGaceta } from "./datos/reparaciones.mjs";
 import { crearCache } from "./cache.mjs";
 import { construirFuentes, fetcherDesde } from "./raspador/fuentes.mjs";
 import { anonimizar } from "./tareas/anonimizar.mjs";
-import { ejecutarTodo } from "./tareas/programada.mjs";
+import { crearTareaProgramada } from "./tareas/tarea_programada.mjs";
 import { recolectarMedios } from "./tareas/medios.mjs";
 import { cargarCatalogo } from "./medios/catalogo.mjs";
-import { esDiaHabil, extrasDesde } from "./festivos.mjs";
-import { hoyBogota } from "./tiempo.mjs";
 
 const PUERTO = process.env.LSNODE_SOCKET || process.env.PORT || 3002;
 
@@ -39,6 +37,13 @@ try {
   console.error("[arranque] la reparación de nombres de comisión falló (no impide arrancar):", e?.code || e?.name);
 }
 
+try {
+  const rep = await repararNumerosDeGaceta(db);
+  if (rep.completadas) console.log(`[arranque] gacetas con el número completado: ${rep.completadas}`);
+} catch (e) {
+  console.error("[arranque] la reparación de números de gaceta falló (no impide arrancar):", codigoDeError(e));
+}
+
 const fuentes = construirFuentes(config);
 console.log(`[arranque] fuentes habilitadas: ${Object.keys(fuentes).join(", ") || "ninguna"}`);
 
@@ -50,7 +55,7 @@ async function anonimizarSeguro() {
     const n = await anonimizar(db, { dias: config.ipAnonimizarDias });
     if (n) console.log(`[anonimizar] eventos con IP anonimizada: ${n}`);
   } catch (e) {
-    console.error("[anonimizar] falló:", e?.code || e?.name);
+    console.error("[anonimizar] falló:", codigoDeError(e));
   }
 }
 
@@ -60,25 +65,13 @@ async function recolectarMediosSeguro() {
     const r = await recolectarMedios(db, cargarCatalogo(), fetcherDeMedios, { entorno: config.entorno, retencionDias: config.noticiasRetencionDias });
     console.log(`[medios] ${r.estado}: feeds=${r.feedsLeidos} nuevas=${r.nuevas} errores=${r.errores}`);
   } catch (e) {
-    console.error("[medios] falló:", e?.code || e?.name);
+    console.error("[medios] falló:", codigoDeError(e));
   }
 }
 
 const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
-  programada: async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
-    await anonimizarSeguro(); // la anonimización corre todos los días, también en los que la corrida no trabaja
-    const hoy = hoyBogota();
-    if (!esDiaHabil(hoy, extrasDesde(config.diasSinCorridaExtra))) {
-      console.log(`[tareas] programada: ${hoy} es fin de semana o festivo; no corre.`);
-      return;
-    }
-    const elegidas = fuente ? Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === fuente)) : fuentes;
-    console.log(`[tareas] programada: inicia (${Object.keys(elegidas).join(", ") || "sin fuentes"}${maxSegundos ? `, tope ${maxSegundos} s` : ""}).`);
-    const resultados = await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
-    for (const r of resultados) console.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})`);
-    if (!fuente) await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
-  },
+  programada: crearTareaProgramada({ db, config, fuentes, anonimizarSeguro, recolectarMediosSeguro }),
 };
 
 const app = crearApp({ config, db, cache, fuentes, tareas });

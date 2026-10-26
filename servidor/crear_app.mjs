@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import express from "express";
 
+import { codigoDeError } from "./base_datos.mjs";
 import { crearCache } from "./cache.mjs";
 import { crearServicioCaptura } from "./captura.mjs";
 import { aSql } from "./datos/util.mjs";
@@ -152,6 +153,16 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
     }
   });
 
+  /** Constancia de una tarea en registro_evento; nunca tumba la tarea (si la base falla, queda solo la línea del log). */
+  function registrarTarea(nombre, resultado) {
+    db.ejecutar("INSERT INTO registro_evento (ocurrido_at, accion, objeto, ip, resultado) VALUES (?, ?, ?, NULL, ?)", [
+      aSql(ahora()),
+      `TAREA ${nombre}`.slice(0, 100),
+      `/interno/tareas/${nombre}`.slice(0, 500),
+      resultado.slice(0, 100),
+    ]).catch((e) => registro.error("[tareas] no se pudo dejar constancia en la base:", codigoDeError(e)));
+  }
+
   app.post("/interno/tareas/:nombre", (req, res, next) => {
     try {
       exigirToken(req);
@@ -165,14 +176,31 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
         maxPaginas: entero(req.query.max_paginas, 500),
         maxSegundos: entero(req.query.max_segundos, 3600),
       };
+      const nombre = req.params.nombre;
+      const inicio = Date.now();
+      const segundos = () => Math.round((Date.now() - inicio) / 1000);
       enCurso = true;
+      // Cada tarea deja constancia de que arrancó y de cómo terminó: en el log y en registro_evento (acción «TAREA <nombre>»,
+      // sin IP ni cuerpo). Un 202 solo dice que la solicitud se aceptó; sin esto una tarea que muere o sale sin hacer nada no
+      // deja ninguna huella (26-oct-2026). De un error solo se imprime su código: el mensaje de mysql2 trae usuario y host.
+      registro.log(`[tareas] ${nombre}: aceptada${opciones.fuente ? ` (fuente ${opciones.fuente})` : ""}.`);
+      registrarTarea(nombre, "iniciada");
       Promise.resolve()
         .then(() => tarea(opciones))
-        .catch((e) => registro.error("[tareas] falla", req.params.nombre, e?.name))
+        .then(
+          (queHizo) => {
+            registro.log(`[tareas] ${nombre}: terminó en ${segundos()} s.`);
+            registrarTarea(nombre, typeof queHizo === "string" ? `terminada: ${queHizo}` : "terminada");
+          },
+          (e) => {
+            registro.error(`[tareas] ${nombre}: falló tras ${segundos()} s:`, codigoDeError(e));
+            registrarTarea(nombre, `falló: ${codigoDeError(e)}`);
+          },
+        )
         .finally(() => {
           enCurso = false;
         });
-      res.status(202).json({ tarea: req.params.nombre, estado: "iniciada" });
+      res.status(202).json({ tarea: nombre, estado: "iniciada" });
     } catch (e) {
       next(e);
     }

@@ -19,13 +19,22 @@ export const ARCHIVOS_ESQUEMA = {
 export const VERSION_ESQUEMA = 1;
 
 /**
+ * Código de un error para el registro: `code` (y `errno` si lo trae) o, a falta de ellos, el nombre. NUNCA el mensaje: el de
+ * mysql2 trae usuario y host. El nombre solo no sirve (todos los errores de la base se llaman «Error»).
+ */
+export function codigoDeError(e) {
+  const partes = [e?.code || e?.name || "error"];
+  if (e?.errno) partes.push(`errno ${e.errno}`);
+  return partes.join(" · ");
+}
+
+/**
  * Resumen SEGURO de un error de la base para el registro de ejecución: código, número y, si el servidor rechazó el
  * acceso, desde qué host llega la conexión y si la app envió contraseña. NUNCA el usuario, el host del servidor de
  * bases ni la clave (el mensaje de mysql2 los trae).
  */
 export function resumenErrorBase(e) {
-  const partes = [e?.code || e?.name || "error"];
-  if (e?.errno) partes.push(`errno ${e.errno}`);
+  const partes = [codigoDeError(e)];
   const m = /@'([^']*)' \(using password: (YES|NO)\)/.exec(String(e?.message || ""));
   if (m) partes.push(`conexión desde '${m[1]}', con contraseña: ${m[2]}`);
   return partes.join(" · ");

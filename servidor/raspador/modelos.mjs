@@ -63,8 +63,8 @@ export function registroVotacion({ instancia = null, fecha = null, aFavor = null
   return { instancia, fecha, aFavor, enContra, abstenciones, resultado, fuenteUrl };
 }
 
-export function registroDocumento({ url, tipo = null, titulo = null }) {
-  return { url, tipo, titulo };
+export function registroDocumento({ url, tipo = null, titulo = null, gacetaNumero = null }) {
+  return { url, tipo, titulo, gacetaNumero };
 }
 
 export function registroSesion({ camara, tipo = null, comision = null, fechaHora, lugar = null, ordenDelDiaUrl = null, proyectosNumeros = [] }) {

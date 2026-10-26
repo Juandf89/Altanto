@@ -60,6 +60,15 @@ export function tipoParticipante(nombre) {
 }
 
 // ---------------------------------------------------------------------------------------------- documentos
+/**
+ * Número de la Gaceta del Congreso que nombra un texto, como lo muestra el portal: «Primera Ponencia — GACETA 1302/2026»
+ * → «1302/2026» (número/año). Null si no hay un número reconocible. La fecha de la Gaceta no se deduce: el portal solo da el año.
+ */
+export function numeroDeGaceta(texto) {
+  const m = /\bgaceta(?:\s+del\s+congreso)?\s*(?:n[o.°º]*\s*)?(\d{1,5})\s*(?:\/|-|\bde\b)\s*(\d{4})\b/.exec(plano(texto));
+  return m ? `${Number(m[1])}/${m[2]}` : null;
+}
+
 export function tipoDocumento(tipo, titulo) {
   const t = plano(`${tipo || ""} ${titulo || ""}`);
   if (t.includes("gaceta")) return "gaceta_congreso";

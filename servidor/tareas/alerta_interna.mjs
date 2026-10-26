@@ -31,8 +31,10 @@ export async function evaluarFuente(db, fuente, hoy, extras = new Set()) {
     if (!porDia.has(d)) porDia.set(d, []);
     porDia.get(d).push(e.estado);
   }
-  const dias = [...porDia.keys()].sort().reverse().slice(0, 2);
-  if (dias.length === 2 && dias.every((d) => porDia.get(d).every((s) => s === "fallida"))) {
+  // Los fines de semana y festivos no cuentan como día (una corrida forzada en uno de ellos no completa «dos días seguidos»), y
+  // «seguidos» son dos días hábiles consecutivos: si entre ambos hubo un día hábil sin corrida, lo cubre la cuenta de abajo.
+  const dias = [...porDia.keys()].filter((d) => esDiaHabil(d, extras)).sort().reverse().slice(0, 2);
+  if (dias.length === 2 && diasHabilesDesde(dias[1], dias[0], extras) === 1 && dias.every((d) => porDia.get(d).every((s) => s === "fallida"))) {
     return `El scraper '${fuente}' falló dos días de corrida seguidos (${dias[1]} y ${dias[0]}).`;
   }
 
@@ -47,12 +49,14 @@ export async function enviar(mensaje, { webhookUrl = null, fetchFn = globalThis.
   registro.error(`ALERTA INTERNA: ${mensaje}`);
   if (!webhookUrl) return;
   try {
-    await fetchFn(webhookUrl, {
+    const r = await fetchFn(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: `[Operador Legislativo] ${mensaje}` }),
       signal: AbortSignal.timeout(10_000),
     });
+    // fetch no lanza ante un 4xx/5xx: sin esto una URL vencida o mal escrita dejaría las alertas perdidas sin una sola línea en el log.
+    if (r && r.ok === false) registro.error("No se pudo enviar la alerta interna al webhook: respondió", r.status);
   } catch (e) {
     registro.error("No se pudo enviar la alerta interna al webhook", e?.name);
   }
