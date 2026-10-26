@@ -11,7 +11,7 @@ Stack: Vite + React 19 + TypeScript estricto + Tailwind 4 + React Router. Sin li
 2. `localStorage` siempre en try/catch (puede faltar). La app debe funcionar sin él.
 3. Todo dato del portal muestra su fecha de captura (P-07). Errores: explican qué pasó y qué hacer (sin texto técnico).
 4. El color nunca es el único canal (la cámara siempre va con su nombre). Foco visible, `prefers-reduced-motion` respetado.
-5. Textos legales y valores abiertos (OQ-13, H-31, P-01) **no se deciden aquí**; los borradores están marcados como tales.
+5. Los textos legales (`LegalPages.tsx`) los aprueba el Product Lead (v1.0, 26-oct-2026; ver `documentos/TEXTOS-LEGALES-v1.0-NOTAS-DE-PUBLICACION.md`); valores abiertos (OQ-13, H-31, P-01) **no se deciden aquí**. Una prueba impide publicar marcas de borrador.
 6. Sin recursos de terceros (la CSP del servidor web solo admite el propio origen): fuentes por `@fontsource`, sin CDN.
 7. Contrato 0.2.0: JSON en camelCase, ids uuid (string), listas como `{data, meta:{pagina,tamanoPagina,total}}`, errores RFC 7807.
    Captura por número: `POST /proyectos/captura` responde 200 (vigente) o 202 (se consulta `GET /proyectos/captura/{ejecucionId}` cada 2 s).

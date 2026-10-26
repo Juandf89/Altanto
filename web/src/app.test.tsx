@@ -450,3 +450,24 @@ describe("medios", () => {
     expect(screen.queryByText("Medios que seguimos")).toBeNull();
   });
 });
+
+describe("textos legales", () => {
+  it("la política y los términos están publicados: sin marcas de borrador, con responsable, contacto y país de los servidores", async () => {
+    simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    const priv = verApp("/privacidad");
+    expect(await screen.findByRole("heading", { level: 1, name: /Política de tratamiento de datos personales/ })).toBeInTheDocument();
+    const texto = document.body.textContent ?? "";
+    expect(texto).toMatch(/Juan Pablo López Mejía/);
+    expect(texto).toMatch(/juanpablo\.lopez\.mejia@gmail\.com/);
+    expect(texto).toMatch(/Massachusetts, Estados Unidos/);
+    expect(texto).toMatch(/Vigente desde el 2 de noviembre de 2026/);
+    for (const prohibido of [/Por definir/, /Borrador/, /\[\[/]) expect(texto).not.toMatch(prohibido);
+    priv.unmount();
+
+    verApp("/terminos");
+    expect(await screen.findByRole("heading", { level: 1, name: /Términos y condiciones de uso/ })).toBeInTheDocument();
+    const terminos = document.body.textContent ?? "";
+    expect(terminos).toMatch(/Ley 1952 de 2019/);
+    for (const prohibido of [/Por definir/, /Borrador/, /\[\[/]) expect(terminos).not.toMatch(prohibido);
+  });
+});

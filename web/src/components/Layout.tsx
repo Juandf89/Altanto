@@ -87,8 +87,9 @@ export function Layout() {
       <footer className="border-t border-regla bg-hoja">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-6 text-sm text-tinta-suave sm:px-6">
           <p className="max-w-[70ch]" id="aviso-privacidad">
-            No pedimos cuenta ni guardamos datos personales tuyos. Tu lista de seguimiento se guarda solo en
-            este navegador. Para limitar el abuso, el servidor usa tu dirección IP durante las consultas.{" "}
+            No pedimos cuenta ni datos de contacto. Tu lista de seguimiento se guarda solo en este navegador.
+            Para limitar el abuso y operar el servicio tratamos tu dirección IP: la borramos de nuestro registro a
+            los 30 días y no usamos cookies ni analítica. Al seguir usando el sitio autorizas ese tratamiento.{" "}
             <Link to="/privacidad" className="font-medium text-tinta">
               Política de privacidad
             </Link>
