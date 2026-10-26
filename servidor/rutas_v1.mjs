@@ -83,6 +83,9 @@ const asincrona = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)
 const NO_PROYECTO = "No existe un proyecto con ese identificador. Para traerlo use POST /v1/proyectos/captura.";
 
 // ------------------------------------------------------------------------------------------------ rutas
+export const ATRIBUCION_EXPORTACION =
+  "Datos publicos de la Camara de Representantes y del Senado de la Republica de Colombia, organizados por Operador Legislativo (congreso.datalexlab.com). Los datos de proyectos de ley de la Camara los publica la Camara con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).";
+
 export function crearRouterV1({ db, config, captura }) {
   const router = express.Router();
   const descargaHabilitada = (corporacion) => config.fuentesCondicionesRegistradas.has(corporacion);
@@ -126,6 +129,9 @@ export function crearRouterV1({ db, config, captura }) {
     }
     const datos = await consultas.exportarProyectos(db, { corporacion, ano, corporaciones: habilitadas }, config.exportMaxFilas);
     res.set("Content-Disposition", `attachment; filename="proyectos${ano ? `_${ano}` : ""}.json"`);
+    // Atribución que viaja con los datos (solo ASCII: es una cabecera HTTP). Los proyectos de ley de la Cámara están publicados
+    // por la propia Cámara en datos.gov.co con licencia CC BY-SA 4.0.
+    res.set("X-Atribucion", ATRIBUCION_EXPORTACION);
     res.json(datos);
   }));
 

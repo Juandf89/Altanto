@@ -119,7 +119,15 @@ test("detalle, estado, documentos e hitos", () =>
   }));
 
 test("la exportación se habilita por fuente (D13-16)", async () => {
+  // Por defecto (decisión del 26-oct) está habilitada para la Cámara y el Senado, con la atribución en una cabecera.
   await conDatos({}, async (h) => {
+    const r = await h.pedir("/v1/proyectos/export");
+    assert.equal(r.status, 200);
+    assert.match(r.cabeceras.get("x-atribucion"), /Camara de Representantes y del Senado.*CC BY-SA 4\.0/);
+    assert.equal((await h.pedir("/v1/proyectos/export?corporacion=camara")).status, 200);
+  });
+  // Con la variable vacía la exportación queda apagada (interruptor de emergencia)
+  await conDatos({ env: { OL_FUENTES_CONDICIONES_REGISTRADAS: "" } }, async (h) => {
     assert.equal((await h.pedir("/v1/proyectos/export")).status, 403);
   });
   await conDatos({ env: { OL_FUENTES_CONDICIONES_REGISTRADAS: "senado" } }, async (h) => {

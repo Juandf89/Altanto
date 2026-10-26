@@ -189,9 +189,21 @@ export function TerminosPage() {
         <h2>5. Fuentes y datos abiertos</h2>
         <p>
           Los datos legislativos son información pública. La reutilización de cada fuente queda{" "}
-          <strong>sujeta a las condiciones de uso de esa fuente</strong>. Habilitamos la exportación y la descarga de
-          documentos fuente por fuente, cuando esas condiciones están registradas; si una función responde que no está
-          disponible para una fuente, es por eso. Respetamos el robots.txt y los límites de los portales de origen.
+          <strong>sujeta a las condiciones de uso de esa fuente</strong>. La exportación de los datos de los
+          proyectos está habilitada para la Cámara de Representantes y el Senado; si una función responde que no está
+          disponible para una fuente, puede haberse apagado por sus condiciones. No guardamos copias de los documentos:
+          mostramos el enlace al original en el portal de la fuente. Respetamos el robots.txt y los límites de los
+          portales de origen.
+        </p>
+        <p>
+          <strong>Atribución.</strong> Los datos de la exportación provienen de los portales públicos de la Cámara de
+          Representantes y del Senado de la República, y los organiza Operador Legislativo. Los datos de proyectos de
+          ley de la Cámara los publica la propia Cámara en datos.gov.co con licencia{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" className="underline" rel="noreferrer">
+            CC BY-SA 4.0
+          </a>
+          : si usted reutiliza esos datos debe citar la fuente y compartir sus adaptaciones con la misma licencia. Cada
+          exportación incluye la atribución en la cabecera <code>X-Atribucion</code>.
         </p>
         <p>
           Las noticias que se muestran son enlaces a titulares de medios que publican sus propios canales RSS. Solo

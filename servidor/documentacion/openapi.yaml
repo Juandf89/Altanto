@@ -71,8 +71,11 @@ paths:
       summary: Exportación masiva de proyectos en formato abierto
       description: |
         En la beta solo JSON (palanca L5); CSV y XML quedan para después. No hay más parámetros
-        definidos que formato y año (RF-CON-07). La exportación de una fuente se habilita cuando
-        sus condiciones de uso queden registradas (D13-16, RF-ING-09).
+        definidos que formato y año (RF-CON-07). La exportación está habilitada para la Cámara y el
+        Senado (decisión del Product Lead del 26 de octubre de 2026, datos públicos); si una fuente se
+        apaga, responde 403 (D13-16, RF-ING-09). Cada respuesta trae la cabecera `X-Atribucion` con la
+        atribución de las fuentes; los proyectos de ley de la Cámara los publica la propia Cámara en
+        datos.gov.co con licencia CC BY-SA 4.0 (atribución y compartir igual).
       parameters:
         - name: formato
           in: query

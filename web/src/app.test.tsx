@@ -515,6 +515,8 @@ describe("textos legales", () => {
     expect(await screen.findByRole("heading", { level: 1, name: /Términos y condiciones de uso/ })).toBeInTheDocument();
     const terminos = document.body.textContent ?? "";
     expect(terminos).toMatch(/Ley 1952 de 2019/);
+    expect(terminos).toMatch(/CC BY-SA 4\.0/);
+    expect(terminos).toMatch(/X-Atribucion/);
     for (const prohibido of [/Por definir/, /Borrador/, /\[\[/]) expect(terminos).not.toMatch(prohibido);
   });
 });

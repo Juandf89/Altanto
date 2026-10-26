@@ -80,7 +80,9 @@ export function leerConfig(env = process.env) {
     capturaMaxEnCola: entero(env, "OL_CAPTURA_MAX_EN_COLA", 10, { min: 1 }),
     capturaMaxPorMinuto: entero(env, "OL_CAPTURA_MAX_POR_MIN", 20, { min: 1 }), // tope global, sin importar la IP
     ipAnonimizarDias: entero(env, "OL_IP_ANONIMIZAR_DIAS", 30, { min: 1 }),
-    fuentesCondicionesRegistradas: new Set(lista(env, "OL_FUENTES_CONDICIONES_REGISTRADAS")),
+    // Decisión del Product Lead (26-oct-2026): la exportación queda habilitada para la Cámara y el Senado (datos públicos, con
+    // atribución; ver documentos/FUENTES-CONDICIONES-DE-USO-2026-10-26.md). Si la variable existe manda su valor: vacía = apagada.
+    fuentesCondicionesRegistradas: new Set(env.OL_FUENTES_CONDICIONES_REGISTRADAS === undefined ? ["camara", "senado"] : lista(env, "OL_FUENTES_CONDICIONES_REGISTRADAS")),
     noticiasRetencionDias: entero(env, "OL_NOTICIAS_RETENCION_DIAS", 90, { min: 1 }),
     diasSinCorridaExtra: lista(env, "OL_DIAS_SIN_CORRIDA_EXTRA"),
     alcanceProyectos: alcance,

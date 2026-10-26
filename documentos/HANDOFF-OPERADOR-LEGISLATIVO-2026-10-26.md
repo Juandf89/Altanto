@@ -70,3 +70,9 @@ Cuatro commits nuevos sobre `826c345`: `0913b53` (backend), `99a9b13` (web), `5f
 8. **Rango de periodos y patrón del número de la captura** (RS-02), **retención de `registro_evento`** (RS-07).
 9. **Pasada con lector de pantalla y dispositivos reales** y compromiso de accesibilidad en los textos.
 10. **Orden de decisiones de producto:** textos de apoyo de las etapas (propuestas en el informe de accesibilidad) y si la pantalla «Agenda» se oculta del menú.
+
+## 7. Decisión: exportación habilitada para la Cámara y el Senado (26-oct, tarde)
+- **Decisión del Product Lead:** son datos públicos que se disponibilizan de forma organizada; se habilita la exportación para las dos fuentes. La investigación de condiciones de uso no encontró ninguna fuente «claramente permitida»: el riesgo (términos de la Cámara contra reproducción y almacenamiento sin autorización; Senado sin licencia vigente) **queda asumido y documentado** en `FUENTES-CONDICIONES-DE-USO-2026-10-26.md`. La Cámara publica sus proyectos de ley en datos.gov.co con CC BY-SA 4.0.
+- **Qué se hizo:** `fuentesCondicionesRegistradas` vale `camara,senado` por defecto (si la variable `OL_FUENTES_CONDICIONES_REGISTRADAS` existe, manda su valor; **vacía = exportación apagada**, interruptor de emergencia); `GET /v1/proyectos/export` responde la cabecera `X-Atribucion`; los términos de la web (sección 5) citan la atribución y CC BY-SA 4.0 y dejan de decir que la descarga se habilita por fuente.
+- **Descarga de documentos:** no existe ningún archivo que descargar (los documentos no se guardan, D14-8); `urlDescarga` es siempre null y la web enlaza al original. No hay nada que habilitar.
+- **Pendiente (opcional, recomendado en el informe):** carta de confirmación a la Cámara, el Senado y la Imprenta; el borrador está en el anexo del informe de fuentes. El texto de la sección 5 de los términos es **nuevo y requiere tu lectura** (aprobación jurídica).

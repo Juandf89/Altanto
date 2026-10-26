@@ -203,7 +203,7 @@ Las metas de disponibilidad, recuperación y latencia se miden con la beta y no 
 | 4 | JSON diario del último día hábil por API, con `schema_version` (RF-TRK-07) | 🟢 | `/v1/resumen-diario` del 26 de octubre con cambios reales |
 | 5 | HTTP 429 al superar el límite por IP (RF-AUT-02) | 🟢 | Verificado el 26 de octubre: 60 respuestas 200 y 15 respuestas 429 con cabeceras falsas distintas |
 | 6 | Rutas /admin no publicadas (D13-17) | 🟢 | No hay rutas /admin; `/interno/*` exige token y está apagada sin él |
-| 7 | Condiciones de uso de cada fuente registradas (RF-ING-09, D13-16) | 🔴 | `OL_FUENTES_CONDICIONES_REGISTRADAS` vacía; exportación y descarga deshabilitadas |
+| 7 | Condiciones de uso de cada fuente registradas (RF-ING-09, D13-16) | 🟡 | Decisión del Product Lead del 26 de octubre: exportación habilitada para la Cámara y el Senado (datos públicos) con atribución en `X-Atribucion` y en los términos. La investigación (FUENTES-CONDICIONES-DE-USO-2026-10-26.md) no encontró ninguna fuente «claramente permitida»: riesgo asumido y documentado; los documentos no se guardan, solo se enlaza al original |
 | 8 | Búsqueda, detalle, histórico y línea de tiempo con datos reales; seguimiento local | 🟢 | Funcionan con datos reales; sin aceptación por usuarios (RNF-OPS-06) |
 | 9 | Captura bajo demanda guardada con su origen y sin pisar la corrida programada | 🟢 | Probada en producción el 16 de octubre; pruebas automáticas de la regla |
 | 10 | Aviso de privacidad visible; política y términos publicados (RF-CMP-05, RF-CMP-10) | 🟡 | Borradores v0.2 con `[[…]]`; la web muestra un texto corto con «Por definir»; revisión del abogado el 28 de octubre |
