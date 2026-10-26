@@ -40,7 +40,7 @@ export function BotonSeguir({
       type="button"
       aria-pressed={siguiendo}
       onClick={() => void alternar()}
-      className={`boton ${siguiendo ? "" : "boton-suave"} ${compacto ? "!min-h-10 !px-3 text-sm" : ""}`}
+      className={`boton ${siguiendo ? "" : "boton-suave"} ${compacto ? "!px-3 text-sm" : ""}`}
     >
       {siguiendo ? "Siguiendo" : "Seguir"}
       <span className="sr-only">

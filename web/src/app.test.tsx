@@ -54,6 +54,21 @@ describe("búsqueda", () => {
     expect(screen.getByText("2 proyectos")).toBeInTheDocument();
     expect(llamadas.some((l) => l.includes("/proyectos?pagina=1&tamanoPagina=20"))).toBe(true);
   });
+  it("un proyecto sin comisión (nula o vacía) dice «No informada por el portal», no «Sin dato»", async () => {
+    simularApi({
+      "/proyectos": {
+        json: pagina([
+          proyecto({ comision: null }),
+          proyecto({ id: ID2, numero: "017/2026S", titulo: "Otra ley", comision: "" }),
+        ]),
+      },
+      "/comisiones": comisiones,
+    });
+    verApp("/");
+    await screen.findByText("Otra ley");
+    expect(screen.getAllByText("No informada por el portal")).toHaveLength(2);
+    expect(screen.queryByText("Sin dato")).toBeNull();
+  });
   it("buscar por texto y filtrar por comisión usa q y comisionId", async () => {
     const { llamadas } = simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
     verApp("/");
@@ -170,6 +185,16 @@ describe("detalle", () => {
     );
     expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
   });
+  it("sin comisión muestra «No informada por el portal» y el título de la pestaña nombra el proyecto", async () => {
+    simularApi({
+      ...rutas(),
+      [`/proyectos/${ID1}`]: { json: proyectoCompleto({ comision: null }) },
+    });
+    verApp(`/proyectos/${ID1}`);
+    await screen.findByRole("heading", { level: 1, name: /se prueba algo/ });
+    expect(screen.getByText("Comisión").nextElementSibling).toHaveTextContent("No informada por el portal");
+    expect(document.title).toBe("Proyecto 010/2026S · Operador Legislativo");
+  });
   it("dice si la última captura fue una consulta puntual", async () => {
     simularApi({
       ...rutas(),
@@ -229,7 +254,8 @@ describe("mi seguimiento", () => {
     guardar("Radicado");
     verApp("/seguimiento");
     expect(await screen.findByText("Cambió desde tu última revisión")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Marcar como revisado" }));
+    // El botón dice a qué proyecto se refiere (hay uno por fila).
+    await userEvent.click(screen.getByRole("button", { name: "Marcar como revisado el proyecto 010/2026S" }));
     await waitFor(() => expect(screen.queryByText("Cambió desde tu última revisión")).toBeNull());
   });
   it("sin estado de referencia toma el primero y no avisa de un cambio falso", async () => {
@@ -241,6 +267,13 @@ describe("mi seguimiento", () => {
     await waitFor(() =>
       expect(localStorage.getItem("ol.seguimiento.v2")).toContain("Aprobado en primer debate"),
     );
+  });
+  it("cada proyecto es un encabezado de nivel 2 bajo el título de la pantalla (orden de encabezados)", async () => {
+    simularApi({ [`/proyectos/${ID1}/estado`]: estado });
+    guardar("Aprobado en primer debate");
+    verApp("/seguimiento");
+    expect(await screen.findByRole("heading", { level: 2, name: "Una ley" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
   it("lista vacía invita a buscar", () => {
     simularApi({});
@@ -373,6 +406,20 @@ describe("agenda y estado de datos", () => {
       `/proyectos/${ID1}`,
     );
     expect(screen.getByText(/Sesión plenaria/)).toBeInTheDocument();
+  });
+  it("sin sesiones dice que todavía no hay fuente, no que no haya sesiones", async () => {
+    simularApi({ "/agenda/sesiones": { json: [] } });
+    verApp("/agenda");
+    expect(
+      await screen.findByText("Todavía no tenemos una fuente para la agenda de sesiones."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No hay sesiones registradas/)).toBeNull();
+  });
+  it("cada pantalla pone su título en la pestaña", async () => {
+    simularApi({ "/agenda/sesiones": { json: [] } });
+    verApp("/agenda");
+    await screen.findByRole("heading", { level: 1, name: "Agenda de sesiones" });
+    expect(document.title).toBe("Agenda de sesiones · Operador Legislativo");
   });
   it("estado de los datos muestra la última revisión de cada portal", async () => {
     simularApi({

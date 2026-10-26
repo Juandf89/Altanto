@@ -56,7 +56,10 @@ export function EstadoDatosPage() {
       {res.error && <ErrorPanel error={res.error} onReintentar={res.recargar} />}
       {res.datos && (
         <div className="aparece max-w-3xl">
-          <table className="tabular w-full border-collapse text-left">
+          {/* Región desplazable en pantallas muy angostas: debe poder enfocarse con teclado (axe: scrollable-region-focusable). */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Última revisión de cada portal">
+          <table className="tabular w-full min-w-[22rem] border-collapse text-left">
             <caption className="sr-only">Última revisión de cada portal</caption>
             <thead>
               <tr className="border-b-2 border-tinta text-sm">
@@ -89,6 +92,7 @@ export function EstadoDatosPage() {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="mt-4 text-tinta-suave">
             Último resumen diario:{" "}
             {res.datos.ultimoResumenDiario ? fechaCorta(res.datos.ultimoResumenDiario) : "aún no hay"}. Las

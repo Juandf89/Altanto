@@ -19,6 +19,11 @@ export function etiquetaEtapa(etapa: string | null | undefined): string {
   return ETAPAS[etapa] ?? etapa;
 }
 
+/** Un proyecto sin comisión (campo vacío o nulo) se muestra como «no informada por el portal»: puede faltar porque aún no se asignó o porque el portal no la publica. */
+export function textoComision(comision: string | null | undefined): string {
+  return comision?.trim() ? comision : "No informada por el portal";
+}
+
 const HITOS: Record<string, string> = {
   radicacion: "Radicación",
   publicacion_gaceta: "Publicación en la Gaceta",

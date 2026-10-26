@@ -29,11 +29,11 @@ function Fila({
           </span>
         )}
       </div>
-      <h3 className="titulo-ley mt-2 max-w-[68ch] text-xl">
+      <h2 className="titulo-ley mt-2 max-w-[68ch] text-xl">
         <Link to={`/proyectos/${s.id}`} className="text-tinta hover:text-camara">
           {s.titulo}
         </Link>
-      </h3>
+      </h2>
       <p className="mt-2 text-sm text-tinta-suave">
         {cargando && "Revisando el estado actual…"}
         {error && "No pudimos revisar el estado actual de este proyecto."}
@@ -53,18 +53,20 @@ function Fila({
         {cambio && estado && (
           <button
             type="button"
-            className="boton !min-h-10 !px-3 text-sm"
+            className="boton !px-3 text-sm"
             onClick={() => seguimiento.marcarVisto(s.id, estado.estadoActual)}
           >
-            Marcar como revisado
+            Marcar como revisado{" "}
+            <span className="sr-only">el proyecto {s.numero}</span>
           </button>
         )}
         <button
           type="button"
-          className="boton boton-suave !min-h-10 !px-3 text-sm"
+          className="boton boton-suave !px-3 text-sm"
           onClick={() => seguimiento.quitar(s.id)}
         >
-          Dejar de seguir<span className="sr-only"> el proyecto {s.numero}</span>
+          Dejar de seguir{" "}
+          <span className="sr-only">el proyecto {s.numero}</span>
         </button>
       </div>
     </li>

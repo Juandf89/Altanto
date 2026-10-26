@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, mensajeError } from "../api/client";
 import { fechaHoraBogota, nombreCamara, siglaTipo } from "../lib/format";
@@ -87,7 +87,15 @@ export function EnlaceProyecto({ id, children }: { id: string; children: ReactNo
   );
 }
 
+/** WCAG 2.4.2: cada pantalla de la SPA actualiza el título de la pestaña (lo leen los lectores de pantalla al navegar). */
+export function useTituloDePagina(titulo: string | null | undefined) {
+  useEffect(() => {
+    document.title = titulo ? `${titulo} · Operador Legislativo` : "Operador Legislativo";
+  }, [titulo]);
+}
+
 export function Titulo({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+  useTituloDePagina(typeof children === "string" ? children : null);
   return (
     <div className="mb-6">
       <h1 className="text-3xl font-bold tracking-tight">{children}</h1>

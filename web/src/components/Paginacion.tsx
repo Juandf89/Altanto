@@ -2,7 +2,7 @@ export function Paginacion({
   total,
   limit,
   offset,
-  onCambiar,
+  onCambiar: cambiar,
 }: {
   total: number;
   limit: number;
@@ -10,6 +10,11 @@ export function Paginacion({
   onCambiar: (offset: number) => void;
 }) {
   if (total <= limit) return null;
+  // Los botones están al final de la lista: al cambiar de página se vuelve al principio de la nueva.
+  const onCambiar = (o: number) => {
+    cambiar(o);
+    window.scrollTo({ top: 0 });
+  };
   const pagina = Math.floor(offset / limit) + 1;
   const paginas = Math.ceil(total / limit);
   return (

@@ -98,14 +98,16 @@ export function Layout() {
             Los datos vienen de los portales públicos del Senado y la Cámara de Representantes. La información
             oficial es la que publican esos portales.
           </p>
-          <p>
-            <Link to="/estado-de-los-datos" className="mr-5">
+          <p className="flex flex-wrap gap-x-5">
+            <Link to="/estado-de-los-datos" className="inline-flex min-h-11 items-center">
               Estado de los datos
             </Link>
-            <Link to="/terminos" className="mr-5">
+            <Link to="/terminos" className="inline-flex min-h-11 items-center">
               Términos de uso
             </Link>
-            <a href="/docs">Documentación de la API</a>
+            <a href="/docs" className="inline-flex min-h-11 items-center">
+              Documentación de la API
+            </a>
           </p>
         </div>
       </footer>

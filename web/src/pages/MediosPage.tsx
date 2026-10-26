@@ -24,9 +24,9 @@ function ListaRanking({ titulo, items }: { titulo: string; items: ItemRanking[] 
       <h3 className="mb-2 font-bold">{titulo}</h3>
       <ol className="space-y-1">
         {items.map((i) => (
-          <li key={i.fuente.id} className="flex gap-3">
+          <li key={i.fuente.id} className="flex items-center gap-3">
             <span className="tabular w-5 font-bold text-tinta-suave">{i.posicion}.</span>
-            <a href={i.fuente.urlBase} target="_blank" rel="noopener noreferrer">
+            <a className="inline-flex min-h-11 items-center" href={i.fuente.urlBase} target="_blank" rel="noopener noreferrer">
               {i.fuente.nombre}
               <span className="sr-only"> (se abre en otra pestaña)</span>
             </a>

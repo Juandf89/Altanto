@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { ProyectoResumen } from "../api/types";
-import { etiquetaEtapa } from "../lib/estados";
+import { etiquetaEtapa, textoComision } from "../lib/estados";
 import { fechaCorta, nombreTipo } from "../lib/format";
 import { BotonSeguir } from "./BotonSeguir";
 import { NumeroProyecto } from "./piezas";
@@ -26,7 +26,7 @@ export function FilaProyecto({ p }: { p: ProyectoResumen }) {
         </div>
         <div className="flex gap-1.5">
           <dt>Comisión:</dt>
-          <dd className="font-medium text-tinta">{p.comision ?? "Sin dato"}</dd>
+          <dd className="font-medium text-tinta">{textoComision(p.comision)}</dd>
         </div>
         <div className="flex gap-1.5">
           <dt>Radicado:</dt>

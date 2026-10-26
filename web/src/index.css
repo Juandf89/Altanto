@@ -12,7 +12,7 @@
   --color-tinta: #14232e;
   --color-tinta-suave: #475862;
   --color-regla: #c9d2cf;
-  --color-regla-fuerte: #8a9a96;
+  --color-regla-fuerte: #75857f; /* borde de campos: ≥3:1 sobre hoja y papel (WCAG 1.4.11) */
   --color-senado: #3b3c8f;
   --color-senado-fondo: #e6e6f5;
   --color-camara: #0b6454;
@@ -108,6 +108,10 @@
     padding: 0.55rem 0.7rem;
     min-height: 2.75rem;
     font: inherit;
+  }
+  .campo::placeholder {
+    color: var(--color-tinta-suave);
+    opacity: 1;
   }
   .campo:hover {
     border-color: var(--color-tinta);

@@ -3,8 +3,8 @@ import { api, ApiError } from "../api/client";
 import type { Hito } from "../api/types";
 import { BotonSeguir } from "../components/BotonSeguir";
 import { LineaDeTiempo } from "../components/LineaDeTiempo";
-import { Captura, Cargando, ErrorPanel, NumeroProyecto } from "../components/piezas";
-import { etiquetaDocumento, etiquetaEtapa, etiquetaHito, RESULTADO } from "../lib/estados";
+import { Captura, Cargando, ErrorPanel, NumeroProyecto, useTituloDePagina } from "../components/piezas";
+import { etiquetaDocumento, etiquetaEtapa, etiquetaHito, RESULTADO, textoComision } from "../lib/estados";
 import { fechaCorta, nombreTipo } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
@@ -20,7 +20,9 @@ function Dato({ titulo, children }: { titulo: string; children: React.ReactNode 
 function TablaVotaciones({ hitos }: { hitos: Hito[] }) {
   const n = (x: number | null) => (x === null ? "—" : x.toLocaleString("es-CO"));
   return (
-    <div className="overflow-x-auto">
+    // Región desplazable: debe poder enfocarse con teclado (axe: scrollable-region-focusable).
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Votaciones del proyecto">
       <table className="tabular w-full min-w-[30rem] border-collapse text-left">
         <caption className="sr-only">Votaciones del proyecto</caption>
         <thead>
@@ -72,6 +74,8 @@ export function DetallePage() {
     `o${id}`,
   );
 
+  useTituloDePagina(det.datos ? `Proyecto ${det.datos.numero}` : valido ? "Proyecto" : "Proyecto no encontrado");
+
   if (!valido) return <ErrorPanel error={new ApiError(404, "Ese proyecto no existe.")} />;
   if (det.cargando && !det.datos) return <Cargando texto="Cargando el proyecto…" />;
   if (det.error) return <ErrorPanel error={det.error} onReintentar={det.recargar} />;
@@ -82,8 +86,8 @@ export function DetallePage() {
 
   return (
     <article className="aparece">
-      <p className="mb-4">
-        <Link to="/" className="text-sm font-medium">
+      <p className="mb-2">
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-medium">
           Volver a la búsqueda
         </Link>
       </p>
@@ -108,7 +112,7 @@ export function DetallePage() {
       <dl className="mt-8 grid gap-x-8 gap-y-4 border-y border-regla py-5 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo="Estado">{p.estadoActual ?? "Sin dato"}</Dato>
         <Dato titulo="Etapa">{etiquetaEtapa(p.etapa)}</Dato>
-        <Dato titulo="Comisión">{p.comision ?? "Sin dato"}</Dato>
+        <Dato titulo="Comisión">{textoComision(p.comision)}</Dato>
         <Dato titulo="Radicado">
           <span className="tabular">{fechaCorta(p.fechaRadicacion)}</span>
           {p.advertencias?.some((a) => a.codigo === "fecha_radicacion_fuera_del_periodo") && (
@@ -167,16 +171,21 @@ export function DetallePage() {
             {docs.datos.map((d) => (
               <li
                 key={d.id}
-                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-regla py-3 first:border-t-0"
+                className="flex flex-wrap items-center justify-between gap-x-6 border-t border-regla py-1 first:border-t-0"
               >
                 <span className="font-medium">{d.titulo ?? etiquetaDocumento(d.tipo)}</span>
-                <span className="flex gap-4 text-sm">
+                <span className="flex gap-x-5 text-sm">
                   {d.urlDescarga && (
-                    <a href={api.urlDocumento(d.urlDescarga)} download>
+                    <a className="inline-flex min-h-11 items-center" href={api.urlDocumento(d.urlDescarga)} download>
                       Descargar copia
                     </a>
                   )}
-                  <a href={d.urlOrigen} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className="inline-flex min-h-11 items-center"
+                    href={d.urlOrigen}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     Abrir en el portal<span className="sr-only"> (se abre en otra pestaña)</span>
                   </a>
                 </span>

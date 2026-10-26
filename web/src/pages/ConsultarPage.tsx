@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Corporacion, Proyecto, TipoProyecto } from "../api/types";
 import { Cargando, ErrorPanel, NumeroProyecto, Titulo } from "../components/piezas";
-import { etiquetaEtapa } from "../lib/estados";
+import { etiquetaEtapa, textoComision } from "../lib/estados";
 import { fechaCorta, haceCuanto, hoyBogota, legislaturaDe } from "../lib/format";
 
 const ESPERA_MS = 2000;
@@ -189,7 +189,7 @@ function Resultado({ p, vigente }: { p: Proyecto; vigente: boolean }) {
         </div>
         <div>
           <dt className="text-sm text-tinta-suave">Comisión</dt>
-          <dd className="font-medium">{p.comision ?? "Sin dato"}</dd>
+          <dd className="font-medium">{textoComision(p.comision)}</dd>
         </div>
         <div>
           <dt className="text-sm text-tinta-suave">Radicado</dt>
