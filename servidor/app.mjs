@@ -68,9 +68,15 @@ const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
   programada: async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
     await anonimizarSeguro(); // la anonimización corre todos los días, también en los que la corrida no trabaja
-    if (!esDiaHabil(hoyBogota(), extrasDesde(config.diasSinCorridaExtra))) return;
+    const hoy = hoyBogota();
+    if (!esDiaHabil(hoy, extrasDesde(config.diasSinCorridaExtra))) {
+      console.log(`[tareas] programada: ${hoy} es fin de semana o festivo; no corre.`);
+      return;
+    }
     const elegidas = fuente ? Object.fromEntries(Object.entries(fuentes).filter(([k]) => k === fuente)) : fuentes;
-    await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
+    console.log(`[tareas] programada: inicia (${Object.keys(elegidas).join(", ") || "sin fuentes"}${maxSegundos ? `, tope ${maxSegundos} s` : ""}).`);
+    const resultados = await ejecutarTodo(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000 });
+    for (const r of resultados) console.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})`);
     if (!fuente) await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
   },
 };
