@@ -68,15 +68,21 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   });
 
   // ------------------------------------------------------------------------------------------ salud
+  // El resultado se reutiliza 5 s: /health es anónimo y no tiene límite, y cada consulta ocupa una conexión del pool.
+  let salud = { t: 0, estado: null };
   app.get("/health", async (req, res) => {
-    const estado = { status: "ok", db: true, cache: true };
-    try {
-      await db.una("SELECT 1 AS uno");
-    } catch {
-      estado.status = "degradado";
-      estado.db = false;
+    const ahoraMs = Date.now();
+    if (!salud.estado || ahoraMs - salud.t >= 5000) {
+      const estado = { status: "ok", db: true, cache: true };
+      try {
+        await db.una("SELECT 1 AS uno");
+      } catch {
+        estado.status = "degradado";
+        estado.db = false;
+      }
+      salud = { t: ahoraMs, estado };
     }
-    res.set("Cache-Control", "no-store").status(estado.status === "ok" ? 200 : 503).json(estado);
+    res.set("Cache-Control", "no-store").status(salud.estado.status === "ok" ? 200 : 503).json(salud.estado);
   });
 
   // ----------------------------------------------- límite por IP y registro de eventos de operación (RF-CMP-01)

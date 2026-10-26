@@ -2,7 +2,7 @@
 // Sirve al límite de solicitudes por IP y al cierre que evita capturas simultáneas del mismo proyecto.
 // Un solo proceso (lsnode): se reinicia con cada despliegue. No guarda nada que deba durar.
 
-export function crearCache({ ahora = Date.now, maxClaves = 20_000 } = {}) {
+export function crearCache({ ahora = Date.now, maxClaves = 100_000 } = {}) {
   const datos = new Map(); // clave → { vence, valor }
   let ultimoBarrido = ahora();
 

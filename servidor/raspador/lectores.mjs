@@ -10,7 +10,7 @@ import { numeroDeGaceta, periodoDeFecha, plano } from "../mapeo.mjs";
 import { hoyBogota } from "../tiempo.mjs";
 import { FuenteNoDisponible } from "./fetcher.mjs";
 import { Fuente, crearAyudantes } from "./portal.mjs";
-import { parseFecha, registroDocumento, registroHito, registroProyecto } from "./modelos.mjs";
+import { parseFecha, registroDocumento, registroHito, registroProyecto, urlDelPortal } from "./modelos.mjs";
 import { validarPaginaListado } from "./validadores.mjs";
 
 const norm = (t) => String(t ?? "").split(/\s+/).filter(Boolean).join(" ");
@@ -119,7 +119,8 @@ export class FuenteCamara extends FuenteApi {
     const otros = norm(it.otros_autores);
     if (otros) autores.push(otros);
     const comision = norm(String(it.comisiones_pack || "").split("::")[0].split("||")[1]) || null;
-    const url = this._url(`/${String(it.link_web).replace(/^\/+|\/+$/g, "")}/`);
+    const url = urlDelPortal(`/${String(it.link_web).replace(/^\/+|\/+$/g, "")}/`, this.baseUrl)?.toString();
+    if (!url) return null;
     const estado = norm(it.estado) || null;
     try {
       return registroProyecto({
@@ -180,12 +181,8 @@ export class FuenteCamara extends FuenteApi {
 
     const vistos = new Set(datos.documentos.map((d) => d.url));
     $(".pl-pub-item a[href]").each((_, a) => {
-      let url;
-      try {
-        url = new URL($(a).attr("href"), this.baseUrl).toString();
-      } catch {
-        return;
-      }
+      const url = urlDelPortal($(a).attr("href"), this.baseUrl)?.toString();
+      if (!url) return;
       if (vistos.has(url)) return;
       vistos.add(url);
       const archivo = decodeURIComponent(url.split("/").pop() || "").replace(/\.pdf$/i, "");
@@ -327,22 +324,16 @@ export class FuenteSenado extends FuenteApi {
       const gaceta = norm($(a).text());
       if (!gaceta) return;
       const etiqueta = norm($(a).closest("td").prev("td.celda-etiqueta").text());
-      let url;
-      try {
-        url = new URL($(a).attr("href"), this.baseUrl);
-      } catch {
-        return;
-      }
+      // Las Gacetas pueden estar en la Imprenta Nacional (otro host): solo se admiten dominios gov.co.
+      const url = urlDelPortal($(a).attr("href"), this.baseUrl, { dominios: ["gov.co"] });
+      if (!url) return;
       url.hash = `${etiqueta}-${gaceta}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
       agregar(url.toString(), "Gaceta", `${etiqueta} — ${gaceta}`, numeroDeGaceta(gaceta));
     });
     const texto = $("#textoRadicadoBtn").attr("data-link");
     if (texto) {
-      try {
-        agregar(new URL(texto, this.baseUrl).toString(), "Texto radicado", "Texto radicado");
-      } catch {
-        /* enlace inválido: se omite */
-      }
+      const enlace = urlDelPortal(texto, this.baseUrl);
+      if (enlace) agregar(enlace.toString(), "Texto radicado", "Texto radicado");
     }
     return datos;
   }

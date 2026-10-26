@@ -97,6 +97,7 @@ export function crearServicioCaptura({ db, cache, fuentes, config, ejecutor = nu
         if (registroPortal === null) {
           final.estado = "fallida";
           mensaje = MENSAJE_NO_ENCONTRADO;
+          cache.setJson(`captura-negativa:${k}`, ejecucionId, 600); // 10 min sin volver a preguntarle al portal
         } else {
           const res = await db.transaccion((tx) =>
             upsertProyecto(tx, registroPortal, { ejecucionId, origen: "demanda", periodoDefecto: periodo, ahora: ahora() }),
@@ -160,12 +161,18 @@ export function crearServicioCaptura({ db, cache, fuentes, config, ejecutor = nu
         if (deSql(proyecto.ultima_captura_at) >= limite) return { vigente: true, proyectoId: proyecto.id };
       }
 
+      const negativa = cache.getJson(`captura-negativa:${k}`);
+      if (negativa) return { vigente: false, ejecucionId: negativa };
       const enCurso = await ejecucionEnCurso(k);
       if (enCurso) return { vigente: false, ejecucionId: enCurso };
       if (!cache.claim(`captura-candado:${k}`, CANDADO_SEG)) {
         // Otra solicitud tomó el candado un instante antes y aún no registra su ejecución.
         const otra = await ejecucionEnCurso(k);
         if (otra) return { vigente: false, ejecucionId: otra };
+        throw new CapturaOcupada();
+      }
+      if (cache.incrWindow("captura:global", 60) > config.capturaMaxPorMinuto) {
+        cache.delete(`captura-candado:${k}`);
         throw new CapturaOcupada();
       }
       if (pendientes >= config.capturaMaxEnCola) {

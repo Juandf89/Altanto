@@ -352,3 +352,17 @@ Verificado con la app real (`/`, `/docs/`, `/openapi.yaml`, `/v1/*`, `/health`, 
 - RS-01, RS-03 y RS-06 con la app real: `PORT=3996 OL_RUTA_DB=<archivo temporal> node servidor/app.mjs` y los `curl` de cada hallazgo. **No** llamar a `POST /v1/proyectos/captura` contra esa instancia: la app real tiene los portales habilitados y llegaría a ellos.
 - Para RS-02, RS-04, RS-05, RS-08 y RS-09 hizo falta un portal simulado. El arnés de esta revisión (`harness.mjs`, en la carpeta temporal de la sesión, fuera del repositorio) importa `crearApp()` con SQLite en memoria y un `fetcher` falso. Si se quiere conservar como prueba automática, el lugar natural es `servidor/pruebas/seguridad.test.mjs`, junto a los casos de H-1: los escenarios que hay que fijar son «`/V1/PROYECTOS/export` da 429 a la 11.ª», «un número inexistente repetido no vuelve al portal en 10 minutos», «un periodo fuera de rango da 422», «`/v1/proyectos/%` da 400» y «un token de 3 caracteres no activa `/interno`».
 - Esta revisión no modificó ningún archivo del repositorio salvo este informe.
+
+## 9. Correcciones aplicadas por la sesión principal (26-oct, después de este informe)
+Solo las que no requieren una decisión del Product Lead. Pruebas nuevas en `servidor/pruebas/endurecimiento.test.mjs` (159 pruebas del servidor pasan).
+| Id | Qué se hizo |
+| --- | --- |
+| RS-01 | `alcance()` compara la ruta en minúsculas: `/V1/PROYECTOS/CAPTURA` ya cae en el cubo «captura» |
+| RS-02 (parcial) | Un número inexistente no se vuelve a pedir al portal durante 10 min (se devuelve la misma ejecución fallida) y hay un tope global de capturas por minuto (`OL_CAPTURA_MAX_POR_MIN`, 20 por defecto). **No** se aplicaron el rango de periodos ni el patrón del número: siguen siendo decisión del Product Lead |
+| RS-03 | `/health` reutiliza su resultado 5 s |
+| RS-04 (parcial) | La caché sube a 100.000 claves; la agrupación de IPv6 por /64 queda pendiente (el dominio no tiene AAAA) |
+| RS-05 (parcial) | Un `OL_TOKEN_TAREAS` de menos de 24 caracteres deja `/interno/*` apagado (con aviso en el arranque). El diagnóstico sigue devolviendo todas las cabeceras |
+| RS-06 | `pagina` tiene tope de 100.000 (422 en vez de 500). Los 4xx de Express como 500 siguen pendientes |
+| RS-08 | Las solicitudes a los portales hacen fila y la pausa se cumple aunque haya capturas simultáneas |
+| RS-09 | `urlDelPortal`: solo http(s) del mismo origen; las Gacetas admiten el dominio `gov.co`. No se cambió `redirect: "follow"` |
+| Sin aplicar | RS-07 (retención del registro de eventos: decisión con el abogado), RS-10 (exportación apagada), RS-11 y RS-12 |

@@ -91,10 +91,15 @@ export class Fetcher {
     return rp.isAllowed(url, this.userAgent) !== false;
   }
 
+  /** Las solicitudes hacen fila: cada una espera su turno, así la pausa se cumple aunque haya capturas simultáneas. */
   async _esperar() {
-    const falta = this.delayMs - (this._reloj() - this._ultimo);
-    if (falta > 0) await this._dormir(falta);
-    this._ultimo = this._reloj();
+    const turno = (this._turno || Promise.resolve()).then(async () => {
+      const falta = this.delayMs - (this._reloj() - this._ultimo);
+      if (falta > 0) await this._dormir(falta);
+      this._ultimo = this._reloj();
+    });
+    this._turno = turno.catch(() => {});
+    return turno;
   }
 
   /** Texto de la página (o Buffer con `binario`). */

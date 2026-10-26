@@ -17,6 +17,7 @@ const PUERTO = process.env.LSNODE_SOCKET || process.env.PORT || 3002;
 
 const config = leerConfig();
 console.log(`[arranque] entorno ${config.entorno}`);
+if (config.tokenTareasCorto) console.warn("[arranque] OL_TOKEN_TAREAS tiene menos de 24 caracteres: /interno/* queda apagado.");
 
 let db;
 try {

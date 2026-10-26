@@ -78,6 +78,7 @@ export function leerConfig(env = process.env) {
     capturaVigenciaHoras: entero(env, "OL_CAPTURA_VIGENCIA_HORAS", 24, { min: 1 }),
     capturaMaxConcurrentes: entero(env, "OL_CAPTURA_MAX_CONCURRENTES", 2, { min: 1, max: 8 }),
     capturaMaxEnCola: entero(env, "OL_CAPTURA_MAX_EN_COLA", 10, { min: 1 }),
+    capturaMaxPorMinuto: entero(env, "OL_CAPTURA_MAX_POR_MIN", 20, { min: 1 }), // tope global, sin importar la IP
     ipAnonimizarDias: entero(env, "OL_IP_ANONIMIZAR_DIAS", 30, { min: 1 }),
     fuentesCondicionesRegistradas: new Set(lista(env, "OL_FUENTES_CONDICIONES_REGISTRADAS")),
     noticiasRetencionDias: entero(env, "OL_NOTICIAS_RETENCION_DIAS", 90, { min: 1 }),
@@ -89,7 +90,9 @@ export function leerConfig(env = process.env) {
     scraperReintentos: entero(env, "OL_SCRAPER_REINTENTOS", 3, { max: 10 }),
     scraperRespetarRobots: booleano(env, "OL_SCRAPER_RESPETAR_ROBOTS", true),
     exportMaxFilas: entero(env, "OL_EXPORT_MAX_FILAS", 100_000, { min: 1 }),
-    tokenTareas: env.OL_TOKEN_TAREAS || null,
+    // Un token de menos de 24 caracteres se trata como no configurado (se adivina con facilidad): /interno queda apagado.
+    tokenTareas: (env.OL_TOKEN_TAREAS || "").length >= 24 ? env.OL_TOKEN_TAREAS : null,
+    tokenTareasCorto: Boolean(env.OL_TOKEN_TAREAS) && env.OL_TOKEN_TAREAS.length < 24,
     alertaWebhookUrl: env.OL_ALERTA_WEBHOOK_URL || null,
   });
 }

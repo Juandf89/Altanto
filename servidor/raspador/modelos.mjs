@@ -63,6 +63,24 @@ export function registroVotacion({ instancia = null, fecha = null, aFavor = null
   return { instancia, fecha, aFavor, enContra, abstenciones, resultado, fuenteUrl };
 }
 
+/**
+ * URL tomada de un portal: solo http(s), y del mismo origen que el portal o de uno de los `dominios` permitidos.
+ * Devuelve un objeto URL o null. Evita que un dato manipulado haga pedir otro host (la barra invertida cambia el host
+ * en WHATWG) o guarde enlaces javascript: o data:.
+ */
+export function urlDelPortal(href, baseUrl, { dominios = [] } = {}) {
+  let u;
+  try {
+    u = new URL(href, baseUrl);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const mismo = u.origin === new URL(baseUrl).origin;
+  const permitido = mismo || dominios.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`));
+  return permitido ? u : null;
+}
+
 export function registroDocumento({ url, tipo = null, titulo = null, gacetaNumero = null }) {
   return { url, tipo, titulo, gacetaNumero };
 }

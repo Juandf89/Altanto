@@ -6,8 +6,9 @@ export const VENTANA_SEG = 60;
 
 export function crearLimitador(cache, limites) {
   function alcance(metodo, ruta) {
-    if (metodo === "POST" && ruta.replace(/\/+$/, "") === "/v1/proyectos/captura") return "captura";
-    if (ruta.startsWith("/v1/proyectos/export") || ruta.includes("/documentos")) return "costoso";
+    const r = ruta.toLowerCase(); // Express enruta sin distinguir mayúsculas: el límite tampoco puede hacerlo
+    if (metodo === "POST" && r.replace(/\/+$/, "") === "/v1/proyectos/captura") return "captura";
+    if (r.startsWith("/v1/proyectos/export") || r.includes("/documentos")) return "costoso";
     return "general";
   }
   return {

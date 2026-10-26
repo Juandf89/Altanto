@@ -229,14 +229,14 @@ test("/interno/tareas está apagado sin token, exige el token y no corre dos tar
     liberar = r;
   });
   const ejecutadas = [];
-  const h = await iniciarApp({ env: { OL_TOKEN_TAREAS: "secreto-de-prueba" }, tareas: { anonimizar: async (op) => { ejecutadas.push(op); await lenta; } } });
+  const h = await iniciarApp({ env: { OL_TOKEN_TAREAS: "secreto-de-prueba-largo-123456" }, tareas: { anonimizar: async (op) => { ejecutadas.push(op); await lenta; } } });
   try {
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST" })).status, 403);
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: { Authorization: "Bearer otro" } })).status, 403);
-    const bien = { Authorization: "Bearer secreto-de-prueba" };
+    const bien = { Authorization: "Bearer secreto-de-prueba-largo-123456" };
     assert.equal((await h.pedir("/interno/tareas/no-existe", { metodo: "POST", cabeceras: bien })).status, 404);
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: { "X-Token-Tareas": "otro" } })).status, 403);
-    const r = await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: { "X-Token-Tareas": "secreto-de-prueba" } });
+    const r = await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: { "X-Token-Tareas": "secreto-de-prueba-largo-123456" } });
     assert.equal(r.status, 202);
     assert.deepEqual(r.json, { tarea: "anonimizar", estado: "iniciada" });
     assert.equal((await h.pedir("/interno/tareas/anonimizar", { metodo: "POST", cabeceras: bien })).status, 409);

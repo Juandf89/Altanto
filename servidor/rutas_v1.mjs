@@ -105,7 +105,7 @@ export function crearRouterV1({ db, config, captura }) {
       hasta: l.fecha("radicadoHasta"),
       tipo: l.enumerado("tipo", TIPOS_PROYECTO),
     };
-    const pagina = l.entero("pagina", { min: 1, porDefecto: 1 });
+    const pagina = l.entero("pagina", { min: 1, max: 100_000, porDefecto: 1 });
     const tamanoPagina = l.entero("tamanoPagina", { min: 1, max: 100, porDefecto: 25 });
     l.cerrar();
     res.json(await consultas.listarProyectos(db, filtros, pagina, tamanoPagina));
@@ -234,7 +234,7 @@ export function crearRouterV1({ db, config, captura }) {
       tema: l.enumerado("tema", NOMBRES_DE_TEMAS),
     };
     const proyectoId = l.texto("proyectoId", { max: 36 });
-    const pagina = l.entero("pagina", { min: 1, porDefecto: 1 });
+    const pagina = l.entero("pagina", { min: 1, max: 100_000, porDefecto: 1 });
     const tamanoPagina = l.entero("tamanoPagina", { min: 1, max: 100, porDefecto: 25 });
     l.cerrar();
     if (f.desde && f.hasta && f.hasta < f.desde) throw new ErrorHttp(422, "'hasta' no puede ser anterior a 'desde'");
