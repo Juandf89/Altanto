@@ -18,7 +18,8 @@ Estado al cierre: producción, `main` y `deploy` en `9d23570`. **Hay cambios sin
 - Este handoff. El servidor pasa 126 pruebas con todo esto.
 - Para publicar: commit y `git push origin main` más `git push origin main:deploy`, con la autorización del Product Lead.
 
-## 3. H-1: el límite por IP se evade (🔴, pendiente de cerrar)
+## 3. H-1: el límite por IP se evade (🟢 CERRADO el 26-oct)
+- **Cierre (26-oct):** commit `4f66e5b` (`OL_PROXY_SALTOS=0` por defecto) desplegado a `deploy`. Repetida la prueba en producción con 75 solicitudes y `X-Forwarded-For` falso y distinto en cada una: **60 respuestas 200 y 15 respuestas 429**. El límite ya no se evade.
 - **Medido en producción:** con un `X-Forwarded-For` falso y distinto en cada solicitud pasaron 75 de 75; sin cabecera, el límite frenó a 60.
 - **Causa** (diagnóstico `/interno/diagnostico-red`): el servidor del hosting llega por `127.0.0.1` y agrega la IP real **al final** de `X-Forwarded-For`; no hay CDN. La app descartaba esa IP (`OL_PROXY_SALTOS=1`).
 - **Corrección:** `OL_PROXY_SALTOS=0`. En el código ya es el valor por defecto (sin desplegar). En hPanel hay que ponerlo como variable y reiniciar para no esperar el despliegue.
@@ -27,9 +28,9 @@ Estado al cierre: producción, `main` y `deploy` en `9d23570`. **Hay cambios sin
 
 ## 4. Pendientes
 **Del Product Lead (acciones suyas)**
-- Variable `OL_PROXY_SALTOS` = `0` en hPanel y reinicio de la app.
+- ~~Variable `OL_PROXY_SALTOS` = `0` en hPanel~~: ya no hace falta, el valor por defecto del código es 0 (desplegado el 26-oct).
 - **Rotar `OL_TOKEN_TAREAS`:** quedó visible en la terminal al correr el diagnóstico con `Read-Host`. Valor nuevo, largo y aleatorio, en la variable y en la cabecera `X-Token-Tareas` del Cron Job; si no coinciden, el cron deja de funcionar. Para volver a usar el diagnóstico, leer el token sin mostrarlo (`Read-Host -AsSecureString`).
-- Autorizar el commit y despliegue de §2.
+- ~~Autorizar el commit y despliegue de §2~~: hecho el 26-oct (`4f66e5b`).
 - Cron Job a `0 12 * * 1-5` (sigue en UTC: corre a las 02:00 de Bogotá). No tocar el `digest.php` de lexdataflow.com.
 - Tres preguntas a Hostinger: país del centro de datos, retención de copias y logs, acuerdo de tratamiento de datos (incluye el respaldo diario, sin evidencia).
 - Revisión del abogado el 28-oct: borradores legales v0.2 y condiciones de uso de los medios (El Tiempo, BBC y The New York Times, apagados hasta entonces).
