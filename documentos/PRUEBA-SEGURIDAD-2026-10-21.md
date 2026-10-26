@@ -5,7 +5,7 @@ Versión reducida del plan (palancas L2 y L3, D13-18): revisión guiada por OWAS
 ## 1. Resumen
 | # | Severidad | Hallazgo | Estado |
 | --- | --- | --- | --- |
-| H-1 | 🔴 Alta | El límite por IP se evade con un `X-Forwarded-For` falso, y sin él todos los visitantes comparten un solo cupo | Corrección en el código, **sin desplegar**; falta el diagnóstico del hosting y fijar una variable |
+| H-1 | 🔴 Alta | El límite por IP se evade con un `X-Forwarded-For` falso (la app descartaba la IP real) | Causa medida; corrección en el código y en la variable `OL_PROXY_SALTOS=0` del hosting, **pendiente de aplicar y de repetir la prueba** |
 | H-2 | 🟡 Media | Cada solicitud rechazada con 429 escribía una fila en `registro_evento` (amplifica el abuso hacia la base) | Corregido en el código, sin desplegar |
 | H-3 | 🟢 Baja | `periodoLegislativo` aceptaba años no consecutivos (p. ej. 2026-2099) y lanzaba la captura contra el portal | Corregido en el código, sin desplegar |
 | H-4 | 🟢 Baja | Faltaba `Permissions-Policy` | Corregido en el código, sin desplegar |
@@ -16,33 +16,24 @@ Versión reducida del plan (palancas L2 y L3, D13-18): revisión guiada por OWAS
 
 Sin hallazgos en: inyección SQL, XSS, exposición de archivos, secretos en el repositorio, dependencias, fuga de errores, CORS y cuerpos hostiles (§3).
 
-## 2. H-1 — El límite por IP no identifica al visitante (🔴)
+## 2. H-1 — El límite por IP se evade con un `X-Forwarded-For` falso (🔴)
 **Lo medido en producción** (GET a `/v1/comisiones`, límite de 60 por minuto):
 | Prueba | Resultado |
 | --- | --- |
 | Sin cabecera, 75 solicitudes seguidas | 60 pasan y 15 reciben 429 (el límite funciona) |
 | `X-Forwarded-For` falso y distinto en cada solicitud, 75 solicitudes | **75 pasan y ninguna recibe 429** |
 | Dos entradas falsas, la primera fija y la segunda variable | Ningún 429: la primera no cuenta |
-| Dos entradas falsas, la primera variable y la segunda fija | 10 de 70 reciben 429: **cuenta la segunda, la que escribe el visitante** |
-| Agoto mi cupo y consulto desde **otra IP** (herramienta de lectura web) | **429 con `Retry-After`**: el cupo es compartido |
+| Dos entradas falsas, la primera variable y la segunda fija | 10 de 70 reciben 429: cuenta la segunda, la que escribe el visitante |
 
-**Qué significa.**
-1. El hosting agrega **una** dirección al final de `X-Forwarded-For`. La app descarta esa última (`OL_PROXY_SALTOS=1`) y toma la anterior, que escribió el visitante. Cualquiera puede evadir el límite con un valor distinto en cada solicitud, incluidas la captura bajo demanda (que consulta los portales del Congreso) y las consultas costosas.
-2. Esa dirección agregada **no es la del visitante**: dos clientes distintos comparten cupo. Entonces los 60 por minuto son para todo el sitio. Con la beta abierta, un solo script a 1 solicitud por segundo deja a todos los demás con 429. Además cada carga de la web gasta varias solicitudes.
-3. El registro de eventos puede estar guardando la dirección de la infraestructura en vez de la del visitante. Habría que confirmarlo; afecta lo que dice la política de privacidad sobre la IP.
+**Causa, confirmada con el diagnóstico de red** (`/interno/diagnostico-red`, desde el equipo del Product Lead): el servidor del hosting llega por `127.0.0.1` y **agrega al final de `X-Forwarded-For` la IP real del visitante**; lo que el visitante escriba queda a la izquierda. No hay una CDN que agregue otra dirección. La app tenía `OL_PROXY_SALTOS=1` (suponía una CDN) y descartaba justo la IP real, así que tomaba la que escribió el visitante. Cualquiera puede evadir el límite con un valor distinto en cada solicitud, incluidas la captura bajo demanda (que consulta los portales del Congreso) y las consultas costosas.
 
-**Efecto secundario de la prueba, para que conste:** al agotar el cupo compartido dejé sin API a cualquier visitante durante unos 35 segundos, varias veces. La beta aún no abre (2-nov), así que no hubo usuarios reales conocidos afectados.
+**Corrección:** `OL_PROXY_SALTOS` pasa a 0 por defecto en el código, y se fija igual en hPanel para no depender del despliegue. Además quedan la variable `OL_IP_CABECERA` y la ruta de diagnóstico para casos futuros, y pruebas que reproducen el fallo y fijan el comportamiento corregido.
 
-**Corrección hecha (sin desplegar):**
-- `OL_IP_CABECERA`: nombre de una cabecera con la IP real que el borde del hosting sobrescribe (por ejemplo `x-real-ip`). Si existe y trae una IP válida, manda sobre `X-Forwarded-For`.
-- `GET /interno/diagnostico-red` (con el token): devuelve la dirección del socket, las cabeceras que llegan (sin credenciales ni cookies) y la IP que calcula la app. Sirve para saber qué cabecera trae la IP del visitante sin adivinar.
-- Pruebas que reproducen el fallo medido y fijan el comportamiento corregido.
+**Para cerrarlo:**
+1. En hPanel, variable de entorno `OL_PROXY_SALTOS` = `0`, y reiniciar la app (o desplegar el código con el nuevo valor por defecto).
+2. Repetir la prueba de la tabla. Criterio de cierre: con cabecera falsa distinta en cada solicitud, 429 a partir de la 61.
 
-**Pasos para cerrarlo (en este orden):**
-1. Desplegar el código (autoriza el Product Lead).
-2. El Product Lead corre el diagnóstico desde su equipo, con su token, y pega el resultado en el chat. En PowerShell, en una línea: `curl.exe -s -H "X-Token-Tareas: TU_TOKEN" https://congreso.datalexlab.com/interno/diagnostico-red`
-3. Con ese resultado se fija en hPanel `OL_IP_CABECERA` (si el borde trae la IP en una cabecera propia) o `OL_PROXY_SALTOS=0` (si la IP real es la última de `X-Forwarded-For`), y se reinicia la app. Solo sirve una cabecera que el visitante no pueda falsificar: se comprueba mandándola falsa.
-4. Se repite la prueba de la tabla de arriba. Criterio de cierre: con cabecera falsa distinta en cada solicitud, 429 a partir de la 61; y una consulta desde otra IP después de agotar la primera, 200.
+**Corrección de un error mío en esta revisión.** En una primera versión de este informe afirmé que el cupo era compartido entre todos los visitantes, y que mis pruebas habían dejado sin API a otros usuarios. Era falso: lo concluí porque una consulta hecha con la herramienta de lectura web recibió 429 después de agotar mi cupo, pero esa herramienta sale desde el propio equipo del Product Lead, con la misma IP. El diagnóstico de red lo desmiente: sin cabecera falsa, la app calcula la IP real del visitante. Las pruebas solo afectaron el cupo de esa IP.
 
 ## 3. Lo que se revisó y no dio hallazgos
 | Área (OWASP 2021) | Qué se hizo | Resultado |
@@ -68,16 +59,15 @@ Sin hallazgos en: inyección SQL, XSS, exposición de archivos, secretos en el r
 | Latencia de la API | p50 de 9 a 12 ms; p95 de 55 a 69 ms; p99 de 129 a 418 ms; máximo 557 ms |
 | Web (`/`) | p50 34 ms; p95 191 ms; p99 652 ms |
 
-**No se probó la carga en producción, a propósito.** Con el límite por IP actual (H-1) una prueba desde una sola máquina solo mide el límite, y a 100 usuarios tumbaría el cupo de todos. Se puede repetir en el hosting cuando H-1 esté cerrado y con una ventana acordada.
+**No se probó la carga en producción, a propósito.** Con el límite por IP, una prueba desde una sola máquina solo mide el límite (60 solicitudes por minuto por IP) y no la capacidad del servidor. Para medirla hace falta una ventana acordada con el cupo elevado o varias IP.
 
 **Lo que habría que medir en producción:** cada solicitud de `/v1` escribe una fila en `registro_evento` (9.578 filas en la prueba local). Con MariaDB remota esa escritura puede ser el cuello de botella; está sin medir.
 
 ## 5. Decisiones y acciones del Product Lead
 | Qué | Detalle |
 | --- | --- |
-| Autorizar el despliegue de la corrección | Necesario para cerrar H-1, H-2, H-3 y H-4 |
-| Correr el diagnóstico de red (§2, paso 2) | Con su token; el resultado incluye su propia IP y las cabeceras de esa solicitud |
-| Fijar `OL_IP_CABECERA` u `OL_PROXY_SALTOS` en hPanel | Según el diagnóstico; después reiniciar la app |
+| Fijar `OL_PROXY_SALTOS` = `0` en hPanel y reiniciar la app | Cierra H-1 aunque el despliegue tarde |
+| Rotar `OL_TOKEN_TAREAS` | El valor quedó visible en la terminal el 21-oct al correr el diagnóstico (el campo de `Read-Host` lo muestra). Poner uno nuevo en la variable y en la cabecera `X-Token-Tareas` del Cron Job, y reiniciar la app |
 | H-5: la cédula en los borradores legales | El repositorio es privado (comprobado sin autenticar: GitHub responde 404), pero hay 3 desarrolladores previstos y el historial de git conserva el número. Opciones: quitarla de los borradores y del historial, o dejarla donde está |
 | H-6: token de `/interno` | Comprobar que `OL_TOKEN_TAREAS` tenga al menos 32 caracteres aleatorios. Claude no puede ver su valor |
 

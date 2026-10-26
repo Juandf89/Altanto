@@ -68,9 +68,9 @@ export function leerConfig(env = process.env) {
   }
   return Object.freeze({
     entorno: env.OL_ENTORNO === "prod" ? "prod" : "dev",
-    // IP del visitante detrás de la CDN de Hostinger: cuántas direcciones desde la DERECHA de X-Forwarded-For
-    // son de la infraestructura (no del visitante). SIN MEDIR: ver DISENO-NODE-HOSTINGER-v0.1.md §5.
-    proxySaltos: entero(env, "OL_PROXY_SALTOS", 1, { max: 5 }),
+    // IP del visitante: cuántas direcciones desde la DERECHA de X-Forwarded-For son de la infraestructura (no del visitante).
+    // MEDIDO el 21-oct-2026 en el hosting: 0 (el servidor del hosting agrega la IP real al final y no hay CDN en medio).
+    proxySaltos: entero(env, "OL_PROXY_SALTOS", 0, { max: 5 }),
     ipCabecera: /^[A-Za-z0-9-]{1,60}$/.test(env.OL_IP_CABECERA || "") ? env.OL_IP_CABECERA : null,
     limiteGeneralPorMin: entero(env, "OL_LIMITE_GENERAL", 60, { min: 1 }),
     limiteCostosoPorMin: entero(env, "OL_LIMITE_COSTOSO", 10, { min: 1 }),

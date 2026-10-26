@@ -141,11 +141,11 @@ export async function iniciarApp({ env = {}, fuentes = {}, tareas = {}, dirPubli
   return {
     db, app, config, cache, url,
     captura: app.locals.captura,
-    /** fetch con la IP simulada por X-Forwarded-For (la cadena «ip, cdn» como la de Hostinger). */
+    /** fetch con la IP simulada por X-Forwarded-For: el hosting agrega la IP real al final (medido el 21-oct), lo anterior lo escribe el cliente. */
     async pedir(ruta, { metodo = "GET", cuerpo = undefined, ip = "203.0.113.7", cabeceras = {} } = {}) {
       const r = await fetch(`${url}${ruta}`, {
         method: metodo,
-        headers: { "X-Forwarded-For": `${ip}, 198.51.100.1`, ...(cuerpo !== undefined ? { "Content-Type": "application/json" } : {}), ...cabeceras },
+        headers: { "X-Forwarded-For": ip, ...(cuerpo !== undefined ? { "Content-Type": "application/json" } : {}), ...cabeceras },
         body: cuerpo !== undefined ? (typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo)) : undefined,
       });
       const texto = await r.text();

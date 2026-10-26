@@ -30,15 +30,14 @@ export function crearLimitador(cache, limites) {
 }
 
 /**
- * IP del visitante. Delante de la app hay una CDN de Hostinger: de X-Forwarded-For se descartan las
- * `saltos` direcciones de la derecha (las que agregó la infraestructura, no el visitante) y se toma la
- * siguiente. Lo que el visitante escriba a la izquierda no cuenta. Si la cadena es más corta, se toma la
- * dirección más a la derecha válida y, sin cabecera, la del socket. `saltos` SIN MEDIR (ver el diseño §5).
- * MEDIDO el 21-oct-2026 en producción: con saltos=1 un X-Forwarded-For falso evadía el límite y, sin él, todos los
- * visitantes compartían un mismo cupo (la dirección que agrega el hosting es de su infraestructura, no del visitante).
- * Se usa /interno/diagnostico-red (con el token) para ver qué cabeceras llegan y fijar OL_IP_CABECERA u OL_PROXY_SALTOS.
+ * IP del visitante. De X-Forwarded-For se descartan las `saltos` direcciones de la derecha (las que agregó una
+ * infraestructura intermedia, no el visitante) y se toma la siguiente. Lo que el visitante escriba a la izquierda no
+ * cuenta. Si la cadena es más corta, se toma la dirección más a la derecha válida y, sin cabecera, la del socket.
+ * MEDIDO el 21-oct-2026 en producción (/interno/diagnostico-red): el servidor del hosting llega por 127.0.0.1 y AGREGA al final de
+ * X-Forwarded-For la IP real del visitante; lo que el visitante haya escrito queda a la izquierda. No hay un salto de CDN en
+ * medio, así que `saltos` debe ser 0 (con 1, un X-Forwarded-For falso evadía el límite).
  */
-export function ipCliente(req, saltos = 1, cabeceraIp = null) {
+export function ipCliente(req, saltos = 0, cabeceraIp = null) {
   const directa = req.socket?.remoteAddress || "0.0.0.0";
   // Si el hosting entrega la IP real en una cabecera propia que su borde sobrescribe (OL_IP_CABECERA), esa manda.
   if (cabeceraIp) {

@@ -187,7 +187,7 @@ test("el límite es por IP y lo que el visitante escriba en X-Forwarded-For no l
   conDatos({ env: { OL_LIMITE_GENERAL: "2" } }, async (h) => {
     let r;
     for (const falsa of ["1.1.1.1", "2.2.2.2", "3.3.3.3"]) {
-      r = await h.pedir("/v1/proyectos", { cabeceras: { "X-Forwarded-For": `${falsa}, 203.0.113.7, 198.51.100.1` } });
+      r = await h.pedir("/v1/proyectos", { cabeceras: { "X-Forwarded-For": `${falsa}, 203.0.113.7` } });
     }
     assert.equal(r.status, 429);
     assert.equal((await h.pedir("/v1/proyectos", { ip: "203.0.113.99" })).status, 200); // otra IP real

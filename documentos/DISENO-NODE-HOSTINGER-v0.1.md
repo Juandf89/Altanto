@@ -68,7 +68,7 @@ El Product Lead decidió alojar la beta como aplicación **Node.js del hosting c
 | **Despliegue** | La app está conectada a GitHub con **auto-despliegue**, rama `main` y **carpeta raíz configurable** (`server` en `datalex-lab`). Despliegue en ~11 s | La carpeta raíz de la nueva app será `servidor`; para no publicar por accidente, conectar una rama aparte (`deploy`) |
 | **Cupo de apps** | «Web Apps 2/5», 50 GB de disco, 600 mil inodos, copias diarias del plan | Cabe una app Node más (`congreso.datalexlab.com`) |
 | Portales de la Cámara y el Senado desde la IP del hosting | **Sin verificar** | Una captura de prueba (OL-102) desde el hosting |
-| Posición de la IP del visitante tras la CDN | **Sin medir** | `OL_PROXY_SALTOS` queda en 1 por defecto |
+| Posición de la IP del visitante en `X-Forwarded-For` | **Medido el 21-oct-2026** (`/interno/diagnostico-red`): el servidor del hosting llega por 127.0.0.1 y agrega la IP real al final de la cadena; sin CDN intermedia | `OL_PROXY_SALTOS` = 0 (con 1, un `X-Forwarded-For` falso evadía el límite) |
 | Ubicación del centro de datos del hosting compartido | **Sin verificar** | Pregunta a Hostinger; los textos legales dicen «Massachusetts» solo del VPS descartado |
 | Límite de memoria y de tiempo por solicitud | **Sin verificar** | La captura bajo demanda y la corrida programada pueden toparse con él |
 
