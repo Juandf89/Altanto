@@ -28,3 +28,26 @@ Producción, `main` y `deploy` en `ba28bb5`. Continúa el `HANDOFF-OPERADOR-LEGI
 - No desplegar con una corrida en curso (`/v1/estado-datos` en `en_curso`).
 - **Tokens y claves:** nunca por el chat ni a la vista en una terminal legible por el asistente. El asistente **no pega tokens ni edita las variables secretas de hPanel**: lo hace el Product Lead. Generar el token sin mostrarlo: `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); Set-Clipboard ([BitConverter]::ToString($b).Replace('-','').ToLower())`; comprobar la longitud con `(Get-Clipboard).Length` (debe ser 64); limpiar con `Set-Clipboard $null`.
 - Revisar la pestaña de vulnerabilidades de hPanel (Security → Vulnerabilities) tras cada despliegue.
+
+## 5. Actualización de la mañana (hasta ~11:30 de Bogotá)
+- **Desplegado** `6337ab0`: textos legales v1.0 en la web (`/privacidad`, `/terminos`) y aviso del pie corregido; el Product Lead los aprobó y confirmó que los servidores del hosting están en **Massachusetts, EE. UU.** Notas en `TEXTOS-LEGALES-v1.0-NOTAS-DE-PUBLICACION.md` (se omitió la cita a la lista de la SIC por no estar verificada; los plazos de 10 y 15 días hábiles de la Ley 1581 son de memoria: contrastar).
+- **SRS v0.6 y plan v0.3** publicados en `main`, con la lista de salida y su estado al 26-oct (sección 10 del plan).
+- **Cron y token:** el Product Lead los deja para revisar; la verificación real es la corrida del 27-oct a las 7:00 de Bogotá (`/v1/estado-datos` y Runtime logs con `[tareas] programada: …`).
+
+### Sesiones en paralelo lanzadas (sin decisiones del Product Lead; ninguna hace commit, push ni deploy)
+| Sesión | Qué hace | Entrega |
+| --- | --- | --- |
+| [Beta: celular y accesibilidad de la web](#local_07e4b905-b5aa-4454-ac8a-8ba75100fcc6) | WCAG 2.1 AA en todas las pantallas, escritorio y celular; «Comisión por asignar»; texto veraz de la agenda vacía (solo `web/`) | `documentos/REVISION-ACCESIBILIDAD-2026-10-26.md` |
+| [Beta: alerta interna, Gaceta y tarea programada](#local_0c9bad60-ca56-43f5-aa3f-0a9e4b7e94c3) | Pruebas de la alerta de fallo, número de Gaceta vacío, hipótesis de los 202 sin ejecución (solo `servidor/*.mjs`) | `documentos/INFORME-BACKEND-CALIDAD-2026-10-26.md` |
+| [Beta: condiciones de uso de las fuentes](#local_0be8a0b2-0d15-4f9f-b7da-8a64658d9ea1) | Términos, licencias y robots.txt de los portales del Senado y la Cámara; valoración por fuente (no decide nada) | `documentos/FUENTES-CONDICIONES-DE-USO-2026-10-26.md` |
+| [Beta: revisión de seguridad del código](#local_304564ea-611d-46d7-a093-86782cb389cd) | Revisión OWASP de solo lectura de `servidor/`, con reproducción local | `documentos/REVISION-SEGURIDAD-CODIGO-2026-10-26.md` |
+
+**Al terminar:** la sesión principal revisa lo entregado, corre `npm test` (servidor, 126+) y `npm run lint && typecheck && test && build` (web), ejecuta `node herramientas/copiar_web.mjs --dist web/dist`, commitea y pide la autorización de push y deploy. Los árboles de trabajo comparten carpeta: hasta entonces habrá cambios sin commitear en `web/` y `servidor/`.
+
+### Decisiones que siguen siendo del Product Lead
+1. Condiciones de uso de las fuentes: abrir con exportación y descarga apagadas, o habilitarlas fuente por fuente (informe de la sesión de fuentes).
+2. Agenda de sesiones sin fuente: pantalla con texto veraz o recorte.
+3. Redacción de las etapas («radicado», «primer debate») para que no induzcan a error.
+4. Lista de medios internacionales (Yahoo Japón y Globo no sirven en español) y encender El Tiempo, BBC y NYT tras el abogado.
+5. Entrevistas a UTL y aceptación interna (RNF-OPS-06).
+6. Respuestas pendientes de Hostinger: retención de copias y logs, CDN, acuerdo de tratamiento de datos.
