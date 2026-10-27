@@ -1,0 +1,46 @@
+name: Verificar corrida diaria
+
+# Una hora después del Cron Job de hPanel (0 12 * * 1-5 = 7:00 de Bogotá), comprueba en /v1/estado-datos que la corrida de hoy
+# exista. Si falta, la dispara con el token y espera el resultado; si no aparece o falló, este workflow FALLA y GitHub avisa por
+# correo. Todo lo que el cron de hPanel no muestra (qué respondió la tarea, qué sabe la app de sus tareas) queda en el log de esta
+# corrida. GitHub puede retrasar los crons programados (en datalex-lab se midieron 2-3 h): por eso es un respaldo, no el principal.
+# Necesita el secret OL_TOKEN_TAREAS (el mismo valor de la variable de la app en hPanel); sin él solo verifica y avisa.
+# Opcional: la variable de repositorio OL_DIAS_SIN_CORRIDA_EXTRA (la misma de la app).
+# Código y pruebas: herramientas/verificar_corrida.mjs, servidor/pruebas/verificar_corrida.test.mjs.
+
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch: {}   # disparo manual desde la pestaña Actions
+
+concurrency:
+  group: verificar-corrida-diaria
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            herramientas/verificar_corrida.mjs
+            servidor/festivos.mjs
+            servidor/tiempo.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Configurar Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Verificar (y disparar si falta) la corrida de hoy
+        env:
+          OL_TOKEN_TAREAS: ${{ secrets.OL_TOKEN_TAREAS }}
+          OL_DIAS_SIN_CORRIDA_EXTRA: ${{ vars.OL_DIAS_SIN_CORRIDA_EXTRA }}
+        run: node herramientas/verificar_corrida.mjs

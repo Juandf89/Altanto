@@ -192,3 +192,41 @@ test("un listado caído del portal deja ejecución fallida y la línea de result
   assert.ok(t.registro.lineas.some((l) => /programada: fallida \(vistos=0/.test(l)));
   await t.db.cerrar();
 });
+
+test("GET /interno/estado-tareas exige el token y cuenta lo que la app sabe de sus tareas, sin secretos", async () => {
+  const registro = registroCapturado();
+  const h = await iniciarApp({
+    env: { OL_TOKEN_TAREAS: TOKEN, OL_DIAS_SIN_CORRIDA_EXTRA: "2026-12-24", OL_MYSQL_PASSWORD: "clave-de-la-base" }, registro,
+    ahora: () => new Date(LUNES_26_OCT_1030_BOGOTA), fuentes: { senado: portalBueno() },
+    tareas: ({ db, config }) => ({
+      programada: crearTareaProgramada({ db, config, fuentes: { senado: portalBueno() }, registro, ahora: () => new Date(LUNES_26_OCT_1030_BOGOTA) }),
+    }),
+  });
+  try {
+    assert.equal((await h.pedir("/interno/estado-tareas")).status, 403);
+    assert.equal((await h.pedir("/interno/estado-tareas", { cabeceras: { "X-Token-Tareas": "otro" } })).status, 403);
+    assert.equal((await h.pedir("/interno/tareas/programada", { metodo: "POST", cabeceras: cabecera })).status, 202);
+    await esperar(async () => (await huellas(h.db)).length === 2);
+    const r = await h.pedir("/interno/estado-tareas", { cabeceras: cabecera });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.hoyBogota, "2026-10-26");
+    assert.equal(r.json.diaHabil, true);
+    assert.equal(r.json.diasSinCorridaConfigurados, 1);
+    assert.equal(r.json.diasSinCorridaInvalidos, false);
+    assert.deepEqual(r.json.fuentesHabilitadas, ["senado"]);
+    assert.deepEqual(r.json.ultimasTareas.map((t) => [t.tarea, t.resultado]), [["programada", "terminada: corrió"], ["programada", "iniciada"]]);
+    for (const secreto of [TOKEN, "clave-de-la-base"]) assert.ok(!r.texto.includes(secreto));
+  } finally {
+    await h.cerrar();
+  }
+});
+
+test("estado-tareas avisa si OL_DIAS_SIN_CORRIDA_EXTRA está mal escrita (la tarea fallaría por eso)", async () => {
+  const h = await iniciarApp({ env: { OL_TOKEN_TAREAS: TOKEN, OL_DIAS_SIN_CORRIDA_EXTRA: "24/12/2026" } });
+  try {
+    const r = (await h.pedir("/interno/estado-tareas", { cabeceras: cabecera })).json;
+    assert.deepEqual([r.diaHabil, r.diasSinCorridaInvalidos], [null, true]);
+  } finally {
+    await h.cerrar();
+  }
+});

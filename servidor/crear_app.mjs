@@ -11,10 +11,12 @@ import express from "express";
 import { codigoDeError } from "./base_datos.mjs";
 import { crearCache } from "./cache.mjs";
 import { crearServicioCaptura } from "./captura.mjs";
-import { aSql } from "./datos/util.mjs";
+import { aSql, deSql } from "./datos/util.mjs";
+import { esDiaHabil, extrasDesde } from "./festivos.mjs";
 import { ErrorHttp, enviarProblema, manejadorDeErrores } from "./problemas.mjs";
 import { crearLimitador, ipCliente } from "./ratelimit.mjs";
 import { crearRouterV1 } from "./rutas_v1.mjs";
+import { hoyBogota, isoBogota } from "./tiempo.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const VERSION = "0.1.0";
@@ -153,6 +155,37 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
         proxySaltos: config.proxySaltos,
         ipCabecera: config.ipCabecera,
         ipCalculada: ipCliente(req, config.proxySaltos, config.ipCabecera),
+      });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Lo que la app sabe de sus tareas: qué día cree que es, si lo considera hábil, qué fuentes tiene habilitadas y qué dejaron
+  // las últimas tareas en registro_evento. Es la respuesta a «el cron dio 202 y no pasó nada» sin entrar a la base ni al log
+  // del hosting. Solo con el token; nada de credenciales, hosts ni IP.
+  app.get("/interno/estado-tareas", async (req, res, next) => {
+    try {
+      exigirToken(req);
+      const hoy = hoyBogota(ahora());
+      let diaHabil = null;
+      try {
+        diaHabil = esDiaHabil(hoy, extrasDesde(config.diasSinCorridaExtra));
+      } catch {
+        /* OL_DIAS_SIN_CORRIDA_EXTRA mal escrita: se informa abajo y la tarea fallaría con esa misma causa */
+      }
+      const filas = await db.todas("SELECT ocurrido_at, accion, resultado FROM registro_evento WHERE accion LIKE 'TAREA %' ORDER BY id DESC LIMIT 15");
+      res.set("Cache-Control", "no-store").json({
+        ahora: isoBogota(ahora()),
+        hoyBogota: hoy,
+        diaHabil,
+        diasSinCorridaConfigurados: config.diasSinCorridaExtra.length,
+        diasSinCorridaInvalidos: diaHabil === null,
+        fuentesHabilitadas: Object.keys(fuentes),
+        tareasDisponibles: Object.keys(tareas),
+        enCurso,
+        entorno: config.entorno,
+        ultimasTareas: filas.map((f) => ({ ocurridoAt: isoBogota(deSql(f.ocurrido_at)), tarea: f.accion.slice(6), resultado: f.resultado })),
       });
     } catch (e) {
       next(e);
