@@ -50,3 +50,27 @@ Si el último caso aparece, el cambio estructural (siguiendo `datalex-lab`) es *
 - No se probó nada contra MariaDB real, ni el workflow en GitHub (no se puede ejecutar localmente), ni se tocó ningún secret.
 - Los 202 del 26-oct siguen **sin causa demostrada**; esto no la adivina: la hace visible y deja de depender de que el cron de hPanel se explique solo.
 - GitHub puede retrasar el cron del workflow (hasta horas): el verificador es respaldo y aviso, no reemplazo del cron de las 7:00.
+
+## Resultado y decisión del Product Lead (27-oct, 11:03 de Bogotá)
+**Resultado.** Se creó el secret como secret de *repositorio* (la primera vez quedó como secret de un *environment* llamado `OL_TOKEN_TAREAS`, que el workflow no ve). El workflow disparó la tarea: `POST /interno/tareas/programada → HTTP 202` y la corrida quedó **completada** en ambas fuentes (Senado 11:03:28, 302 proyectos; Cámara 11:03:54, 416). El diagnóstico de la app mostró `diaHabil: true`, `diasSinCorridaConfigurados: 0`, `fuentesHabilitadas: ["senado","camara"]`, `enCurso: false`, `entorno: "prod"`.
+
+**Qué queda descartado para los 202 del 26-oct:** fecha configurada como día sin corrida, fuentes deshabilitadas, bandera `enCurso` colgada, token de la tarea. **Sigue sin causa demostrada:** un fallo puntual (error de la base o del proceso) que no dejó huella. Si se repite, `registro_evento` traerá el código.
+
+**Decisión (acogida por el Product Lead): dejar los dos disparadores durante la beta.**
+- Cron de hPanel `0 12 * * 1-5` (7:00 de Bogotá): disparador principal y puntual, sin depender de un tercero.
+- Workflow `verificar-corrida-diaria` (8:00 de Bogotá): vigilante y respaldo; si falta la corrida la dispara y avisa por correo si no queda o si falló.
+- **Revisión tras una semana de datos** (`SELECT ocurrido_at, resultado FROM registro_evento WHERE accion = 'TAREA programada' ORDER BY id DESC;`, horas en UTC): si el cron de hPanel falla o el workflow tiene que dispararla casi todos los días, se borra el cron y el workflow pasa a las 12:00 UTC (sin cambios de código: el script ya dispara si falta). Si el cron corre todos los días a las 12:00 UTC, se conserva.
+
+**Primera prueba real del cron de hPanel con el código nuevo:** 28-oct a las 7:00 de Bogotá (el cron del 27-oct corrió antes del deploy y no dejó rastro). Pendiente: cambiar el comando del cron a la forma que registra la respuesta en `~/cron-ol.log` (ver arriba).
+
+## Causa encontrada del cron de hPanel (27-oct, captura del PL)
+El comando del Cron Job tenía el token **pegado a la URL, sin espacio** (`-H X-Token-Tareas:<token>https://congreso.datalexlab.com/interno/tareas/programada`). `curl` tomó todo como el valor de la cabecera y quedó sin URL; **View Output** de hPanel decía `curl: no URL specified!`. Por eso la corrida de las 7:00 del 27-oct no ocurrió: el cron nunca llegó al servidor. (El comando además corre `0 12 * * *`, todos los días; es inofensivo porque la app se salta fines de semana y festivos y lo deja anotado.)
+Arreglo: un espacio entre el token y la URL. Comando recomendado, que además guarda la respuesta: `curl -sS -i -m 30 -X POST -H X-Token-Tareas:<token> https://congreso.datalexlab.com/interno/tareas/programada >> $HOME/cron-ol.log 2>&1`.
+Como la captura mostró el token a la vista, se recomienda rotarlo y dejar el valor nuevo en los tres sitios (variable de hPanel con reinicio, cron y secret de GitHub).
+
+## Estado al cierre del 27-oct
+- **Cron de hPanel corregido y verificado en pantalla:** `0 12 * * *` (7:00 de Bogotá; hPanel solo permite «todos los días» o un día suelto, y la app se salta fines de semana y festivos), con el espacio entre el token y la URL y la respuesta registrada en `$HOME/cron-ol.log`. El cron roto ya no está; solo queda este y el `digest.php` de lexdataflow.
+- **Token:** decisión del Product Lead de **no rotarlo** (había quedado visible en dos capturas). Debe seguir idéntico en la variable de hPanel, el cron y el secret de GitHub. Queda el riesgo conocido de esa exposición.
+- **Secret de GitHub:** quedó como secret de repositorio; el *environment* sobrante `OL_TOKEN_TAREAS` fue borrado.
+- **Primera prueba real del cron de hPanel:** 28-oct, 7:00 de Bogotá; el workflow de las 8:00 lo confirma o lo respalda.
+- **Pendientes de decisión:** canal de la alerta, alertas repetidas, `registro_evento` para trazas (revisión del abogado el 28-oct), corridas huérfanas, vencimiento de `enCurso` (ambos cambios posteriores al congelamiento), `gacetaFecha` y Gaceta de la Cámara, `npm run test:mariadb`, y la revisión del cron a la semana.
