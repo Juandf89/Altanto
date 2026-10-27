@@ -318,3 +318,12 @@ test("Fetcher.post envía el formulario codificado, con robots y pausa como el G
   assert.equal(envio.init.headers["User-Agent"], "Prueba/1");
   await assert.rejects(f.post("https://x.test/privado/x", {}), /robots/);
 });
+
+test("Senado: «radicado en Cámara» retirado por el autor es retirado y no «aprobado en plenaria» (QA 27-oct, 073/26)", () => {
+  const { fuente } = senado();
+  const retirado = fuente._cierre("RADICADO EN CÁMARA RETIRADO POR EL AUTOR MEDIANTE OFICIO DEL 18 DE AGOSTO DE 2026");
+  assert.equal(retirado.estadoCodigo, "retirado");
+  assert.equal(retirado.enTramite, false);
+  assert.equal(fuente._cierre("RADICADO EN CÁMARA").estadoCodigo, "aprobado_plenaria"); // el caso normal no cambia
+  assert.equal(fuente._cierre("ARCHIVADO POR RETIRO DEL AUTOR").estadoCodigo, "retirado");
+});

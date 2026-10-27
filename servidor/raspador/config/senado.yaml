@@ -11,7 +11,7 @@ detalle_solo_si_cambia: true
 
 # Primera coincidencia gana; el patron se aplica al estado del portal sin tildes y en minusculas.
 estados:
-  - { patron: "archivado por retiro", codigo: "retirado" }
+  - { patron: "archivado por retiro|retirado por el autor", codigo: "retirado" }
   - { patron: "archivado", codigo: "archivado" }
   - { patron: "pendiente de enviar a comision|pendiente designar ponentes", codigo: "radicado" }
   - { patron: "rendir ponencia para segundo debate", codigo: "aprobado_primer_debate" }

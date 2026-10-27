@@ -5,6 +5,7 @@
 import { leerConfig } from "./config.mjs";
 import { abrirSegunEntorno, aplicarEsquema, codigoDeError, resumenErrorBase } from "./base_datos.mjs";
 import { crearApp } from "./crear_app.mjs";
+import { recuperarProgramadasAlArrancar } from "./datos/ejecuciones.mjs";
 import { repararNombresDeComision, repararNumerosDeGaceta } from "./datos/reparaciones.mjs";
 import { crearCache } from "./cache.mjs";
 import { construirFuentes, fetcherDesde } from "./raspador/fuentes.mjs";
@@ -44,6 +45,10 @@ try {
 } catch (e) {
   console.error("[arranque] la reparación de números de gaceta falló (no impide arrancar):", codigoDeError(e));
 }
+
+// Antes de escuchar: ninguna corrida de este proceso puede estar en marcha, así que las programadas «en_curso» son de un
+// proceso que murió (despliegue, reinicio de lsnode). Solo se imprime la cantidad; nunca el mensaje del error.
+await recuperarProgramadasAlArrancar(db);
 
 const fuentes = construirFuentes(config);
 console.log(`[arranque] fuentes habilitadas: ${Object.keys(fuentes).join(", ") || "ninguna"}`);

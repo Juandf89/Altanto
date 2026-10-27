@@ -7,6 +7,9 @@ export const TITULOS = {
   405: "Método no permitido",
   409: "Conflicto",
   422: "Parámetros inválidos",
+  413: "Cuerpo demasiado grande",
+  414: "Dirección demasiado larga",
+  415: "Tipo de contenido no soportado",
   429: "Límite de solicitudes excedido",
   500: "Error interno",
   502: "El portal de origen no respondió",
@@ -40,7 +43,15 @@ export function manejadorDeErrores(registro = console) {
     if (res.headersSent) return;
     if (err instanceof ErrorHttp) return enviarProblema(res, err.status, err.detalle, req.path, err.cabeceras);
     if (err?.type === "entity.parse.failed") return enviarProblema(res, 400, "El cuerpo no es un JSON válido.", req.path);
-    if (err?.type === "entity.too.large") return enviarProblema(res, 400, "El cuerpo es demasiado grande.", req.path);
+    if (err?.type === "entity.too.large") return enviarProblema(res, 413, "El cuerpo es demasiado grande.", req.path);
+    // Express y body-parser marcan los errores del cliente con `status`/`statusCode` 4xx (URL con «%» mal codificado, cuerpo
+    // de una codificación no soportada, etc.): son culpa de la solicitud, no del servidor, y no deben verse como un 500. El
+    // mensaje del error es interno y NO se devuelve; solo el código (los 5xx siguen el camino de abajo).
+    const codigo = Number(err?.status ?? err?.statusCode);
+    if (Number.isInteger(codigo) && codigo >= 400 && codigo < 500) {
+      const detalle = err instanceof URIError || err?.code === "DECODE_PARAM_FAILED" ? "La dirección tiene caracteres mal codificados." : null;
+      return enviarProblema(res, codigo, detalle, req.path);
+    }
     registro.error("[error]", err?.code || err?.name || "desconocido");
     return enviarProblema(res, 500, null, req.path);
   };

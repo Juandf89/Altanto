@@ -23,6 +23,14 @@ export const VERSION = "0.1.0";
 
 const RUTAS_SIN_REGISTRO = ["/health", "/favicon.ico"];
 
+/**
+ * Cuánto puede llevar «en curso» una tarea antes de dejar de bloquear a las siguientes. Una corrida normal tarda ~1 minuto y
+ * `max_segundos` se limita a 1 hora: 2 horas solo se alcanzan si la tarea se colgó (una promesa que nunca resuelve). Sin tope,
+ * cada solicitud posterior recibiría 409 hasta reiniciar el proceso. Pasado el tope NO se cancela la tarea vieja (no se puede
+ * cancelar una promesa colgada): solo se la abandona y se deja pasar una nueva.
+ */
+export const TOPE_TAREA_MS = 2 * 3600 * 1000;
+
 // Sin scripts ni estilos de terceros: la web solo habla con su propio origen (igual que el Caddyfile del backend Python).
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
@@ -134,7 +142,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
 
   // --------------------------------------- tareas programadas disparadas por un Cron Job del hosting (decisión 5)
   // Desactivado salvo que exista OL_TOKEN_TAREAS. No es una ruta /admin ni se documenta en el contrato público.
-  let enCurso = false;
+  let tareaActual = null; // { nombre, desde (ms) } mientras haya una tarea corriendo
   function exigirToken(req) {
     if (!config.tokenTareas) throw new ErrorHttp(404);
     // El token viaja en «Authorization: Bearer …» o, para comandos de cron sin comillas ni espacios, en «X-Token-Tareas».
@@ -183,7 +191,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
         diasSinCorridaInvalidos: diaHabil === null,
         fuentesHabilitadas: Object.keys(fuentes),
         tareasDisponibles: Object.keys(tareas),
-        enCurso,
+        enCurso: tareaActual !== null && !tareaVencida(),
         entorno: config.entorno,
         ultimasTareas: filas.map((f) => ({ ocurridoAt: isoBogota(deSql(f.ocurrido_at)), tarea: f.accion.slice(6), resultado: f.resultado })),
       });
@@ -202,12 +210,24 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
     ]).catch((e) => registro.error("[tareas] no se pudo dejar constancia en la base:", codigoDeError(e)));
   }
 
+  const tareaVencida = () => tareaActual !== null && ahora().getTime() - tareaActual.desde >= TOPE_TAREA_MS;
+
+  /** Si la tarea en curso pasó el tope, la abandona (log + constancia) para que no bloquee a las siguientes. */
+  function abandonarSiVencida() {
+    if (!tareaVencida()) return;
+    const { nombre, desde } = tareaActual;
+    tareaActual = null;
+    registro.error(`[tareas] ${nombre}: abandonada tras ${Math.round((ahora().getTime() - desde) / 60_000)} min sin terminar; se permite una tarea nueva.`);
+    registrarTarea(nombre, "abandonada por tiempo");
+  }
+
   app.post("/interno/tareas/:nombre", (req, res, next) => {
     try {
       exigirToken(req);
       const tarea = tareas[req.params.nombre];
       if (!tarea) throw new ErrorHttp(404);
-      if (enCurso) throw new ErrorHttp(409, "Ya hay una tarea en curso.");
+      abandonarSiVencida();
+      if (tareaActual) throw new ErrorHttp(409, "Ya hay una tarea en curso.");
       // Límites opcionales para pruebas cortas: ?fuente=senado|camara&max_paginas=N&max_segundos=N
       const entero = (v, tope) => (/^\d{1,4}$/.test(String(v ?? "")) ? Math.min(Number(v), tope) : null);
       const opciones = {
@@ -218,7 +238,10 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
       const nombre = req.params.nombre;
       const inicio = Date.now();
       const segundos = () => Math.round((Date.now() - inicio) / 1000);
-      enCurso = true;
+      // Cada tarea tiene su propio objeto: si esta se abandona por tiempo y luego termina, su `finally` no debe liberar la bandera
+      // de la tarea nueva que ocupó su lugar.
+      const esta = { nombre, desde: ahora().getTime() };
+      tareaActual = esta;
       // Cada tarea deja constancia de que arrancó y de cómo terminó: en el log y en registro_evento (acción «TAREA <nombre>»,
       // sin IP ni cuerpo). Un 202 solo dice que la solicitud se aceptó; sin esto una tarea que muere o sale sin hacer nada no
       // deja ninguna huella (26-oct-2026). De un error solo se imprime su código: el mensaje de mysql2 trae usuario y host.
@@ -237,7 +260,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
           },
         )
         .finally(() => {
-          enCurso = false;
+          if (tareaActual === esta) tareaActual = null;
         });
       res.status(202).json({ tarea: nombre, estado: "iniciada" });
     } catch (e) {

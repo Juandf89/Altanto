@@ -139,8 +139,10 @@ export function estadoDeFila(fila) {
 }
 
 export async function documentosDeProyecto(db, proyectoId, tipo, descargaHabilitada) {
+  // Los documentos de un proyecto se capturan en el mismo instante y con id aleatorio: ordenar por captura daba un orden distinto
+  // en cada lectura. Por tipo, título y enlace el orden es el mismo siempre (y agrupa las gacetas); `id` solo desempata.
   const filas = await db.todas(
-    `SELECT * FROM documento WHERE proyecto_id = ? ${tipo ? "AND tipo = ?" : ""} ORDER BY capturado_at, id`,
+    `SELECT * FROM documento WHERE proyecto_id = ? ${tipo ? "AND tipo = ?" : ""} ORDER BY tipo, titulo, url_origen, id`,
     tipo ? [proyectoId, tipo] : [proyectoId],
   );
   return filas.map((d) => ({

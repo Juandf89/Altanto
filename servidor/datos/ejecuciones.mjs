@@ -1,5 +1,6 @@
 // Bitácora de scraping (ejecucion_scraping): corridas programadas y capturas bajo demanda.
 
+import { codigoDeError } from "../base_datos.mjs";
 import { aSql, deSql, jsonA, jsonDe, uuid } from "./util.mjs";
 
 export async function crearEjecucion(tx, { objetivo, disparador, estado, proyectoId = null, parametros = {}, iniciadaAt = null }) {
@@ -56,6 +57,37 @@ export function ejecucionDeFila(f) {
 
 export async function obtenerEjecucion(tx, id) {
   return ejecucionDeFila(await tx.una("SELECT * FROM ejecucion_scraping WHERE id = ?", [id]));
+}
+
+export const ERROR_REINICIO = "interrumpida por reinicio del servicio";
+
+/**
+ * Una corrida programada (proyectos o noticias) se ejecuta dentro del proceso web: si el hosting lo reinicia a mitad (despliegue,
+ * lsnode), su fila queda `en_curso` para siempre y cuenta como no exitosa sin explicación. Al arrancar no puede haber ninguna
+ * corrida de este proceso en marcha, así que toda fila programada `en_curso` es huérfana: se marca `fallida` con el motivo.
+ * Idempotente (sin filas en curso no cambia nada). Devuelve cuántas marcó. No toca los `parametros` (la fuente sigue ahí).
+ */
+export async function recuperarProgramadasHuerfanas(db, { ahora = () => new Date() } = {}) {
+  const r = await db.ejecutar(
+    "UPDATE ejecucion_scraping SET estado = 'fallida', finalizada_at = ?, error = ? WHERE disparador = 'programado' AND estado = 'en_curso'",
+    [aSql(ahora()), ERROR_REINICIO],
+  );
+  return r.cambios;
+}
+
+/**
+ * La versión del arranque: nunca lanza (un fallo aquí no debe impedir que la app arranque) y su única línea de log lleva la
+ * cantidad o el código del error, jamás el mensaje (el de mysql2 trae usuario y host). Devuelve cuántas marcó (0 si falló).
+ */
+export async function recuperarProgramadasAlArrancar(db, { ahora = () => new Date(), registro = console } = {}) {
+  try {
+    const n = await recuperarProgramadasHuerfanas(db, { ahora });
+    if (n) registro.log(`[arranque] corridas programadas interrumpidas por el reinicio: ${n}`);
+    return n;
+  } catch (e) {
+    registro.error("[arranque] no se pudieron recuperar las corridas programadas huérfanas (no impide arrancar):", codigoDeError(e));
+    return 0;
+  }
 }
 
 /** Las últimas corridas PROGRAMADAS de proyectos, de la más reciente a la más antigua. */

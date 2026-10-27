@@ -36,6 +36,7 @@ test("numeroDeGaceta lee «número/año» del texto del portal y no inventa nada
   assert.equal(numeroDeGaceta("GACETA 1143/2026"), "1143/2026");
   assert.equal(numeroDeGaceta("Gaceta del Congreso No. 0085 de 2026"), "85/2026");
   assert.equal(numeroDeGaceta("gaceta 12-2025"), "12/2025");
+  assert.equal(numeroDeGaceta("Segunda Ponencia — Gaceta 1610/26"), "1610/2026"); // año de 2 dígitos y «Gaceta» en minúscula (PL 021/26)
   assert.equal(numeroDeGaceta("GACETA"), null);
   assert.equal(numeroDeGaceta("GACETA 1302"), null); // sin año no se adivina
   assert.equal(numeroDeGaceta("Texto radicado"), null);
@@ -66,14 +67,13 @@ test("el ETL guarda el número y la API lo expone en /v1/proyectos/{id}/document
   try {
     const { proyectoId } = await cargar(h.db, detalleReal());
     const docs = (await h.pedir(`/v1/proyectos/${proyectoId}/documentos`)).json;
-    // Los tres documentos se capturan en el mismo instante: el orden entre ellos no está definido.
-    const porNumero = [...docs].sort((a, b) => String(a.gacetaNumero).localeCompare(String(b.gacetaNumero)));
+    // Los tres documentos se capturan en el mismo instante: la API los ordena por tipo, título y enlace (orden determinista).
     assert.deepEqual(
-      porNumero.map((x) => [x.tipo, x.gacetaNumero, x.gacetaFecha]),
+      docs.map((x) => [x.tipo, x.gacetaNumero, x.gacetaFecha]),
       [["gaceta_congreso", "1143/2026", null], ["gaceta_congreso", "1302/2026", null], ["texto_radicado", null, null]], // la fecha no se inventa
     );
     const filtradas = (await h.pedir(`/v1/proyectos/${proyectoId}/documentos?tipo=gaceta_congreso`)).json;
-    assert.deepEqual(filtradas.map((x) => x.gacetaNumero).sort(), ["1143/2026", "1302/2026"]);
+    assert.deepEqual(filtradas.map((x) => x.gacetaNumero), ["1143/2026", "1302/2026"]);
   } finally {
     await h.cerrar();
   }
