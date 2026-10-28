@@ -8,6 +8,7 @@ import * as cheerio from "cheerio";
 
 import { numeroDeGaceta, periodoDeFecha, plano } from "../mapeo.mjs";
 import { hoyBogota } from "../tiempo.mjs";
+import { leerAgendaCamara } from "./agenda_camara.mjs";
 import { FuenteNoDisponible } from "./fetcher.mjs";
 import { Fuente, crearAyudantes } from "./portal.mjs";
 import { parseFecha, registroDocumento, registroHito, registroProyecto, urlDelPortal } from "./modelos.mjs";
@@ -212,8 +213,10 @@ export class FuenteCamara extends FuenteApi {
     return null;
   }
 
+  /** Agenda de la Cámara: eventos de la API REST de WordPress del propio sitio (ver agenda_camara.mjs y documentos/AGENDA-FUENTE-CAMARA-2026-10-28.md). */
   async agenda() {
-    return []; // OL-102: ni la Cámara ni el Senado exponen una agenda en los endpoints vistos
+    const r = await leerAgendaCamara(this.fetcher, { baseUrl: this.baseUrl, ahora: this._ahora() });
+    return r.sesiones;
   }
 }
 

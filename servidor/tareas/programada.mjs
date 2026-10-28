@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 
 import { leerConfig } from "../config.mjs";
 import { abrirSegunEntorno, codigoDeError } from "../base_datos.mjs";
-import { SesionInvalida, confirmarProyecto, proyectoPrevio, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
+import { SesionInvalida, confirmarProyecto, proyectoPrevio, retirarSesionesAusentes, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
 import { actualizarEjecucion, corridasProgramadas, crearEjecucion } from "../datos/ejecuciones.mjs";
 import { esDiaHabil, extrasDesde } from "../festivos.mjs";
 import { FuenteNoDisponible } from "../raspador/fetcher.mjs";
@@ -49,13 +49,24 @@ async function salioDeTramite(db, base) {
 
 async function cargarAgenda(db, fuente, errores, baseline, ahora) {
   try {
-    for (const sesion of await fuente.agenda()) {
+    const sesiones = await fuente.agenda();
+    const vistas = new Map(); // corporación → ids de las sesiones que esta lectura trajo
+    let sinProblemas = true;
+    for (const sesion of sesiones) {
       try {
-        await db.transaccion((tx) => upsertSesion(tx, sesion, { baseline, ahora: ahora() }));
+        const r = await db.transaccion((tx) => upsertSesion(tx, sesion, { baseline, ahora: ahora() }));
+        if (!vistas.has(sesion.camara)) vistas.set(sesion.camara, []);
+        vistas.get(sesion.camara).push(r.sesionId);
       } catch (e) {
+        sinProblemas = false;
         if (e instanceof SesionInvalida) errores.push(`agenda: ${e.message}`);
         else throw e;
       }
+    }
+    // upsertSesion solo crea y actualiza: una sesión cancelada, aplazada o reprogramada seguiría en la agenda como «fantasma».
+    // Con una lectura completa (no vacía y sin sesiones rechazadas) se retiran las futuras de esa corporación que ya no vienen.
+    if (sinProblemas) {
+      for (const [corporacion, ids] of vistas) await db.transaccion((tx) => retirarSesionesAusentes(tx, corporacion, ids, ahora()));
     }
   } catch (e) {
     if (e instanceof FuenteNoDisponible) errores.push(`agenda: ${e.message}`);

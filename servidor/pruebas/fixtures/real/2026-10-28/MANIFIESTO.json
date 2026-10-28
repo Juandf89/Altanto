@@ -1,0 +1,34 @@
+{
+ "capturado_el": "2026-10-28",
+ "user_agent": "OperadorLegislativoBot/0.1 (+investigacion agenda)",
+ "nota_general": "Respuestas reales de la API REST de WordPress de www.camara.gov.co. Solo se recortó (menos eventos); ningún valor se editó. robots.txt del sitio: Disallow /wp-admin/ (con Allow admin-ajax.php); /wp-json/ no está vetado.",
+ "archivos": [
+  {
+   "archivo": "camara_agenda_eventos.json",
+   "url": "https://www.camara.gov.co/wp-json/wp/v2/evento?per_page=100&page=1&orderby=date&order=desc&after=2026-10-21T00:00:00&_fields=id,date,modified,link,title,content,meta.evento_datetime_start,meta.evento_datetime_end,class_list,comision_evento",
+   "metodo": "GET",
+   "bytes_original": 59532,
+   "sha256_original": "5dff833567323dd06f09ae7a97905d684932ef1bb3f2f6b00ba9c3ffed57b9bf",
+   "bytes_guardado": 40489,
+   "nota": "Recortado de 46 a 25 eventos (ids 244922, 244905, 244901, 244879, 244876, 244871, 244866, 244862, 244846, 244827, 244817, 244801, 244793, 244763, 244753, 244733, 244730, 244727, 244723, 244719, 244711, 244707, 244672, 244576, 244553); cada evento está completo. Incluye órdenes del día de comisiones y de la plenaria, audiencias públicas, un evento aplazado, una agenda semanal, reservas de salón y eventos que no son sesiones."
+  },
+  {
+   "archivo": "camara_agenda_comisiones.json",
+   "url": "https://www.camara.gov.co/wp-json/wp/v2/comision_evento?per_page=100&_fields=id,slug,name,count,parent,link",
+   "metodo": "GET",
+   "bytes_original": 6862,
+   "sha256_original": "825783bc1ab2c642c72d55446d5eac40e76f213cf45a251da505484dea29b3e2",
+   "bytes_guardado": 6862,
+   "nota": "Completo (32 términos: comisiones constitucionales, legales, especiales, accidentales, salones y Secretaría General)."
+  },
+  {
+   "archivo": "camara_agenda_calendario_ajax.json",
+   "url": "https://www.camara.gov.co/wp-admin/admin-ajax.php?action=mi_calendario_eventos&comision_evento=&start=2026-10-28T00:00:00&end=2026-11-06T00:00:00",
+   "metodo": "GET",
+   "bytes_original": 11841,
+   "sha256_original": "cc10baf8b5ce297072a50c25da2f65b30eb4fcaff4478fef939ef7294381af7c",
+   "bytes_guardado": 11841,
+   "nota": "Completo. Candidato B (calendario de la propia página, admin-ajax permitido por robots.txt): 28 eventos del 28-oct al 30-oct; nada publicado más allá del 30-oct. NO lo usa el módulo; queda como evidencia del horizonte de la agenda."
+  }
+ ]
+}

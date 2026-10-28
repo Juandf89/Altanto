@@ -266,6 +266,25 @@ async function sincronizarHijos(tx, proyectoId, reg, hitos, documentos, ahora) {
 }
 
 // ----------------------------------------------------------------------------------------------- sesiones
+/** Hasta dónde llega la lectura de la agenda hacia adelante: lo que esté más lejos no se retira por no aparecer. */
+export const HORIZONTE_AGENDA_DIAS = 14;
+
+/**
+ * Retira las sesiones FUTURAS de una corporación (hasta el horizonte de la lectura) que la lectura completa más reciente ya no
+ * trae: canceladas, aplazadas o movidas de hora. Lo pasado y lo más lejano no se toca. `idsVistos` no puede ir vacío (una lectura
+ * vacía es un fallo de la fuente, no una agenda sin sesiones). Devuelve cuántas retiró.
+ */
+export async function retirarSesionesAusentes(tx, corporacion, idsVistos, ahora = new Date()) {
+  if (!idsVistos.length) return 0;
+  const hasta = new Date(ahora.getTime() + HORIZONTE_AGENDA_DIAS * 86_400_000);
+  const marcas = idsVistos.map(() => "?").join(", ");
+  const r = await tx.ejecutar(
+    `DELETE FROM sesion WHERE corporacion = ? AND fecha_hora >= ? AND fecha_hora < ? AND id NOT IN (${marcas})`,
+    [corporacion, aSql(ahora), aSql(hasta), ...idsVistos],
+  );
+  return r.cambios;
+}
+
 /** Devuelve { sesionId, creada }. En la corrida de línea base la sesión se carga pero no cuenta como novedad. */
 export async function upsertSesion(tx, reg, { ahora = new Date(), baseline = false } = {}) {
   const fechaHora = new Date(Date.parse(`${reg.fechaHora.slice(0, 19)}Z`) + 5 * 3600 * 1000); // hora de Bogotá → UTC
