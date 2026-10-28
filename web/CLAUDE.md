@@ -27,3 +27,10 @@ Stack: Vite + React 19 + TypeScript estricto + Tailwind 4 + React Router. Sin li
 ## Mapa
 `src/api/` cliente y tipos (espejo de `app/schemas.py`) · `src/pages/` una pantalla por archivo · `src/components/` piezas
 compartidas (`piezas.tsx`, `LineaDeTiempo.tsx`, `FilaProyecto.tsx`…) · `src/test/` utilidades de prueba (API simulada).
+
+## Marca y diseño (rama de rediseño «Altanto», sin desplegar)
+Nombre y lema: solo en `src/lib/marca.ts` (`vite.config.ts` los inyecta en `index.html`). Tokens de color, tipografía, radios y
+sombras: solo en el bloque `@theme` de `src/index.css` (la prueba `lib/contraste.test.ts` vigila el contraste AA de los pares).
+Presentación de texto del portal (MAYÚSCULAS, nombres de archivo): `src/lib/texto.ts`; nunca cambia el dato. «Agenda» en el menú:
+constante `MOSTRAR_AGENDA` de `components/Layout.tsx` (o `VITE_MOSTRAR_AGENDA=1` al compilar). Detalle y decisiones:
+`documentos/DISENO-ALTANTO-2026-10-28.md`. «Altanto» es un nombre propuesto, sin validar legal ni comercialmente (SRS OQ-18).
