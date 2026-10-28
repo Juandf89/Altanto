@@ -179,10 +179,12 @@ test("la API lista fuentes, noticias con filtros y el ranking vigente", async ()
     await recolectarMedios(h.db, leerCatalogo(CATALOGO), fetcher, { entorno: "dev", registro: { error() {} } });
 
     const medios = (await h.pedir("/v1/medios")).json;
-    assert.deepEqual(medios.map((m) => [m.nombre, m.alcance]), [["Medio Dos", "internacional"], ["Medio Uno", "nacional"]]);
+    // El orden entre alcances depende del motor (MariaDB ordena un ENUM por posición, SQLite por texto): se compara por nombre.
+    const porNombre = (a, b) => a[0].localeCompare(b[0]);
+    assert.deepEqual(medios.map((m) => [m.nombre, m.alcance]).sort(porNombre), [["Medio Dos", "internacional"], ["Medio Uno", "nacional"]]);
     assert.equal((await h.pedir("/v1/medios?tipo=institucional")).json.length, 0);
     // «activa» = se recolectan sus titulares (verificado y con feed); Medio Dos está sin verificar
-    assert.deepEqual(medios.map((m) => [m.nombre, m.activa]), [["Medio Dos", false], ["Medio Uno", true]]);
+    assert.deepEqual(medios.map((m) => [m.nombre, m.activa]).sort(porNombre), [["Medio Dos", false], ["Medio Uno", true]]);
 
     const todas = (await h.pedir("/v1/noticias")).json;
     assert.equal(todas.meta.total, 3);

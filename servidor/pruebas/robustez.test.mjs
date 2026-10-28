@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { TOPE_TAREA_MS } from "../crear_app.mjs";
 import { ERROR_REINICIO, crearEjecucion, recuperarProgramadasAlArrancar, recuperarProgramadasHuerfanas } from "../datos/ejecuciones.mjs";
 import { upsertProyecto } from "../datos/etl.mjs";
+import { jsonDe } from "../datos/util.mjs";
 import { manejadorDeErrores } from "../problemas.mjs";
 import { registroDocumento } from "../raspador/modelos.mjs";
 import { evaluarFuente } from "../tareas/alerta_interna.mjs";
@@ -60,7 +61,7 @@ test("al arrancar, las corridas programadas «en_curso» (proyectos y noticias) 
     assert.equal(ERROR_REINICIO, "interrumpida por reinicio del servicio");
     assert.ok(f.finalizada_at, "queda con hora de fin");
   }
-  assert.equal(JSON.parse((await leer(db, proyectos)).parametros).fuente, "senado"); // sigue siendo identificable por fuente
+  assert.equal(jsonDe((await leer(db, proyectos)).parametros).fuente, "senado"); // sigue siendo identificable por fuente
   assert.equal((await leer(db, completada)).estado, "completada");
   assert.deepEqual([(await leer(db, fallidaPrevia)).estado, (await leer(db, fallidaPrevia)).error], ["fallida", "portal caído"]);
   assert.equal((await leer(db, demanda)).estado, "en_curso");
@@ -223,7 +224,7 @@ test("GET /v1/proyectos/{id}/documentos ordena por tipo, título y enlace, sin d
     const ejecucionId = await crearEjecucion(h.db, { objetivo: "proyectos", disparador: "programado", estado: "en_curso" });
     const { proyectoId } = await h.db.transaccion((tx) => upsertProyecto(tx, reg, { ejecucionId, origen: "programada", ahora: new Date("2026-10-27T15:00:00Z") }));
 
-    const esperado = ["ficha", "g-0", "g-a", "g-b", "texto"]; // ficha_tecnica_ley < gaceta_congreso < texto_radicado
+    const esperado = ["texto", "ficha", "g-0", "g-a", "g-b"]; // texto_radicado < ficha_tecnica_ley < gaceta_congreso (igual en SQLite y MariaDB)
     // Los ids se reparten al revés del orden esperado y todos comparten `capturado_at`: con el criterio anterior salían al revés.
     for (const [i, x] of esperado.entries()) await h.db.ejecutar("UPDATE documento SET id = ? WHERE url_origen = ?", [`doc-${9 - i}`, url(x)]);
     assert.equal(new Set((await h.db.todas("SELECT capturado_at FROM documento")).map((f) => f.capturado_at)).size, 1);

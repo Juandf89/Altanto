@@ -140,9 +140,11 @@ export function estadoDeFila(fila) {
 
 export async function documentosDeProyecto(db, proyectoId, tipo, descargaHabilitada) {
   // Los documentos de un proyecto se capturan en el mismo instante y con id aleatorio: ordenar por captura daba un orden distinto
-  // en cada lectura. Por tipo, título y enlace el orden es el mismo siempre (y agrupa las gacetas); `id` solo desempata.
+  // en cada lectura. Por tipo, título y enlace el orden es el mismo siempre (y agrupa las gacetas); `id` solo desempata. El tipo se
+  // ordena con un CASE explícito (texto radicado primero) y no con ORDER BY tipo: MariaDB ordena un ENUM por su posición y SQLite por
+  // texto, y el mismo proyecto saldría en orden distinto según el motor (lo mostró test:mariadb el 28-oct).
   const filas = await db.todas(
-    `SELECT * FROM documento WHERE proyecto_id = ? ${tipo ? "AND tipo = ?" : ""} ORDER BY tipo, titulo, url_origen, id`,
+    `SELECT * FROM documento WHERE proyecto_id = ? ${tipo ? "AND tipo = ?" : ""} ORDER BY CASE tipo WHEN 'texto_radicado' THEN 0 WHEN 'ficha_tecnica_ley' THEN 1 WHEN 'ficha_tecnica_acto_legislativo' THEN 2 WHEN 'gaceta_congreso' THEN 3 ELSE 4 END, titulo, url_origen, id`,
     tipo ? [proyectoId, tipo] : [proyectoId],
   );
   return filas.map((d) => ({

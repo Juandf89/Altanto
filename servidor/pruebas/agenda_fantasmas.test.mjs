@@ -61,7 +61,7 @@ test("solo se retiran sesiones de la corporación que se leyó", async () => {
   await db.transaccion((tx) => import("../datos/etl.mjs").then((m) => m.upsertSesion(tx, delSenado, {})));
   await correr(db, [sesion("2026-10-30T09:00:00")]); // la de la Cámara del 29 desaparece; la del Senado no es de esta lectura
   const filas = await db.todas("SELECT corporacion FROM sesion ORDER BY corporacion");
-  assert.deepEqual(filas.map((f) => f.corporacion), ["camara", "senado"]);
+  assert.deepEqual(filas.map((f) => f.corporacion).sort(), ["camara", "senado"]); // sin depender del orden del ENUM de cada motor
   await db.cerrar();
 });
 

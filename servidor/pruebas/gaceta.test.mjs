@@ -67,10 +67,10 @@ test("el ETL guarda el número y la API lo expone en /v1/proyectos/{id}/document
   try {
     const { proyectoId } = await cargar(h.db, detalleReal());
     const docs = (await h.pedir(`/v1/proyectos/${proyectoId}/documentos`)).json;
-    // Los tres documentos se capturan en el mismo instante: la API los ordena por tipo, título y enlace (orden determinista).
+    // Los tres documentos se capturan en el mismo instante: la API los ordena por tipo (texto radicado primero), título y enlace.
     assert.deepEqual(
       docs.map((x) => [x.tipo, x.gacetaNumero, x.gacetaFecha]),
-      [["gaceta_congreso", "1143/2026", null], ["gaceta_congreso", "1302/2026", null], ["texto_radicado", null, null]], // la fecha no se inventa
+      [["texto_radicado", null, null], ["gaceta_congreso", "1143/2026", null], ["gaceta_congreso", "1302/2026", null]], // la fecha no se inventa
     );
     const filtradas = (await h.pedir(`/v1/proyectos/${proyectoId}/documentos?tipo=gaceta_congreso`)).json;
     assert.deepEqual(filtradas.map((x) => x.gacetaNumero), ["1143/2026", "1302/2026"]);
