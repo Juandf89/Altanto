@@ -12,8 +12,8 @@ import * as consultas from "./datos/consultas.mjs";
 import * as medios from "./datos/medios.mjs";
 import { CapturaOcupada, FuenteDeshabilitada } from "./captura.mjs";
 import { ErrorHttp } from "./problemas.mjs";
-import { periodoValido } from "./mapeo.mjs";
-import { fechaValida } from "./tiempo.mjs";
+import { periodoDeFecha, periodoValido } from "./mapeo.mjs";
+import { fechaValida, hoyBogota } from "./tiempo.mjs";
 import { NOMBRES_DE_TEMAS } from "./medios/temas.mjs";
 
 const CORPORACIONES = ["senado", "camara"];
@@ -86,7 +86,19 @@ const NO_PROYECTO = "No existe un proyecto con ese identificador. Para traerlo u
 export const ATRIBUCION_EXPORTACION =
   "Datos publicos de la Camara de Representantes y del Senado de la Republica de Colombia, organizados por Operador Legislativo (congreso.datalexlab.com). Los datos de proyectos de ley de la Camara los publica la Camara con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).";
 
-export function crearRouterV1({ db, config, captura }) {
+/** Periodos que la captura por número acepta: el actual y los 3 anteriores (RS-02 de la revisión de seguridad, decisión del Product Lead). */
+export const PERIODOS_ANTERIORES_CAPTURA = 3;
+/** Número de proyecto: letras, dígitos, espacio, punto, barra y guion, empezando por letra o dígito («193/26», «447/2026C», «157/26 Acum 152/26»). */
+const PATRON_NUMERO = /^[\p{L}\p{N}][\p{L}\p{N} .\/-]{0,39}$/u;
+
+function periodoPermitido(periodo, ahora) {
+  if (!periodoValido(periodo)) return false;
+  const actual = Number(periodoDeFecha(hoyBogota(ahora())).slice(0, 4));
+  const inicio = Number(periodo.slice(0, 4));
+  return inicio <= actual && inicio >= actual - PERIODOS_ANTERIORES_CAPTURA;
+}
+
+export function crearRouterV1({ db, config, captura, ahora = () => new Date() }) {
   const router = express.Router();
   const descargaHabilitada = (corporacion) => config.fuentesCondicionesRegistradas.has(corporacion);
 
@@ -141,8 +153,8 @@ export function crearRouterV1({ db, config, captura }) {
     const errores = [];
     if (!CORPORACIONES.includes(b.corporacion)) errores.push(`corporacion: debe ser uno de ${CORPORACIONES.join(", ")}`);
     if (!TIPOS_PROYECTO.includes(b.tipo)) errores.push(`tipo: debe ser uno de ${TIPOS_PROYECTO.join(", ")}`);
-    if (typeof b.numero !== "string" || b.numero.length < 1 || b.numero.length > 40) errores.push("numero: debe tener entre 1 y 40 caracteres");
-    if (typeof b.periodoLegislativo !== "string" || !periodoValido(b.periodoLegislativo)) errores.push("periodoLegislativo: debe tener la forma AAAA-AAAA con años consecutivos");
+    if (typeof b.numero !== "string" || !PATRON_NUMERO.test(b.numero)) errores.push("numero: debe tener entre 1 y 40 caracteres, con letras, dígitos, espacios, puntos, barras o guiones (por ejemplo 193/26)");
+    if (typeof b.periodoLegislativo !== "string" || !periodoPermitido(b.periodoLegislativo, ahora)) errores.push(`periodoLegislativo: debe tener la forma AAAA-AAAA con años consecutivos y ser el periodo actual o uno de los ${PERIODOS_ANTERIORES_CAPTURA} anteriores`);
     if (errores.length) throw new ErrorHttp(422, errores.join("; "));
 
     let r;

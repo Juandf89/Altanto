@@ -17,7 +17,7 @@ if (!/prueba/i.test(process.env.OL_MYSQL_DATABASE)) salir("el nombre de la base 
 
 const r = spawnSync(
   process.execPath,
-  ["--test", "--no-warnings", "--test-concurrency=1", "pruebas/etl.test.mjs", "pruebas/api.test.mjs", "pruebas/tareas.test.mjs", "pruebas/reparaciones.test.mjs", "pruebas/medios.test.mjs"],
+  ["--test", "--no-warnings", "--test-concurrency=1", "pruebas/etl.test.mjs", "pruebas/api.test.mjs", "pruebas/tareas.test.mjs", "pruebas/reparaciones.test.mjs", "pruebas/medios.test.mjs", "pruebas/gaceta.test.mjs", "pruebas/alerta_interna.test.mjs", "pruebas/tarea_programada.test.mjs", "pruebas/robustez.test.mjs", "pruebas/etapa_reglas.test.mjs", "pruebas/agenda_fantasmas.test.mjs"],
   { stdio: "inherit", env: { ...process.env, OL_PRUEBAS_MOTOR: "mariadb" } },
 );
 process.exit(r.status ?? 1);

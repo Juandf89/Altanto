@@ -137,7 +137,7 @@ export function crearApp({ config, db, cache = crearCache(), fuentes = {}, ejecu
   });
 
   // ----------------------------------------------------------------------------------------------- API
-  app.use("/v1", crearRouterV1({ db, config, captura }));
+  app.use("/v1", crearRouterV1({ db, config, captura, ahora }));
   app.use("/v1", (req, res) => enviarProblema(res, 404, null, req.originalUrl.split("?")[0]));
 
   // --------------------------------------- tareas programadas disparadas por un Cron Job del hosting (decisión 5)
