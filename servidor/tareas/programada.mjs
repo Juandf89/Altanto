@@ -32,6 +32,21 @@ export async function esPrimeraCorrida(db, fuente) {
   return !previas.some((e) => e.parametros.fuente === fuente && e.estado === "completada");
 }
 
+/**
+ * Con el alcance «en trámite» los proyectos cerrados (archivado, retirado, sancionado) no se leen. Pero uno que YA estaba cargado
+ * y que el portal acaba de cerrar necesita una última actualización: sin ella queda congelado con su último estado «en trámite»
+ * para siempre. Devuelve true si está cargado con una etapa distinta a la que dice hoy el listado; una vez actualizado ya
+ * coincide y vuelve a quedar fuera. Un error de la base aquí no tumba la corrida: se trata como «no salió de trámite».
+ */
+async function salioDeTramite(db, base) {
+  try {
+    const previo = await proyectoPrevio(db, base);
+    return Boolean(previo) && (previo.etapa || null) !== (base.estadoCodigo || null);
+  } catch {
+    return false;
+  }
+}
+
 async function cargarAgenda(db, fuente, errores, baseline, ahora) {
   try {
     for (const sesion of await fuente.agenda()) {
@@ -77,7 +92,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
           truncada = true;
           break paginas;
         }
-        if (alcance === "en_tramite" && !base.enTramite) continue;
+        if (alcance === "en_tramite" && !base.enTramite && !(await salioDeTramite(db, base))) continue;
         vistos += 1;
         try {
           const previo = fuente.puedeOmitirDetalle ? await proyectoPrevio(db, base) : null;

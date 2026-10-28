@@ -197,14 +197,14 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
 }
 
 /**
- * Lo ya guardado de un proyecto que el listado volvió a mostrar: { id, estado_actual, comision, fecha_radicacion }
+ * Lo ya guardado de un proyecto que el listado volvió a mostrar: { id, estado_actual, etapa, comision, fecha_radicacion }
  * o null. Sirve para decidir si hace falta pedir su detalle (la ficha de la Cámara pesa ~750 KB).
  */
 export async function proyectoPrevio(tx, reg) {
   const periodo = mapeo.periodoLegislativo(reg.legislatura, reg.fechaRadicacion);
   if (periodo == null) return null;
   return tx.una(
-    `SELECT p.id, p.estado_actual, p.fecha_radicacion, c.nombre AS comision
+    `SELECT p.id, p.estado_actual, p.etapa, p.fecha_radicacion, c.nombre AS comision
        FROM proyecto p LEFT JOIN comision c ON c.id = p.comision_id
       WHERE p.corporacion_origen = ? AND p.tipo = ? AND p.numero = ? AND p.periodo_legislativo = ?`,
     [reg.camara, mapeo.TIPO_PROYECTO_A_DB[reg.tipoProyecto], reg.numero, periodo],

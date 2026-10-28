@@ -49,13 +49,16 @@ class FuenteApi extends Fuente {
 
   /**
    * ¿Basta con lo que dijo el listado? Solo si el proyecto ya está cargado con su detalle y ni el estado ni la
-   * comisión cambiaron. `previo` = { estado_actual, comision, fecha_radicacion } de la base.
+   * comisión ni la etapa cambiaron. `previo` = { estado_actual, comision, fecha_radicacion, etapa } de la base.
+   * La etapa se compara porque sale de las reglas de los YAML: si se corrige una regla y el texto del estado no cambia, sin esto
+   * la fila ya cargada se quedaría con la etapa vieja para siempre (Senado 073/26, «retirado por el autor»).
    */
   puedeOmitirDetalle(base, previo) {
     if (!this.soloSiCambia || !previo) return false;
     return (
       norm(previo.estado_actual) === norm(base.estado) &&
       norm(previo.comision) === norm(base.comision) &&
+      (previo.etapa || null) === (base.estadoCodigo || null) &&
       Boolean(previo.fecha_radicacion)
     );
   }
