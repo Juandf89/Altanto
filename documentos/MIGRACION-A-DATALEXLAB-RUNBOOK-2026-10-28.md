@@ -2,6 +2,10 @@
 
 **Quién lo hace:** el Product Lead, en hPanel (ya lo ha hecho con otras apps de datalexlab). **Qué hago yo:** preparar esto, verificar desde fuera con `herramientas/verificar_despliegue.mjs` y vigilar la corrida. **No toco hPanel, variables ni tokens.**
 
+> **Hallazgo del 28-oct (hPanel, solo lectura): esta migración probablemente NO hace falta.** En el plan Business ya hay 6 sitios: `congreso.datalexlab.com`, `api.datalexlab.com` y `api-latio.datalexlab.com` son **Web apps** y `datalexlab.com`, `lexdataflow.com` y `daralegal.tech` son PHP/HTML. O sea, `congreso.datalexlab.com` **ya es una Web app del proyecto datalexlab, creada igual que las otras** (Express, Node 22.x, rama `deploy`, carpeta `servidor`, auto-despliegue desde GitHub, SSL, CDN). Lo único «aparte» es el dominio temporal `hostingersite.com`, que Hostinger asigna automáticamente a cada sitio: en *Domains → Parked Domains* de este sitio hay 0 de 100 dominios, así que no es un alias que se pueda quitar desde ahí. Lo que queda por decidir es solo qué hacer con ese dominio temporal (ver el informe del 28-oct). El resto del documento se conserva por si se decide mover la app a otro sitio.
+>
+> **Decisión del Product Lead (28-oct): se deja el dominio temporal tal cual.** No se migra ni se agrega filtro de hosts. Riesgos aceptados: segundo origen público (`purple-goldfish-474071.hostingersite.com`) con su propio cupo del límite por IP, y que el arranque de cada proceso marque como fallida una corrida viva del otro (se corrige solo al terminar la corrida). Se revisa si aparece abuso del límite o antes de un cambio de dominio.
+
 ## 0. Qué hay hoy (verificado el 28-oct)
 - La app es una Node.js Web App creada como sitio propio, con dominio temporal `purple-goldfish-474071.hostingersite.com`; `congreso.datalexlab.com` está conectado a ella. Los dos dominios sirven la misma app y **la misma base** (comprobado con la comparación de `verificar_despliegue.mjs`).
 - `main` = `deploy` = `5ed0c44`. Cron de hPanel `0 12 * * *` (7:00 de Bogotá), funcionando desde el 28-oct. Workflow de GitHub a las 8:00 como vigilante. Secret `OL_TOKEN_TAREAS` en el repositorio.

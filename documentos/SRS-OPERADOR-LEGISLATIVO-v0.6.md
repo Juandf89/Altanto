@@ -232,7 +232,7 @@ En la beta no hay alertas a usuarios. Solo se conserva la alerta interna del equ
 | IE-08 | GitHub (repos, Actions, Secrets). Sin DockerHub: no se usa Docker (D13-21). | SDLC F6; GH | 🟢 |  |
 | IE-09 | PagerDuty para escalamiento de alertas de operación. | SDLC F7; DL-10 | 🟡 | DL-10 lo marca como opcional. |
 | IE-10 | Pantallas web, con vista adaptada a celular: búsqueda y consulta, detalle (impacto, ficha y brief), línea de tiempo y seguimiento local, monitoreo de medios. | Diseño E1–E4; Malla; D8-1 a D8-4 | 🟡 | Antes incluía inicio de sesión y registro, configuración de alertas, Anotador y malla de preguntas, que salieron de la beta. El resumen diario en JSON no tiene pantalla (D13-1). Los mockups hay que rehacerlos. |
-| IE-13 | Gaceta del Congreso e informes legislativos del Senado. | Diseño E1 | 🟡 | De la Gaceta solo se guardan los enlaces y el número que traen las fichas (`gacetaNumero` sale vacío). La lectura de la Gaceta queda para las Olas 2 y 3. |
+| IE-13 | Gaceta del Congreso e informes legislativos del Senado. | Diseño E1 | 🟡 | De la Gaceta solo se guardan los enlaces y el número que traen las fichas. **Actualizado el 28-oct-2026:** para el Senado `gacetaNumero` se guarda como «número/año» (p. ej. `1302/2026`; el año de 2 dígitos se normaliza). **Límite declarado de la beta (decisión del Product Lead, 28-oct):** `gacetaFecha` queda vacía (el portal del Senado solo da el año) y los documentos de la Cámara no traen número de Gaceta (su título es el nombre del archivo y no se extrae). La lectura de la Gaceta queda para las Olas 2 y 3. |
 
 IE-03 (Twilio WhatsApp), IE-11 (proveedor de correo) e IE-12 (fuente de citaciones de control político) salen de la beta; ver sección 3.7.
 ### 3.3 Datos
