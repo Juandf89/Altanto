@@ -1,8 +1,13 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useRef } from "react";
-import { AGENDA_EN_MENU } from "../lib/config";
 import { MARCA } from "../lib/marca";
 import { useSeguimiento } from "../lib/seguimiento";
+
+/**
+ * «Agenda» en el menú principal. Por defecto NO (hoy no hay fuente de sesiones; QA H-02): la ruta /agenda sigue viva y se
+ * enlaza desde el pie. Para mostrarla: compilar con VITE_MOSTRAR_AGENDA=1 o poner true aquí. Decisión del Product Lead.
+ */
+const MOSTRAR_AGENDA = (import.meta.env.VITE_MOSTRAR_AGENDA as string | undefined) === "1";
 
 /** Monograma: una A de trazo grueso con el travesaño ámbar (el «paso» entre etapas). Mismo dibujo que public/favicon.svg. */
 export function Monograma({ tamano = 36 }: { tamano?: number }) {
@@ -17,17 +22,16 @@ export function Monograma({ tamano = 36 }: { tamano?: number }) {
 
 function Logotipo() {
   return (
-    <Link
-      to="/"
-      className="flex items-center gap-2.5 text-tinta no-underline hover:no-underline"
-      aria-label={`${MARCA.nombre}, ir al inicio`}
-    >
-      <Monograma />
-      <span className="font-serif text-2xl font-semibold leading-none tracking-tight">{MARCA.nombre}</span>
+    <div className="flex items-center gap-2.5">
+      <Link to="/" className="flex items-center gap-2.5 text-tinta no-underline hover:no-underline">
+        <Monograma />
+        <span className="font-serif text-2xl font-semibold leading-none tracking-tight">{MARCA.nombre}</span>
+        <span className="sr-only">, ir al inicio</span>
+      </Link>
       <span className="rounded-md border border-regla-fuerte px-1.5 py-0.5 text-xs font-bold uppercase leading-none tracking-wider text-tinta-suave">
         Beta
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -71,7 +75,7 @@ export function Layout() {
               Mi seguimiento
               {seguidos.length > 0 && <span className="tabular ml-1.5">({seguidos.length})</span>}
             </NavLink>
-            {AGENDA_EN_MENU && (
+            {MOSTRAR_AGENDA && (
               <NavLink to="/agenda" className={enlace}>
                 Agenda
               </NavLink>
@@ -127,7 +131,7 @@ export function Layout() {
               <Link to="/terminos" className="inline-flex min-h-11 items-center">
                 Términos de uso
               </Link>
-              {!AGENDA_EN_MENU && (
+              {!MOSTRAR_AGENDA && (
                 <Link to="/agenda" className="inline-flex min-h-11 items-center">
                   Agenda de sesiones
                 </Link>

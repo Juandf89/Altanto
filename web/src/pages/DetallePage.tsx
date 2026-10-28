@@ -188,9 +188,25 @@ export function DetallePage() {
 
   useTituloDePagina(det.datos ? `Proyecto ${det.datos.numero}` : valido ? "Proyecto" : "Proyecto no encontrado");
 
-  if (!valido) return <ErrorPanel error={new ApiError(404, "Ese proyecto no existe.")} />;
+  if (!valido)
+    return (
+      <>
+        <h1 className="text-3xl font-bold tracking-tight">Proyecto no encontrado</h1>
+        <ErrorPanel error={new ApiError(404, "Ese proyecto no existe.")} />
+      </>
+    );
   if (det.cargando && !det.datos) return <Cargando texto="Cargando el proyecto…" />;
-  if (det.error) return <ErrorPanel error={det.error} onReintentar={det.recargar} />;
+  if (det.error)
+    return (
+      <>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {det.error instanceof ApiError && det.error.status === 404
+            ? "Proyecto no encontrado"
+            : "No pudimos mostrar el proyecto"}
+        </h1>
+        <ErrorPanel error={det.error} onReintentar={det.recargar} />
+      </>
+    );
   const p = det.datos;
   if (!p) return null;
   const conVotacion = (hitos.datos ?? []).filter((h) => h.votacion);

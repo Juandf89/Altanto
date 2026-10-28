@@ -15,7 +15,7 @@ import { ID1, proyecto, proyectoCompleto, simularApi, verApp } from "./test/util
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();
-  vi.doUnmock("./lib/config");
+  vi.unstubAllEnvs();
 });
 
 const pagina = (data: unknown[]) => ({ data, meta: { pagina: 1, tamanoPagina: 20, total: data.length } });
@@ -76,7 +76,7 @@ describe("menú y Agenda configurable", () => {
 
   it("con el interruptor encendido «Agenda» vuelve al menú y sale del pie", async () => {
     vi.resetModules();
-    vi.doMock("./lib/config", () => ({ AGENDA_EN_MENU: true }));
+    vi.stubEnv("VITE_MOSTRAR_AGENDA", "1");
     const utiles = await import("./test/utiles");
     utiles.simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
     utiles.verApp("/");
@@ -232,6 +232,25 @@ describe("ficha del proyecto", () => {
     expect(screen.getByText("Juan de la Cruz")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Autores/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Ponentes/ })).toBeInTheDocument();
+  });
+});
+
+describe("ficha con error", () => {
+  it("si la ficha no carga (p. ej. 429) igual hay un h1 y el mensaje dice qué hacer", async () => {
+    simularApi({
+      [`/proyectos/${ID1}`]: {
+        status: 429,
+        json: { status: 429, title: "x", detail: "x" },
+        headers: { "Retry-After": "20" },
+      },
+      [`/proyectos/${ID1}/hitos`]: { status: 429, json: {} },
+      [`/proyectos/${ID1}/documentos`]: { status: 429, json: {} },
+    });
+    verApp(`/proyectos/${ID1}`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "No pudimos mostrar el proyecto" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Espera 20 segundos");
   });
 });
 

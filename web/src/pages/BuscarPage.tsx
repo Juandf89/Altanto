@@ -102,12 +102,12 @@ export function BuscarPage() {
           <label htmlFor="q" className="mb-1 block font-bold">
             Palabras del título
           </label>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <input
               id="q"
               name="q"
               type="search"
-              className="campo max-w-2xl flex-1"
+              className="campo sm:max-w-2xl sm:flex-1"
               defaultValue={f.q ?? ""}
               key={`q${f.q}`}
               placeholder="Por ejemplo: reforma tributaria, salud mental"
