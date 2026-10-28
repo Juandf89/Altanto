@@ -44,7 +44,7 @@ export function AgendaPage() {
 
   return (
     <>
-      <Titulo sub="Sesiones de comisiones y plenarias de los 30 días siguientes a la fecha elegida, con los proyectos del orden del día cuando se publican.">
+      <Titulo sub="Sesiones de comisiones y plenaria de la Cámara de Representantes en los 30 días siguientes a la fecha elegida, con el orden del día cuando se publica. La Cámara las publica con pocos días de antelación y las sesiones aplazadas o canceladas no se muestran. La agenda del Senado todavía no tiene fuente.">
         Agenda de sesiones
       </Titulo>
 
@@ -78,10 +78,11 @@ export function AgendaPage() {
       {res.datos &&
         !res.error &&
         (res.datos.length === 0 ? (
-          <Vacio titulo="Todavía no tenemos una fuente para la agenda de sesiones.">
+          <Vacio titulo="No hay sesiones para mostrar en este período.">
             <p>
-              Por eso esta pantalla no muestra sesiones y no podemos decir si hay o no sesiones programadas en este
-              período. Para saberlo, consulta la agenda en el portal oficial del Senado o de la Cámara.
+              Que no aparezcan no significa que no las haya: solo leemos la agenda de la Cámara de Representantes, que se
+              publica con pocos días de antelación, y la del Senado todavía no tiene fuente. Para saberlo, consulta la
+              agenda en el portal oficial del Senado o de la Cámara.
             </p>
           </Vacio>
         ) : (

@@ -3,10 +3,11 @@ import { useEffect, useRef } from "react";
 import { useSeguimiento } from "../lib/seguimiento";
 
 /**
- * La agenda de sesiones no tiene fuente (ni el Senado ni la Cámara la publican en un endpoint que podamos leer): hasta que la
- * haya, no se ofrece en el menú. La ruta /agenda sigue existiendo y dice la verdad. Decisión del Product Lead, 28-oct-2026.
+ * Agenda de sesiones en el menú. Se había ocultado el 28-oct-2026 porque ninguna fuente la publicaba; ese mismo día se encontró la
+ * de la Cámara (API REST de WordPress, ver servidor/raspador/agenda_camara.mjs) y se vuelve a mostrar. La del Senado sigue sin
+ * fuente y la pantalla lo dice. Ponerla en false la oculta del menú (la ruta /agenda sigue existiendo).
  */
-const MOSTRAR_AGENDA = false;
+const MOSTRAR_AGENDA = true;
 
 function Marca() {
   return (

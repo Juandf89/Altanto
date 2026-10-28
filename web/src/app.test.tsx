@@ -35,11 +35,11 @@ describe("estructura general", () => {
     expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument();
     await screen.findByText("Sin resultados");
   });
-  it("no ofrece «Agenda» en el menú mientras no haya fuente, pero la ruta sigue diciendo la verdad", async () => {
+  it("ofrece «Agenda» en el menú ahora que la Cámara tiene fuente", async () => {
     simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
     verApp("/");
     const menu = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(menu).queryByRole("link", { name: "Agenda" })).toBeNull();
+    expect(within(menu).getByRole("link", { name: "Agenda" })).toHaveAttribute("href", "/agenda");
     expect(within(menu).getByRole("link", { name: "Medios" })).toBeInTheDocument();
     await screen.findByText("Sin resultados");
   });
@@ -415,12 +415,12 @@ describe("agenda y estado de datos", () => {
     );
     expect(screen.getByText(/Sesión plenaria/)).toBeInTheDocument();
   });
-  it("sin sesiones dice que todavía no hay fuente, no que no haya sesiones", async () => {
+  it("sin sesiones no afirma que no las haya: dice qué agenda leemos y cuál no tiene fuente", async () => {
     simularApi({ "/agenda/sesiones": { json: [] } });
     verApp("/agenda");
-    expect(
-      await screen.findByText("Todavía no tenemos una fuente para la agenda de sesiones."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No hay sesiones para mostrar en este período.")).toBeInTheDocument();
+    expect(screen.getByText(/Que no aparezcan no significa que no las haya/)).toBeInTheDocument();
+    expect(screen.getByText(/la del Senado todavía no tiene fuente/)).toBeInTheDocument();
     expect(screen.queryByText(/No hay sesiones registradas/)).toBeNull();
   });
   it("cada pantalla pone su título en la pestaña", async () => {
