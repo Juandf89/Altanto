@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { api, mensajeError } from "../api/client";
+import { Link } from "react-router-dom";
 import { Cargando, ErrorPanel, Titulo } from "../components/piezas";
 import { fechaCorta, fechaHoraBogota, nombreCamara } from "../lib/format";
+import { MARCA } from "../lib/marca";
 import { useApi } from "../lib/useApi";
 
 const ESTADO: Record<string, string> = {
@@ -20,7 +22,7 @@ function DatosAbiertos() {
       const url = URL.createObjectURL(await api.exportar());
       const a = document.createElement("a");
       a.href = url;
-      a.download = "proyectos-operador-legislativo.json";
+      a.download = MARCA.archivos.exportacion;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
@@ -28,10 +30,14 @@ function DatosAbiertos() {
     }
   }
   return (
-    <div className="mt-4">
-      <p className="mb-3 max-w-[60ch] text-tinta-suave">
-        Los datos abiertos se descargan sin cuenta, en JSON. Cada fuente se habilita cuando están registradas
-        sus condiciones de reutilización.
+    <section aria-labelledby="abiertos" className="tarjeta mt-8 p-5">
+      <h2 id="abiertos" className="mb-2 text-xl font-bold">
+        Datos abiertos
+      </h2>
+      <p className="mb-3 max-w-[62ch] text-tinta-suave">
+        Puedes descargar sin cuenta un listado resumido de los proyectos, en JSON: los mismos datos que ves en cada fila
+        de la búsqueda, sin el estado detallado, los autores ni los hitos. Las condiciones de reutilización y la
+        atribución a la fuente están en los <Link to="/terminos">términos de uso</Link>.
       </p>
       <button type="button" className="boton boton-suave" onClick={() => void bajar()}>
         Descargar datos abiertos (JSON)
@@ -41,7 +47,7 @@ function DatosAbiertos() {
           {mensaje}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -56,48 +62,60 @@ export function EstadoDatosPage() {
       {res.error && <ErrorPanel error={res.error} onReintentar={res.recargar} />}
       {res.datos && (
         <div className="aparece max-w-3xl">
-          {/* Región desplazable en pantallas muy angostas: debe poder enfocarse con teclado (axe: scrollable-region-focusable). */}
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Última revisión de cada portal">
-          <table className="tabular w-full min-w-[22rem] border-collapse text-left">
-            <caption className="sr-only">Última revisión de cada portal</caption>
-            <thead>
-              <tr className="border-b-2 border-tinta text-sm">
-                <th scope="col" className="py-2 pr-4 font-bold">
-                  Portal
-                </th>
-                <th scope="col" className="py-2 pr-4 font-bold">
-                  Última revisión
-                </th>
-                <th scope="col" className="py-2 pr-4 font-bold">
-                  Resultado
-                </th>
-                <th scope="col" className="py-2 text-right font-bold">
-                  Proyectos
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {res.datos.fuentes.map((f) => (
-                <tr key={f.fuente} className="border-b border-regla">
-                  <th scope="row" className="py-3 pr-4 font-medium">
-                    {nombreCamara(f.fuente)}
-                  </th>
-                  <td className="py-3 pr-4">
-                    {f.ultimaEjecucionAt ? fechaHoraBogota(f.ultimaEjecucionAt) : "Aún sin revisar"}
-                  </td>
-                  <td className="py-3 pr-4">{f.estado ? (ESTADO[f.estado] ?? f.estado) : "—"}</td>
-                  <td className="py-3 text-right">{f.proyectosEnBase.toLocaleString("es-CO")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tarjeta p-4 sm:p-5">
+            {/* Región desplazable en pantallas muy angostas: debe poder enfocarse con teclado (axe: scrollable-region-focusable). */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Última revisión de cada portal">
+              <table className="tabular w-full min-w-[22rem] border-collapse text-left">
+                <caption className="sr-only">Última revisión de cada portal</caption>
+                <thead>
+                  <tr className="border-b-2 border-tinta text-sm">
+                    <th scope="col" className="py-2 pr-4 font-bold">
+                      Portal
+                    </th>
+                    <th scope="col" className="py-2 pr-4 font-bold">
+                      Última revisión
+                    </th>
+                    <th scope="col" className="py-2 pr-4 font-bold">
+                      Resultado
+                    </th>
+                    <th scope="col" className="py-2 text-right font-bold">
+                      Proyectos
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {res.datos.fuentes.map((f) => (
+                    <tr key={f.fuente} className="border-b border-regla">
+                      <th scope="row" className="py-3 pr-4 font-medium">
+                        {nombreCamara(f.fuente)}
+                      </th>
+                      <td className="py-3 pr-4">
+                        {f.ultimaEjecucionAt ? fechaHoraBogota(f.ultimaEjecucionAt) : "Aún sin revisar"}
+                      </td>
+                      <td className="py-3 pr-4">
+                        {f.estado ? (
+                          <span
+                            className={`insignia ${f.estado === "completada" ? "insignia-marca" : f.estado === "fallida" ? "insignia-alerta" : ""}`}
+                          >
+                            {ESTADO[f.estado] ?? f.estado}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="py-3 text-right">{f.proyectosEnBase.toLocaleString("es-CO")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-4 text-tinta-suave">
+              Último resumen diario:{" "}
+              {res.datos.ultimoResumenDiario ? fechaCorta(res.datos.ultimoResumenDiario) : "aún no hay"}. Las horas son
+              de Bogotá.
+            </p>
           </div>
-          <p className="mt-4 text-tinta-suave">
-            Último resumen diario:{" "}
-            {res.datos.ultimoResumenDiario ? fechaCorta(res.datos.ultimoResumenDiario) : "aún no hay"}. Las
-            horas son de Bogotá.
-          </p>
           <DatosAbiertos />
         </div>
       )}

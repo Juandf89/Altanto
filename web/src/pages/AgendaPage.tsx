@@ -20,10 +20,7 @@ export function AgendaPage() {
   const [desde, setDesde] = useState(hoy);
   const [camara, setCamara] = useState("");
   const hasta = sumarDias(desde, 30);
-  const res = useApi(
-    (s) => api.agenda({ desde, hasta, corporacion: camara || undefined }, s),
-    `${desde}|${camara}`,
-  );
+  const res = useApi((s) => api.agenda({ desde, hasta, corporacion: camara || undefined }, s), `${desde}|${camara}`);
 
   // El contrato solo entrega los ids de los proyectos del orden del día: se consulta el número de cada uno.
   const ids = [...new Set((res.datos ?? []).flatMap((s) => s.proyectoIds))].slice(0, 40);
@@ -44,11 +41,11 @@ export function AgendaPage() {
 
   return (
     <>
-      <Titulo sub="Sesiones de comisiones y plenarias de los 30 días siguientes a la fecha elegida, con los proyectos del orden del día cuando se publican.">
+      <Titulo sub="Sesiones de comisiones y plenarias de los 30 días siguientes a la fecha elegida.">
         Agenda de sesiones
       </Titulo>
 
-      <form className="mb-8 flex flex-wrap items-end gap-4" onSubmit={(e) => e.preventDefault()}>
+      <form className="tarjeta mb-8 flex flex-wrap items-end gap-4 p-4" onSubmit={(e) => e.preventDefault()}>
         <div>
           <label htmlFor="desde" className="mb-1 block text-sm font-bold">
             Desde
@@ -88,24 +85,16 @@ export function AgendaPage() {
           <div className="aparece">
             {agrupar(res.datos).map(([dia, sesiones]) => (
               <section key={dia} aria-labelledby={`d-${dia}`} className="mb-8">
-                <h2
-                  id={`d-${dia}`}
-                  className="mb-2 border-b-2 border-tinta pb-1 text-lg font-bold capitalize"
-                >
+                <h2 id={`d-${dia}`} className="mb-3 border-b-2 border-marca pb-1 text-lg font-bold capitalize">
                   {fechaLarga(dia)}
                 </h2>
-                <ul>
+                <ul className="grid gap-3">
                   {sesiones.map((s) => (
-                    <li
-                      key={s.id}
-                      className="grid gap-x-6 gap-y-1 border-t border-regla py-3 first:border-t-0 sm:grid-cols-[7rem_1fr]"
-                    >
+                    <li key={s.id} className="tarjeta grid gap-x-6 gap-y-1 p-4 sm:grid-cols-[7rem_1fr]">
                       <p className="tabular font-bold">{horaBogota(s.fechaHora)}</p>
                       <div>
                         <p>
-                          <span
-                            className={`font-bold ${s.corporacion === "senado" ? "text-senado" : "text-camara"}`}
-                          >
+                          <span className={`font-bold ${s.corporacion === "senado" ? "text-senado" : "text-camara"}`}>
                             {nombreCamara(s.corporacion)}:
                           </span>{" "}
                           {s.tipo === "plenaria" ? "Sesión plenaria" : "Sesión de comisión"}
@@ -123,12 +112,7 @@ export function AgendaPage() {
                           </p>
                         )}
                         {s.ordenDelDiaUrl && (
-                          <a
-                            className="text-sm"
-                            href={s.ordenDelDiaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
+                          <a className="text-sm" href={s.ordenDelDiaUrl} target="_blank" rel="noopener noreferrer">
                             Orden del día<span className="sr-only"> (se abre en otra pestaña)</span>
                           </a>
                         )}

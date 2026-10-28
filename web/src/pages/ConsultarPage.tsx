@@ -5,6 +5,7 @@ import type { Corporacion, Proyecto, TipoProyecto } from "../api/types";
 import { Cargando, ErrorPanel, NumeroProyecto, Titulo } from "../components/piezas";
 import { etiquetaEtapa, textoComision } from "../lib/estados";
 import { fechaCorta, haceCuanto, hoyBogota, legislaturaDe } from "../lib/format";
+import { aOracion, nombrePropio } from "../lib/texto";
 
 const ESPERA_MS = 2000;
 const INTENTOS = 30; // ~1 minuto: pasado ese tiempo la persona puede volver a consultar
@@ -75,7 +76,7 @@ export function ConsultarPage() {
         Consultar por número
       </Titulo>
 
-      <form onSubmit={consultar} className="grid max-w-xl gap-5">
+      <form onSubmit={consultar} className="tarjeta grid max-w-xl gap-5 p-5 sm:p-6">
         <fieldset>
           <legend className="mb-1 font-bold">Cámara</legend>
           <div className="flex gap-6">
@@ -98,12 +99,7 @@ export function ConsultarPage() {
           <label htmlFor="tipo" className="mb-1 block font-bold">
             Tipo
           </label>
-          <select
-            id="tipo"
-            className="campo"
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoProyecto)}
-          >
+          <select id="tipo" className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoProyecto)}>
             <option value="proyecto_ley">Proyecto de ley</option>
             <option value="proyecto_acto_legislativo">Acto legislativo</option>
           </select>
@@ -145,8 +141,7 @@ export function ConsultarPage() {
             aria-invalid={!periodoValido}
           />
           <p id="ayuda-periodo" className="mt-1 text-sm text-tinta-suave">
-            Años de la legislatura, con guion. La que empezó el 20 de julio es la {legislaturaDe(hoyBogota())}
-            .
+            Años de la legislatura, con guion. La que empezó el 20 de julio es la {legislaturaDe(hoyBogota())}.
           </p>
         </div>
         <div>
@@ -160,7 +155,7 @@ export function ConsultarPage() {
         {enCurso && <Cargando texto="Pidiendo el proyecto al portal. Puede tardar unos segundos…" />}
         {estado.fase === "error" && <ErrorPanel error={estado.error} />}
         {estado.fase === "fallida" && (
-          <div role="alert" className="my-6 border-l-4 border-alerta bg-alerta-fondo px-4 py-3">
+          <div role="alert" className="my-6 rounded-r-lg border-l-4 border-alerta bg-alerta-fondo px-4 py-3">
             <p className="font-bold text-alerta">No pudimos traer el proyecto</p>
             <p className="mt-1">{estado.mensaje}</p>
           </div>
@@ -174,18 +169,18 @@ export function ConsultarPage() {
 function Resultado({ p, vigente }: { p: Proyecto; vigente: boolean }) {
   const autores = p.participantes.filter((x) => x.rol === "autor").map((x) => x.nombre);
   return (
-    <section aria-labelledby="resultado" className="aparece max-w-3xl border-t-2 border-tinta pt-5">
+    <section aria-labelledby="resultado" className="aparece tarjeta max-w-3xl border-t-4 border-t-marca p-5 sm:p-6">
       <h2 id="resultado" className="sr-only">
         Resultado de la consulta
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <NumeroProyecto p={p} />
       </div>
-      <p className="titulo-ley mt-3 text-2xl">{p.titulo ?? "(sin título publicado)"}</p>
+      <p className="titulo-ley parte mt-3 text-2xl">{p.titulo ? aOracion(p.titulo) : "(sin título publicado)"}</p>
       <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
         <div>
           <dt className="text-sm text-tinta-suave">Estado</dt>
-          <dd className="font-medium">{p.estadoActual ?? etiquetaEtapa(p.etapa)}</dd>
+          <dd className="font-medium">{p.estadoActual ? aOracion(p.estadoActual) : etiquetaEtapa(p.etapa)}</dd>
         </div>
         <div>
           <dt className="text-sm text-tinta-suave">Comisión</dt>
@@ -197,7 +192,7 @@ function Resultado({ p, vigente }: { p: Proyecto; vigente: boolean }) {
         </div>
         <div>
           <dt className="text-sm text-tinta-suave">Autores</dt>
-          <dd className="font-medium">{autores.length ? autores.join("; ") : "Sin dato"}</dd>
+          <dd className="parte font-medium">{autores.length ? autores.map(nombrePropio).join("; ") : "Sin dato"}</dd>
         </div>
       </dl>
       <p className="mt-4 text-sm text-tinta-suave">
