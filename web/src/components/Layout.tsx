@@ -4,10 +4,11 @@ import { MARCA } from "../lib/marca";
 import { useSeguimiento } from "../lib/seguimiento";
 
 /**
- * «Agenda» en el menú principal. Por defecto NO (hoy no hay fuente de sesiones; QA H-02): la ruta /agenda sigue viva y se
- * enlaza desde el pie. Para mostrarla: compilar con VITE_MOSTRAR_AGENDA=1 o poner true aquí. Decisión del Product Lead.
+ * «Agenda» en el menú principal. Por defecto SÍ: el 28-oct-2026 apareció la fuente de la Cámara (API REST de WordPress) y la agenda
+ * se carga desde la corrida diaria; la del Senado todavía no tiene fuente y la pantalla lo dice. Para ocultarla del menú (y
+ * enlazarla solo desde el pie) compilar con VITE_MOSTRAR_AGENDA=0 o poner false aquí. Decisión del Product Lead.
  */
-const MOSTRAR_AGENDA = (import.meta.env.VITE_MOSTRAR_AGENDA as string | undefined) === "1";
+const MOSTRAR_AGENDA = (import.meta.env.VITE_MOSTRAR_AGENDA as string | undefined) !== "0";
 
 /** Monograma: una A de trazo grueso con el travesaño ámbar (el «paso» entre etapas). Mismo dibujo que public/favicon.svg. */
 export function Monograma({ tamano = 36 }: { tamano?: number }) {

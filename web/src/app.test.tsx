@@ -407,12 +407,19 @@ describe("agenda y estado de datos", () => {
     );
     expect(screen.getByText(/Sesión plenaria/)).toBeInTheDocument();
   });
-  it("sin sesiones dice que todavía no hay fuente, no que no haya sesiones", async () => {
+  it("enlaza a la agenda oficial del Senado, que todavía no leemos", async () => {
     simularApi({ "/agenda/sesiones": { json: [] } });
     verApp("/agenda");
-    expect(
-      await screen.findByText("Todavía no tenemos una fuente para la agenda de sesiones."),
-    ).toBeInTheDocument();
+    const enlace = await screen.findByRole("link", { name: "su página de agenda legislativa" });
+    expect(enlace).toHaveAttribute("href", expect.stringContaining("senado.gov.co"));
+    expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
+  it("sin sesiones no afirma que no las haya: dice qué agenda leemos y cuál no tiene fuente", async () => {
+    simularApi({ "/agenda/sesiones": { json: [] } });
+    verApp("/agenda");
+    expect(await screen.findByText("No hay sesiones para mostrar en este período.")).toBeInTheDocument();
+    expect(screen.getByText(/Que no aparezcan no significa que no las haya/)).toBeInTheDocument();
+    expect(screen.getByText(/la del Senado todavía no tiene fuente/)).toBeInTheDocument();
     expect(screen.queryByText(/No hay sesiones registradas/)).toBeNull();
   });
   it("cada pantalla pone su título en la pestaña", async () => {

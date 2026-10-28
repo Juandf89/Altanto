@@ -62,27 +62,27 @@ describe("marca", () => {
 });
 
 describe("menú y Agenda configurable", () => {
-  it("por defecto «Agenda» no está en el menú, pero la ruta y el enlace del pie siguen", async () => {
+  it("por defecto «Agenda» está en el menú y no se repite en el pie", async () => {
     simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
     verApp("/");
+    const menu = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(menu).getByRole("link", { name: "Agenda" })).toHaveAttribute("href", "/agenda");
+    expect(within(screen.getByRole("contentinfo")).queryByRole("link", { name: "Agenda de sesiones" })).toBeNull();
+    await screen.findByText("Sin resultados");
+  });
+
+  it("con el interruptor en 0 «Agenda» sale del menú, pero la ruta y el enlace del pie siguen", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_MOSTRAR_AGENDA", "0");
+    const utiles = await import("./test/utiles");
+    utiles.simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    utiles.verApp("/");
     const menu = screen.getByRole("navigation", { name: "Principal" });
     expect(within(menu).queryByRole("link", { name: "Agenda" })).toBeNull();
     expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Agenda de sesiones" })).toHaveAttribute(
       "href",
       "/agenda",
     );
-    await screen.findByText("Sin resultados");
-  });
-
-  it("con el interruptor encendido «Agenda» vuelve al menú y sale del pie", async () => {
-    vi.resetModules();
-    vi.stubEnv("VITE_MOSTRAR_AGENDA", "1");
-    const utiles = await import("./test/utiles");
-    utiles.simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
-    utiles.verApp("/");
-    const menu = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(menu).getByRole("link", { name: "Agenda" })).toHaveAttribute("href", "/agenda");
-    expect(within(screen.getByRole("contentinfo")).queryByRole("link", { name: "Agenda de sesiones" })).toBeNull();
     await screen.findByText("Sin resultados");
   });
 });
@@ -293,11 +293,12 @@ describe("medios y estado de los datos sin promesas de más", () => {
     expect(document.body.textContent).not.toMatch(/se habilita cuando están registradas/);
   });
 
-  it("la agenda sin fuente sigue diciéndolo con claridad", async () => {
+  it("la agenda vacía no afirma que no haya sesiones y dice que la del Senado no tiene fuente", async () => {
     simularApi({ "/agenda": { json: [] }, "/proyectos": { json: pagina([]) } });
     verApp("/agenda");
-    expect(await screen.findByText("Todavía no tenemos una fuente para la agenda de sesiones.")).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/cuando se publican/);
+    expect(await screen.findByText("No hay sesiones para mostrar en este período.")).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/la del Senado todavía no tiene fuente/);
+    expect(document.body.textContent).not.toMatch(/No hay sesiones registradas/);
   });
 });
 
