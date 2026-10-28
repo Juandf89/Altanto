@@ -5,25 +5,46 @@
 @import "@fontsource-variable/literata/wght-italic.css";
 @import "tailwindcss";
 
-/* Paleta: papel frío, tinta azul-verdosa y un color por cámara (el color siempre va con texto: no es el único canal). */
+/*
+ * TOKENS DE DISEÑO DE ALTANTO: único lugar de colores, tipografías, radios y sombras. Todo lo demás los consume.
+ * Los pares texto/fondo están comprobados con números en documentos/DISENO-ALTANTO-2026-10-28.md (WCAG 2.1 AA).
+ * El color nunca es el único canal: la cámara siempre va con su nombre; los estados, con texto o forma.
+ */
 @theme {
-  --color-papel: #f2f4f3;
-  --color-hoja: #fbfcfb;
-  --color-tinta: #14232e;
-  --color-tinta-suave: #475862;
-  --color-regla: #c9d2cf;
-  --color-regla-fuerte: #75857f; /* borde de campos: ≥3:1 sobre hoja y papel (WCAG 1.4.11) */
+  /* Superficies y tinta */
+  --color-papel: #f4f6f8; /* fondo de página */
+  --color-hoja: #ffffff; /* tarjetas, cabecera, campos */
+  --color-tinta: #0f1e2e; /* texto principal */
+  --color-tinta-suave: #46586a; /* texto secundario (≥4,5:1 sobre papel, hoja y banda) */
+  --color-regla: #d3dbe3; /* filetes decorativos */
+  --color-regla-fuerte: #6a7b8c; /* borde de campos: ≥3:1 sobre hoja y papel (WCAG 1.4.11) */
+
+  /* Marca: azul de tinta de imprenta + un hilo ámbar (solo decorativo o con texto oscuro encima) */
+  --color-marca: #123b5e;
+  --color-marca-hover: #0b2a45;
+  --color-marca-fondo: #e3ecf4;
+  --color-acento: #e9a93a;
+
+  /* Una cámara, un color (siempre acompañado del nombre) */
   --color-senado: #3b3c8f;
   --color-senado-fondo: #e6e6f5;
   --color-camara: #0b6454;
   --color-camara-fondo: #dcf0ea;
-  --color-tramite: #9a4a06;
+
+  /* Estados */
+  --color-tramite: #9a4a06; /* aviso y anillo de foco */
   --color-tramite-fondo: #fbead7;
   --color-alerta: #a12b2b;
   --color-alerta-fondo: #f8e3e1;
 
+  /* Tipografía: Atkinson Hyperlegible Next (interfaz) y Literata (títulos de ley y marca), autoalojadas con @fontsource */
   --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Literata Variable", Georgia, serif;
+
+  /* Forma y relieve */
+  --radius-control: 0.5rem;
+  --radius-tarjeta: 0.75rem;
+  --shadow-tarjeta: 0 1px 2px rgb(15 30 46 / 0.06), 0 1px 1px rgb(15 30 46 / 0.04);
 }
 
 @layer base {
@@ -46,18 +67,23 @@
     line-height: 1.2;
     text-wrap: balance;
   }
+  /* Los enlaces se distinguen por subrayado y color (no solo por color). */
   a {
-    color: inherit;
+    color: var(--color-marca);
+    text-decoration: underline;
     text-underline-offset: 0.2em;
     text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
   }
   :focus-visible {
     outline: 3px solid var(--color-tramite);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 3px;
   }
   ::selection {
-    background: #bfd9d2;
+    background: #bcd3e6;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -75,21 +101,54 @@
 }
 
 @layer components {
+  /* Texto largo sin desbordar: nombres de archivo, URLs y palabras largas se parten en vez de ensanchar la página. */
+  .parte {
+    overflow-wrap: anywhere;
+  }
+
   .titulo-ley {
     font-family: var(--font-serif);
-    font-weight: 520;
+    font-weight: 560;
     letter-spacing: -0.005em;
   }
+
+  .tarjeta {
+    background: var(--color-hoja);
+    border: 1px solid var(--color-regla);
+    border-radius: var(--radius-tarjeta);
+    box-shadow: var(--shadow-tarjeta);
+  }
+  a.tarjeta-enlace {
+    text-decoration: none;
+  }
+
+  /* Textos legales: solo estilo; el contenido no se toca. */
   .prosa {
     font-family: var(--font-serif);
     line-height: 1.7;
-    max-width: 66ch;
+    max-width: 72ch;
+    background: var(--color-hoja);
+    border: 1px solid var(--color-regla);
+    border-radius: var(--radius-tarjeta);
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    .prosa {
+      padding: 2rem 2.5rem 2.5rem;
+    }
   }
   .prosa h2 {
     font-family: var(--font-sans);
     font-size: 1.15rem;
     font-weight: 700;
     margin: 2rem 0 0.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-regla);
+  }
+  .prosa h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .prosa p,
   .prosa ul {
@@ -99,13 +158,17 @@
     padding-left: 1.25rem;
     list-style: disc;
   }
+  .prosa a {
+    overflow-wrap: anywhere;
+  }
+
   .campo {
     width: 100%;
     background: var(--color-hoja);
     color: var(--color-tinta);
     border: 1.5px solid var(--color-regla-fuerte);
-    border-radius: 3px;
-    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-control);
+    padding: 0.55rem 0.75rem;
     min-height: 2.75rem;
     font: inherit;
   }
@@ -116,24 +179,30 @@
   .campo:hover {
     border-color: var(--color-tinta);
   }
+
   .boton {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0.5rem 1.1rem;
-    border-radius: 3px;
-    border: 1.5px solid var(--color-tinta);
-    background: var(--color-tinta);
-    color: var(--color-papel);
+    padding: 0.5rem 1.15rem;
+    border-radius: var(--radius-control);
+    border: 1.5px solid var(--color-marca);
+    background: var(--color-marca);
+    color: #ffffff;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
   }
   .boton:hover {
-    background: #0b161e;
+    background: var(--color-marca-hover);
+    border-color: var(--color-marca-hover);
+    text-decoration: none;
   }
   .boton[disabled],
   .boton[aria-disabled="true"] {
@@ -141,11 +210,44 @@
     cursor: not-allowed;
   }
   .boton-suave {
-    background: transparent;
-    color: var(--color-tinta);
+    background: var(--color-hoja);
+    color: var(--color-marca);
   }
   .boton-suave:hover {
-    background: #e2e8e6;
+    background: var(--color-marca-fondo);
+    border-color: var(--color-marca);
+  }
+
+  /* Insignias de texto (nunca solo color) */
+  .insignia {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.1rem 0.65rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .insignia-marca {
+    background: var(--color-marca-fondo);
+    color: var(--color-marca);
+  }
+  .insignia-alerta {
+    background: var(--color-alerta-fondo);
+    color: var(--color-alerta);
+  }
+  .insignia-aviso {
+    background: var(--color-tramite-fondo);
+    color: var(--color-tramite);
+  }
+
+  /* Avisos con borde lateral: informan sin alarmar */
+  .aviso {
+    border-left: 4px solid var(--color-marca);
+    background: var(--color-marca-fondo);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    padding: 0.75rem 1rem;
   }
 }
 
