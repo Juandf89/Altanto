@@ -193,7 +193,7 @@ describe("detalle", () => {
     verApp(`/proyectos/${ID1}`);
     await screen.findByRole("heading", { level: 1, name: /se prueba algo/ });
     expect(screen.getByText("Comisión").nextElementSibling).toHaveTextContent("No informada por el portal");
-    expect(document.title).toBe("Proyecto 010/2026S · Operador Legislativo");
+    expect(document.title).toBe("Proyecto 010/2026S · Altanto");
   });
   it("dice si la última captura fue una consulta puntual", async () => {
     simularApi({
@@ -419,7 +419,7 @@ describe("agenda y estado de datos", () => {
     simularApi({ "/agenda/sesiones": { json: [] } });
     verApp("/agenda");
     await screen.findByRole("heading", { level: 1, name: "Agenda de sesiones" });
-    expect(document.title).toBe("Agenda de sesiones · Operador Legislativo");
+    expect(document.title).toBe("Agenda de sesiones · Altanto");
   });
   it("estado de los datos muestra la última revisión de cada portal", async () => {
     simularApi({
@@ -449,7 +449,7 @@ describe("agenda y estado de datos", () => {
     });
     verApp("/estado-de-los-datos");
     await userEvent.click(await screen.findByRole("button", { name: /Descargar datos abiertos/ }));
-    expect(await screen.findByRole("status")).toHaveTextContent("todavía no está habilitada");
+    expect(await screen.findByRole("status")).toHaveTextContent("no está disponible ahora para esa fuente");
   });
 });
 
