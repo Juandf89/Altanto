@@ -1,0 +1,3 @@
+# Todo el texto del repositorio se guarda y se descarga con saltos de linea LF, sin depender de core.autocrlf de quien clone.
+# Sin esto, en Windows con core.autocrlf=true una prueba (documentacion.test.mjs, copia publicada de openapi.yaml) falla en un clon limpio.
+* text=auto eol=lf
