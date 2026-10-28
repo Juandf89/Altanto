@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /v1/
+Disallow: /interno/
+
+Sitemap: https://congreso.datalexlab.com/sitemap.xml

@@ -2,6 +2,12 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { useSeguimiento } from "../lib/seguimiento";
 
+/**
+ * La agenda de sesiones no tiene fuente (ni el Senado ni la Cámara la publican en un endpoint que podamos leer): hasta que la
+ * haya, no se ofrece en el menú. La ruta /agenda sigue existiendo y dice la verdad. Decisión del Product Lead, 28-oct-2026.
+ */
+const MOSTRAR_AGENDA = false;
+
 function Marca() {
   return (
     <Link
@@ -62,9 +68,11 @@ export function Layout() {
                 <span className="tabular ml-1.5 text-tinta-suave">({seguidos.length})</span>
               )}
             </NavLink>
-            <NavLink to="/agenda" className={enlace}>
-              Agenda
-            </NavLink>
+            {MOSTRAR_AGENDA && (
+              <NavLink to="/agenda" className={enlace}>
+                Agenda
+              </NavLink>
+            )}
             <NavLink to="/medios" className={enlace}>
               Medios
             </NavLink>

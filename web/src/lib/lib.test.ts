@@ -40,6 +40,11 @@ describe("mensajes de error", () => {
     expect(mensajeError(new ApiError(429, "", 12))).toContain("12 segundos");
     expect(mensajeError(new ApiError(429, ""))).toContain("Espera un momento");
   });
+  it("400 y 413 (cuerpo demasiado grande) dicen qué hacer, no «algo falló de nuestro lado»", () => {
+    expect(mensajeError(new ApiError(400, "x"))).toContain("no es válida");
+    expect(mensajeError(new ApiError(413, "x"))).toContain("demasiado grande");
+    expect(mensajeError(new ApiError(413, "x"))).not.toContain("de nuestro lado");
+  });
   it("no muestra texto técnico del servidor en errores 500", () => {
     expect(mensajeError(new ApiError(500, "Traceback ..."))).not.toContain("Traceback");
   });

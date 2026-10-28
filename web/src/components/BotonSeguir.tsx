@@ -45,7 +45,7 @@ export function BotonSeguir({
       {siguiendo ? "Siguiendo" : "Seguir"}
       <span className="sr-only">
         {" "}
-        el proyecto {p.numero} del {p.corporacionOrigen === "senado" ? "Senado" : "la Cámara"}
+        el proyecto {p.numero} {p.corporacionOrigen === "senado" ? "del Senado" : "de la Cámara"}
       </span>
     </button>
   );

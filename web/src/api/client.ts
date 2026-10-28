@@ -36,6 +36,10 @@ export function mensajeError(e: unknown): string {
     switch (e.status) {
       case 0:
         return "No hay conexión con el servicio. Revisa tu internet e inténtalo de nuevo.";
+      case 400:
+        return "La solicitud no es válida. Revísala e inténtalo de nuevo.";
+      case 413:
+        return "La solicitud es demasiado grande. Acórtala e inténtalo de nuevo.";
       case 403:
         return "Esta descarga todavía no está habilitada para esa fuente. Se habilita cuando se registran sus condiciones de uso.";
       case 404:

@@ -35,6 +35,14 @@ describe("estructura general", () => {
     expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument();
     await screen.findByText("Sin resultados");
   });
+  it("no ofrece «Agenda» en el menú mientras no haya fuente, pero la ruta sigue diciendo la verdad", async () => {
+    simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
+    verApp("/");
+    const menu = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(menu).queryByRole("link", { name: "Agenda" })).toBeNull();
+    expect(within(menu).getByRole("link", { name: "Medios" })).toBeInTheDocument();
+    await screen.findByText("Sin resultados");
+  });
 });
 
 describe("búsqueda", () => {
