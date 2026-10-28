@@ -1,6 +1,7 @@
 import type { Hito } from "../api/types";
 import { etiquetaHito, RESULTADO } from "../lib/estados";
 import { fechaCorta } from "../lib/format";
+import { aOracion } from "../lib/texto";
 
 /**
  * Línea de tiempo (RF-CON-04): hitos que publica el portal, con la votación del debate cuando la hay.
@@ -34,8 +35,8 @@ export function LineaDeTiempo({ hitos, corporacion }: { hitos: Hito[]; corporaci
           </p>
           <p className="mt-0.5 max-w-[68ch]">
             <strong>{etiquetaHito(h.tipo)}.</strong>
-            {h.instancia && <> {h.instancia}.</>}
-            {h.descripcion && <> {h.descripcion}</>}
+            {h.instancia && <> {aOracion(h.instancia)}.</>}
+            {h.descripcion && <> {aOracion(h.descripcion)}</>}
           </p>
           {h.votacion && (
             <p className="tabular mt-0.5 text-sm">

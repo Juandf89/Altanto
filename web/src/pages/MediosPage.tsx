@@ -24,12 +24,22 @@ function ListaRanking({ titulo, items }: { titulo: string; items: ItemRanking[] 
       <h3 className="mb-2 font-bold">{titulo}</h3>
       <ol className="space-y-1">
         {items.map((i) => (
-          <li key={i.fuente.id} className="flex items-center gap-3">
-            <span className="tabular w-5 font-bold text-tinta-suave">{i.posicion}.</span>
-            <a className="inline-flex min-h-11 items-center" href={i.fuente.urlBase} target="_blank" rel="noopener noreferrer">
-              {i.fuente.nombre}
-              <span className="sr-only"> (se abre en otra pestaña)</span>
-            </a>
+          <li key={i.fuente.id} className="flex items-start gap-3">
+            <span className="tabular w-5 shrink-0 pt-2.5 font-bold text-tinta-suave">{i.posicion}.</span>
+            <div className="min-w-0">
+              <a
+                className="parte inline-flex min-h-11 items-center"
+                href={i.fuente.urlBase}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {i.fuente.nombre}
+                <span className="sr-only"> (se abre en otra pestaña)</span>
+              </a>
+              <p className="-mt-2 mb-1 text-sm text-tinta-suave">
+                {i.fuente.activa ? "Leemos sus titulares" : "Solo referencia: todavía no leemos sus titulares"}
+              </p>
+            </div>
           </li>
         ))}
       </ol>
@@ -55,18 +65,33 @@ export function MediosPage() {
     `${tema}|${offset}`,
   );
   const nombres = new Map<number, FuenteNoticia>((medios.datos ?? []).map((m) => [m.id, m]));
+  const activos = (medios.datos ?? []).filter((m) => m.activa).map((m) => m.nombre);
 
   return (
     <>
-      <Titulo sub="Titulares de los medios más leídos, ordenados por la comisión del Congreso cuyo asunto tocan. Solo guardamos el titular y el enlace: la noticia completa está en el sitio del medio.">
+      <Titulo sub="Titulares recientes de los medios cuyos canales leemos. Solo guardamos el titular y el enlace: la noticia completa está en el sitio del medio.">
         Medios
       </Titulo>
 
+      <div className="aviso mb-8 max-w-3xl">
+        <p>
+          El tema de un titular es la comisión del Congreso cuyo asunto toca, y lo asigna una regla de palabras clave,
+          así que puede equivocarse. Un titular sin tema no se asoció a ninguna comisión y puede no tratar del Congreso.
+        </p>
+      </div>
+
       {ranking.datos && (
-        <section aria-labelledby="mas-leidos" className="mb-10 border-y border-regla py-5">
-          <h2 id="mas-leidos" className="mb-3 text-xl font-bold">
-            Medios que seguimos
+        <section aria-labelledby="mas-leidos" className="tarjeta mb-10 p-5">
+          <h2 id="mas-leidos" className="mb-1 text-xl font-bold">
+            Medios de referencia
           </h2>
+          {medios.datos && (
+            <p className="mb-4 max-w-[70ch] text-tinta-suave">
+              {activos.length > 0
+                ? `Hoy leemos los titulares de ${new Intl.ListFormat("es", { style: "long", type: "conjunction" }).format(activos)}. Los demás aparecen solo como referencia.`
+                : "Todavía no leemos los titulares de ninguno de estos medios."}
+            </p>
+          )}
           <div className="grid gap-8 sm:grid-cols-2">
             <ListaRanking titulo="Los 5 más leídos del país" items={ranking.datos.nacional} />
             <ListaRanking titulo="Los 5 más leídos del mundo" items={ranking.datos.internacional} />
@@ -93,7 +118,7 @@ export function MediosPage() {
               setOffset(0);
             }}
           >
-            <option value="">Todos los titulares</option>
+            <option value="">Todos los titulares (con y sin tema)</option>
             {TEMAS.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -113,16 +138,18 @@ export function MediosPage() {
           </Vacio>
         ) : (
           <div className="aparece">
-            <ul>
+            <ul className="grid gap-3">
               {noticias.datos.data.map((n) => (
-                <li key={n.id} className="border-t border-regla py-3 first:border-t-0">
-                  <a className="font-medium text-tinta" href={n.url} target="_blank" rel="noopener noreferrer">
+                <li key={n.id} className="tarjeta p-4">
+                  <a className="parte font-medium text-tinta" href={n.url} target="_blank" rel="noopener noreferrer">
                     {n.titular}
                     <span className="sr-only"> (se abre en otra pestaña)</span>
                   </a>
-                  <p className="mt-1 text-sm text-tinta-suave">
-                    {nombres.get(n.fuenteId)?.nombre ?? "Medio"} · {fechaHoraBogota(n.fechaPublicacion)}
-                    {n.tema && <> · {n.tema}</>}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tinta-suave">
+                    <span>
+                      {nombres.get(n.fuenteId)?.nombre ?? "Medio"} · {fechaHoraBogota(n.fechaPublicacion)}
+                    </span>
+                    {n.tema && <span className="insignia insignia-marca">{n.tema}</span>}
                   </p>
                 </li>
               ))}

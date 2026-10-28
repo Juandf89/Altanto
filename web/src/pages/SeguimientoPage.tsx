@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { EstadoProyecto } from "../api/types";
 import { Cargando, Captura, ErrorPanel, NumeroProyecto, Titulo, Vacio } from "../components/piezas";
+import { MARCA } from "../lib/marca";
 import { seguimiento, useSeguimiento, type Seguido } from "../lib/seguimiento";
+import { aOracion } from "../lib/texto";
 import { useApi } from "../lib/useApi";
 
 function Fila({
@@ -20,18 +22,14 @@ function Fila({
   // Sin estado de referencia (se seguía sin poder consultarlo) no hay base para avisar de un cambio.
   const cambio = estado !== null && s.estadoVisto !== null && estado.estadoActual !== s.estadoVisto;
   return (
-    <li className="border-t border-regla py-5 first:border-t-0">
+    <li className={`tarjeta p-4 sm:p-5 ${cambio ? "border-l-4 border-l-alerta" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <NumeroProyecto p={s} />
-        {cambio && (
-          <span className="rounded-[3px] bg-alerta-fondo px-2 py-0.5 text-sm font-bold text-alerta">
-            Cambió desde tu última revisión
-          </span>
-        )}
+        {cambio && <span className="insignia insignia-alerta">Cambió desde tu última revisión</span>}
       </div>
-      <h2 className="titulo-ley mt-2 max-w-[68ch] text-xl">
-        <Link to={`/proyectos/${s.id}`} className="text-tinta hover:text-camara">
-          {s.titulo}
+      <h2 className="titulo-ley parte mt-2.5 max-w-[68ch] text-xl leading-snug">
+        <Link to={`/proyectos/${s.id}`} className="text-tinta no-underline hover:text-marca hover:underline">
+          {aOracion(s.titulo)}
         </Link>
       </h2>
       <p className="mt-2 text-sm text-tinta-suave">
@@ -39,11 +37,11 @@ function Fila({
         {error && "No pudimos revisar el estado actual de este proyecto."}
         {estado && (
           <>
-            Estado actual: <strong className="text-tinta">{estado.estadoActual}</strong>
+            Estado actual: <strong className="text-tinta">{aOracion(estado.estadoActual)}</strong>
             {cambio && (
               <>
                 {" "}
-                (antes: <strong className="text-tinta">{s.estadoVisto}</strong>)
+                (antes: <strong className="text-tinta">{aOracion(s.estadoVisto ?? "")}</strong>)
               </>
             )}
           </>
@@ -56,17 +54,11 @@ function Fila({
             className="boton !px-3 text-sm"
             onClick={() => seguimiento.marcarVisto(s.id, estado.estadoActual)}
           >
-            Marcar como revisado{" "}
-            <span className="sr-only">el proyecto {s.numero}</span>
+            Marcar como revisado <span className="sr-only">el proyecto {s.numero}</span>
           </button>
         )}
-        <button
-          type="button"
-          className="boton boton-suave !px-3 text-sm"
-          onClick={() => seguimiento.quitar(s.id)}
-        >
-          Dejar de seguir{" "}
-          <span className="sr-only">el proyecto {s.numero}</span>
+        <button type="button" className="boton boton-suave !px-3 text-sm" onClick={() => seguimiento.quitar(s.id)}>
+          Dejar de seguir <span className="sr-only">el proyecto {s.numero}</span>
         </button>
       </div>
     </li>
@@ -79,7 +71,7 @@ function DescargarLista() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "mi-seguimiento-operador-legislativo.json";
+    a.download = MARCA.archivos.seguimiento;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -154,11 +146,9 @@ export function SeguimientoPage() {
         </Vacio>
       ) : (
         <>
-          {estados.cargando && !estados.datos && (
-            <Cargando texto="Revisando el estado actual de tus proyectos…" />
-          )}
+          {estados.cargando && !estados.datos && <Cargando texto="Revisando el estado actual de tus proyectos…" />}
           {estados.error && <ErrorPanel error={estados.error} onReintentar={estados.recargar} />}
-          <ul>
+          <ul className="grid gap-4">
             {lista.map((s) => {
               const e = estados.datos?.[s.id];
               return (
@@ -187,7 +177,7 @@ export function SeguimientoPage() {
         </>
       )}
 
-      <section aria-labelledby="copia" className="mt-12 border-t border-regla pt-6">
+      <section aria-labelledby="copia" className="tarjeta mt-10 p-5">
         <h2 id="copia" className="mb-2 text-xl font-bold">
           Copia de seguridad
         </h2>

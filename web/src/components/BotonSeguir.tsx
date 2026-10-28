@@ -39,14 +39,39 @@ export function BotonSeguir({
     <button
       type="button"
       aria-pressed={siguiendo}
+      aria-label={`${siguiendo ? "Siguiendo" : "Seguir"} el proyecto ${p.numero} ${p.corporacionOrigen === "senado" ? "del Senado" : "de la Cámara"}`}
       onClick={() => void alternar()}
       className={`boton ${siguiendo ? "" : "boton-suave"} ${compacto ? "!px-3 text-sm" : ""}`}
     >
+      {siguiendo ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      ) : (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      )}
       {siguiendo ? "Siguiendo" : "Seguir"}
-      <span className="sr-only">
-        {" "}
-        el proyecto {p.numero} {p.corporacionOrigen === "senado" ? "del Senado" : "de la Cámara"}
-      </span>
     </button>
   );
 }

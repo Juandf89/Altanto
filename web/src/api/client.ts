@@ -41,7 +41,7 @@ export function mensajeError(e: unknown): string {
       case 413:
         return "La solicitud es demasiado grande. Acórtala e inténtalo de nuevo.";
       case 403:
-        return "Esta descarga todavía no está habilitada para esa fuente. Se habilita cuando se registran sus condiciones de uso.";
+        return "Esta descarga no está disponible ahora para esa fuente: puede haberse suspendido por sus condiciones de uso.";
       case 404:
         return e.message || "No encontramos lo que buscabas.";
       case 422:
@@ -108,8 +108,7 @@ export const api = {
   detalle: (id: string, signal?: AbortSignal) => pedir<Proyecto>(`/proyectos/${id}`, { signal }),
   estado: (id: string, signal?: AbortSignal) => pedir<EstadoProyecto>(`/proyectos/${id}/estado`, { signal }),
   hitos: (id: string, signal?: AbortSignal) => pedir<Hito[]>(`/proyectos/${id}/hitos`, { signal }),
-  documentos: (id: string, signal?: AbortSignal) =>
-    pedir<Documento[]>(`/proyectos/${id}/documentos`, { signal }),
+  documentos: (id: string, signal?: AbortSignal) => pedir<Documento[]>(`/proyectos/${id}/documentos`, { signal }),
   agenda: (p: { desde?: string; hasta?: string; corporacion?: string }, signal?: AbortSignal) =>
     pedir<Sesion[]>(`/agenda/sesiones${consulta(p)}`, { signal }),
   noticias: (p: { tema?: string; fuenteId?: number; pagina?: number; tamanoPagina?: number }, signal?: AbortSignal) =>
@@ -140,6 +139,5 @@ export const api = {
     return resp.blob();
   },
   /** Enlace de descarga de la copia propia de un documento (se abre en otra pestaña). */
-  urlDocumento: (descargaUrl: string) =>
-    descargaUrl.startsWith("/") ? descargaUrl : `${BASE}/${descargaUrl}`,
+  urlDocumento: (descargaUrl: string) => (descargaUrl.startsWith("/") ? descargaUrl : `${BASE}/${descargaUrl}`),
 };
