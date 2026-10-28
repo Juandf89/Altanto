@@ -153,7 +153,7 @@ export function DetallePage() {
           <TablaVotaciones hitos={conVotacion} />
         ) : (
           <p className="max-w-[60ch] text-tinta-suave">
-            El portal no ha publicado votaciones para este proyecto.
+            Todavía no mostramos votaciones.
           </p>
         )}
       </section>

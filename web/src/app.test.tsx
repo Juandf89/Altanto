@@ -181,6 +181,7 @@ describe("detalle", () => {
     expect(screen.getByText(/Datos del portal capturados el/)).toBeInTheDocument();
     expect(await screen.findAllByText("Hito publicado por el portal")).toHaveLength(2);
     expect(screen.getByText(/Votación:/)).toHaveTextContent("14 a favor, 3 en contra");
+    expect(screen.queryByText(/no ha publicado votaciones/)).toBeNull();
     const tabla = screen.getByRole("table", { name: "Votaciones del proyecto" });
     expect(within(tabla).getByText("14")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Descargar copia" })).toHaveAttribute(
@@ -415,6 +416,13 @@ describe("agenda y estado de datos", () => {
     );
     expect(screen.getByText(/Sesión plenaria/)).toBeInTheDocument();
   });
+  it("enlaza a la agenda oficial del Senado, que todavía no leemos", async () => {
+    simularApi({ "/agenda/sesiones": { json: [] } });
+    verApp("/agenda");
+    const enlace = await screen.findByRole("link", { name: "su página de agenda legislativa" });
+    expect(enlace).toHaveAttribute("href", expect.stringContaining("senado.gov.co"));
+    expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
   it("sin sesiones no afirma que no las haya: dice qué agenda leemos y cuál no tiene fuente", async () => {
     simularApi({ "/agenda/sesiones": { json: [] } });
     verApp("/agenda");
@@ -449,6 +457,9 @@ describe("agenda y estado de datos", () => {
     verApp("/estado-de-los-datos");
     expect(await screen.findByText("Completada")).toBeInTheDocument();
     expect(screen.getByText(/1\.?234/)).toBeInTheDocument();
+    // La descarga está habilitada para las dos fuentes: el texto no promete una habilitación futura.
+    expect(screen.getByText(/resumen de 9 campos por proyecto/)).toBeInTheDocument();
+    expect(screen.queryByText(/se habilita cuando/)).toBeNull();
   });
   it("la descarga de datos abiertos explica un 403", async () => {
     simularApi({

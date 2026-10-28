@@ -48,6 +48,18 @@ export function AgendaPage() {
         Agenda de sesiones
       </Titulo>
 
+      <p className="mb-6 max-w-[60ch] text-tinta-suave">
+        La agenda del Senado la publica el propio Senado en{" "}
+        <a
+          href="https://www.senado.gov.co/index.php/component/sppagebuilder/?view=page&id=155"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          su página de agenda legislativa
+        </a>
+        .
+      </p>
+
       <form className="mb-8 flex flex-wrap items-end gap-4" onSubmit={(e) => e.preventDefault()}>
         <div>
           <label htmlFor="desde" className="mb-1 block text-sm font-bold">

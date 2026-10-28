@@ -80,7 +80,7 @@ export function BuscarPage() {
       >
         <div className="lg:col-span-2">
           <label htmlFor="q" className="mb-1 block font-bold">
-            Palabras del título o del texto
+            Palabras del título
           </label>
           <div className="flex flex-wrap gap-3">
             <input

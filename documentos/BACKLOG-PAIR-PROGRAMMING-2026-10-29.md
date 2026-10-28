@@ -79,6 +79,22 @@ Tamaños: **S** 30 min · **M** 60 min · **L** 90 min o más. «PL» = necesita
 | T-13 | Captura por número: periodo y número con forma | M | servidor | **Sí** (D-2) | RS-02 pendiente | `rutas_v1.mjs`, `mapeo.mjs` |
 | T-14 | Menú sin «Agenda» hasta que haya fuente | S | web | **Sí** | H-02 | `components/Layout.tsx` |
 
+### Estado al 28-oct, tarde (actualizado después de redactar el backlog)
+
+Varias tareas ya las hizo el líder técnico con el Product Lead el 28-oct; **no se repiten en la sesión**. Todo está en `main`/`deploy` salvo lo marcado.
+
+| Tarea | Estado |
+| --- | --- |
+| T-01 | **Hecha** (`80d68fd`): la corrida compara también la etapa. |
+| T-02 | **Hecha** (`80d68fd`): lo que sale de trámite se actualiza una última vez; archivado y retirado son etapas distintas. |
+| T-07 | **Hecha** (`68982d4`). |
+| T-10 | **Hecha** (textos aprobados por el Product Lead el 28-oct): «Todavía no mostramos votaciones.», «Palabras del título» y la frase de «Estado de los datos» sobre el resumen de 9 campos. El mensaje del 403 se deja igual. |
+| T-13 | **Hecha**: periodo actual y 3 anteriores; número con letras, dígitos, espacio, punto, barra y guion (`captura_entradas.test.mjs`). |
+| T-14 | **Superada**: «Agenda» se había ocultado, pero el mismo día apareció la fuente de la Cámara (API REST de WordPress) y volvió al menú con textos veraces. La agenda del Senado sigue sin fuente (solo PDF). |
+| Nuevas y hechas | Agenda de la Cámara (lector + retiro de sesiones fantasma), `robots.txt` y `sitemap.xml`, `estado-tareas`, verificador de la corrida, tope de 2 h de `enCurso`, corridas huérfanas. |
+
+**Siguen abiertas y son buenas para el pair:** T-03, T-04, T-05, T-06, T-08, T-09, T-11 (una frase del Product Lead), T-12; además, nuevas: el fallo intermitente de `gaceta.test.mjs` (dos veces en frío, sin reproducir en 12 corridas), un `.gitattributes` con `* text=auto eol=lf` (decisión del Product Lead; hoy una prueba falla en clones de Windows con `autocrlf=true`), y el lector de la agenda del Senado (rama `worktree-agent-aea8b8115be4480b0`: PDF con `pdfjs-dist`, sin probar en el hosting).
+
 ---
 
 ## 4. Detalle de las tareas

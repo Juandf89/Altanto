@@ -30,8 +30,8 @@ function DatosAbiertos() {
   return (
     <div className="mt-4">
       <p className="mb-3 max-w-[60ch] text-tinta-suave">
-        Los datos abiertos se descargan sin cuenta, en JSON. Cada fuente se habilita cuando están registradas
-        sus condiciones de reutilización.
+        Los datos abiertos se descargan sin cuenta, en JSON. La descarga trae un resumen de 9 campos por proyecto,
+        con la atribución a los portales de origen.
       </p>
       <button type="button" className="boton boton-suave" onClick={() => void bajar()}>
         Descargar datos abiertos (JSON)
