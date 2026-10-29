@@ -8,7 +8,7 @@ Método general: [METODOLOGIA-AGIL-HACKATHON-Y-PAIR-2026-10-29.md](METODOLOGIA-A
 
 ## 1. Para qué es la noche
 
-> **Revisar las sugerencias y los pendientes de la beta, decidir qué se hace y dejarla lista para mostrarla en el GovTech Summit.**
+> **Revisar las sugerencias del equipo y los pendientes de la beta, decidir qué se hace y dejarla lista para mostrarla en el GovTech Summit.**
 
 **«Lista para el summit» significa tres cosas:**
 1. **Se ve bien y dice la verdad:** ningún texto, dato o pantalla promete algo que no existe.
@@ -35,7 +35,7 @@ Quién programa y quién no: **[?]**.
 
 | Paso | Qué se hace | Quién |
 | --- | --- | --- |
-| **1. Revisar** | Todos leen la **lista de la noche** (§5) y la prueban: abren la beta, recorren el guion de la demo, comparan con el portal | Todos |
+| **1. Revisar** | Cada persona **presenta sus sugerencias** (1 minuto cada una, §5F) y entre todos se lee la **lista de pendientes** (§5, A a E); se prueba en la beta lo que genere duda | Todos |
 | **2. Decidir** | Cada punto recibe **una de cuatro etiquetas**: **Hoy** (lo hacemos esta noche) · **Antes del summit** (queda asignado, con fecha) · **Después** (queda anotado) · **No** (se descarta, con el motivo). Las decisiones de producto y legales las toma Juan Pablo **[V]** | Facilita Juan Pablo |
 | **3. Hacer** | Se ejecutan los puntos «Hoy» en parejas o solos. Código: con **prueba primero**. Sin código: con **evidencia** (captura, tabla, lista) | Todos |
 
@@ -48,7 +48,7 @@ Quién programa y quién no: **[?]**.
 | Hora | Min. | Qué |
 | --- | --- | --- |
 | **5:00 – 5:30** | 30 | **Arranque:** objetivo, roles, qué es «listo para el summit», reglas (§6) |
-| **5:30 – 6:30** | 60 | **Revisar y decidir:** recorrer la lista (§5) y ponerle etiqueta a cada punto |
+| **5:30 – 6:30** | 60 | **Revisar y decidir:** sugerencias del equipo (§5F), luego la lista de pendientes; cada punto recibe su etiqueta |
 | 6:30 – 7:15 | 45 | **Cena** (sin computador) |
 | **7:15 – 9:15** | 120 | **Hacer, ronda 1** (pulso a las 8:00: 5 minutos, ¿cómo vamos?) |
 | 9:15 – 9:30 | 15 | **Pausa** |
@@ -61,7 +61,7 @@ Quién programa y quién no: **[?]**.
 
 ## 5. La lista de la noche **[P]**
 
-Sale de los documentos del proyecto: la lista de salida del plan v0.3, el backlog del pair, los informes de accesibilidad, seguridad, fuentes y operación, y los pendientes de los handoffs. **La etiqueta es una sugerencia; la decide el grupo y, en lo de producto o legal, Juan Pablo.**
+**Las sugerencias del equipo van primero (F, abajo):** son lo que cada persona vio al usar la beta. El resto sale de los documentos del proyecto: la lista de salida del plan v0.3, el backlog del pair, los informes de accesibilidad, seguridad, fuentes y operación, y los pendientes de los handoffs. **La etiqueta es una sugerencia; la decide el grupo y, en lo de producto o legal, Juan Pablo.**
 
 ### A. Lo que se ve y se dice (producto)
 
@@ -115,6 +115,20 @@ Sale de los documentos del proyecto: la lista de salida del plan v0.3, el backlo
 | **No capturar números nuevos en vivo** (hace solicitudes reales a los portales) | Regla de la demo | — |
 | Material de mano (una página con la dirección y un QR) | **Antes del summit** | Sí |
 
+### F. Sugerencias del equipo (se llenan en la sesión)
+
+**Tarea previa, 5 minutos por persona, antes de las 5:00 p. m.:** abre la beta (`congreso.datalexlab.com`), búscate un proyecto que te interese, síguelo y mira «Estado de los datos». Anota **1 a 3 sugerencias**: algo que te confundió, que echaste de menos o que cambiarías. **No hace falta ser programador.**
+
+| Quién | Sugerencia | Por qué importa (para el summit o para la UTL) | Etiqueta (se decide en la sesión) |
+| --- | --- | --- | --- |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+| | | | |
+
+**Cómo se tratan:** cada sugerencia se lee en voz alta, se pregunta «¿cambia el alcance?» (si sí, va a «Después») y se le pone una de las cuatro etiquetas. Lo de producto o legal lo decide Juan Pablo.
+
 ---
 
 ## 6. Reglas de la noche
@@ -139,7 +153,7 @@ Sale de los documentos del proyecto: la lista de salida del plan v0.3, el backlo
 
 | # | Qué | Quién |
 | --- | --- | --- |
-| 1 | Quién programa y quién no entre las otras 3 personas | Juan Pablo |
+| 1 | Quién programa y quién no entre las otras 3 personas, y que **cada persona traiga sus sugerencias** (tarea previa de §5F) | Juan Pablo |
 | 2 | **Dueño del producto:** quién es y qué decisiones le corresponden | Juan Pablo |
 | 3 | **Fecha, formato y audiencia del GovTech Summit** | Juan Pablo |
 | 4 | Si hay un **celular real** y un lector de pantalla para probar | Juan Pablo |
