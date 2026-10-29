@@ -15,7 +15,7 @@ Operador Legislativo (congreso.datalexlab.com). Beta pública: **lunes 2-nov** (
 | Pregunta | Respuesta |
 | --- | --- |
 | **Qué método** | **Sprint de una sola sesión** (Scrum-lite) con **tablero Kanban** y límite de trabajo en curso. Un objetivo por sesión, tareas pequeñas con prueba primero, revisiones cortas cada 30 minutos y un cierre con demo y retro. **[P]** |
-| **Quién decide** | El **Product Lead** (Juan Pablo López Mejía) es el dueño del producto: decide alcance, textos y riesgos, y **es el único que autoriza push y deploy** **[V]**. |
+| **Quién decide** | El **Product Lead** (Juan Pablo López Mejía) **diseñó el producto pero no es su dueño** **[V]**. Por la regla vigente del proyecto decide alcance, textos y riesgos y **es el único que autoriza push y deploy** **[V]**. El **dueño del producto es otra persona [?]**: hay que confirmar qué decisiones le corresponden (alcance, textos legales, despliegue). |
 | **Qué se puede tocar** | Solo corrección, calidad, pruebas, robustez y documentación. **Nada es función nueva** **[V]**. |
 | **Qué nunca se hace** | Desplegar, tocar hPanel, `/interno/*`, MariaDB real, tokens, textos legales, el límite por IP o el esquema SQL (§7). |
 | **Cuándo está «hecho»** | Cuando cumple la **definición de hecho** de §5, que incluye la prueba que fallaba y ahora pasa. |
@@ -30,7 +30,7 @@ Operador Legislativo (congreso.datalexlab.com). Beta pública: **lunes 2-nov** (
 2. **Prueba primero.** Para cada cambio, la prueba que falla antes del arreglo y pasa después. Si no se puede probar, se dice por qué **[V]** (guía, §10).
 3. **Lo pequeño y entregable gana a lo grande y a medias.** Tareas de 30 a 90 minutos, una rama por tarea, commits pequeños.
 4. **La seguridad es parte de «hecho», no un paso aparte.** Sin secretos en ningún sitio, sin producción, sin MariaDB real.
-5. **Decisiones al dueño, sin bloquear al equipo.** Si una tarea necesita decisión y no llega, se **parquea** y se pasa a la siguiente; nadie decide por el Product Lead.
+5. **Decisiones a quien corresponde, sin bloquear al equipo.** Si una tarea necesita decisión y no llega, se **parquea** y se pasa a la siguiente; nadie decide por el Product Lead.
 6. **Se muestra lo que se sabe y lo que no.** Lo no verificado se marca como tal en el commit, el tablero y el cierre, igual que en los informes del proyecto.
 7. **Ritmo humano.** Rotaciones, pausas y un cierre puntual. La beta se abre el lunes: nadie debe llegar cansado a la verificación del viernes.
 
@@ -40,7 +40,9 @@ Operador Legislativo (congreso.datalexlab.com). Beta pública: **lunes 2-nov** (
 
 | Rol | Quién | Qué hace |
 | --- | --- | --- |
-| **Dueño del producto** | Product Lead | Prioriza, responde las decisiones, acepta o rechaza el trabajo en la demo, autoriza **cada** push y deploy («solo `main`» o «`main` y `deploy`») **[V]**. |
+| **Product Lead** (diseñó el producto) | Juan Pablo López Mejía | Prioriza, responde las decisiones, acepta o rechaza el trabajo en la demo, autoriza **cada** push y deploy («solo `main`» o «`main` y `deploy`») por la regla vigente **[V]**. |
+| **Dueño del producto** | **[?]** | Persona distinta del Product Lead. Si hay una decisión de alcance, textos legales o despliegue que le corresponda, se le lleva por el Product Lead; el equipo **no la asume** |
+| **Participantes que no programan** | **[?]** (no todos programan) | Hacen **tareas sin código** (§5 y el plan de la noche): recorrido como usuario, verificación de datos contra el portal, revisión de textos, pasada de accesibilidad con dispositivos reales, guía de uso. Pueden ser **navegante de producto** de un programador |
 | **Facilitador** | Líder técnico **[P]** | Lleva el tiempo, mantiene el tablero, protege el alcance, resuelve conflictos de archivos (§6), no programa en la sesión. |
 | **Integrador** | Una persona fija, distinta del facilitador **[P]** | Recibe las ramas listas, corre las suites completas, resuelve conflictos y deja un `main` verde **solo cuando el Product Lead lo autoriza**. |
 | **Parejas A, B y C** | Datos, servidor y web, como en el backlog **[V]** | Cada pareja: **conductor** (teclado) y **navegante** (piensa, lee, vigila la seguridad). Se cambian cada **25 minutos**. |
@@ -108,6 +110,8 @@ Una tarea está **hecha** cuando cumple **todo** lo siguiente:
 | 7 | **Web:** accesibilidad básica | Teclado y foco, textos veraces, el color no es el único canal; a 375 px sin desborde |
 | 8 | **Documentación mínima** | El mensaje del commit y la tarjeta dicen qué cambió, qué toca en producción y **qué no se verificó** |
 | 9 | **Revisión cruzada** | El navegante de **otra** pareja lee el diff y firma en la tarjeta |
+
+**Para tareas sin código** (recorrido como usuario, verificación de datos, revisión de textos, guía de uso, pasada de accesibilidad) la definición de hecho es distinta: (1) el **entregable existe** como documento, tabla o lista en el repositorio o en el tablero; (2) cada hallazgo trae **evidencia** (captura sin datos de personas, dirección de la pantalla, pasos para repetirlo, o el dato del portal y el de la plataforma lado a lado); (3) lo que **no se pudo comprobar** está escrito; (4) una segunda persona lo leyó; (5) las **propuestas de redacción** quedan marcadas como propuestas: las decide el Product Lead (o el dueño del producto, si le corresponde).
 
 Si algo no se pudo comprobar (por ejemplo, un layout que jsdom no mide), la tarjeta pasa a «Hecha» **solo si** la limitación queda escrita y el Product Lead la acepta.
 
@@ -191,7 +195,7 @@ Se miden para aprender, no para evaluar personas.
 
 ## 10. Hackathon
 
-**Fecha, duración y participantes [V] (29-oct):** hoy jueves 29-oct, de 5 p. m. a 12 a. m., con 5 personas (Juan Pablo López Mejía facilita y es el dueño del producto; David Balcázar integra; 3 desarrolladores). La agenda y el reparto concretos están en [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md). El diseño siguiente funciona con **medio día (≈ 4 h 30)** o **un día (≈ 7 h)**; solo cambia cuántas rondas caben. El hackathon usa **las mismas reglas de §1 a §9**: la diferencia es que hay **pistas temáticas**, **demo con criterios** y la posibilidad de **estudios exploratorios (spikes)** que no se integran antes de abrir.
+**Fecha, duración y participantes [V] (29-oct):** hoy jueves 29-oct, de 5 p. m. a 12 a. m., con 5 personas (Juan Pablo López Mejía facilita y es el Product Lead (diseñó el producto; el dueño del producto está por confirmar); David Balcázar integra; 3 desarrolladores). La agenda y el reparto concretos están en [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md). El diseño siguiente funciona con **medio día (≈ 4 h 30)** o **un día (≈ 7 h)**; solo cambia cuántas rondas caben. El hackathon usa **las mismas reglas de §1 a §9**: la diferencia es que hay **pistas temáticas**, **demo con criterios** y la posibilidad de **estudios exploratorios (spikes)** que no se integran antes de abrir.
 
 ### Objetivo del hackathon **[P]**
 
@@ -355,7 +359,7 @@ Pegado desde el backlog y el estado posterior. Se actualiza en cada pulso.
 | # | Qué | Quién lo fija |
 | --- | --- | --- |
 | 1 | ~~Fecha, duración y participantes del hackathon~~ **Resuelto el 29-oct:** jueves 29-oct, 5 p. m. a 12 a. m., 5 personas; la sesión de pair del backlog se funde con el hackathon | Product Lead |
-| 2 | ~~Facilitador e integrador~~ **Resuelto el 29-oct:** facilitador Juan Pablo López Mejía (que también es el dueño del producto); integrador David Balcázar | Product Lead |
+| 2 | ~~Facilitador e integrador~~ **Resuelto el 29-oct:** facilitador Juan Pablo López Mejía (que también es el Product Lead; el dueño del producto está por confirmar); integrador David Balcázar | Product Lead |
 | 3 | Si habrá **dispositivos reales** y lector de pantalla (NVDA y VoiceOver) para la pasada de accesibilidad | Product Lead |
 | 4 | La **frase de «Descargas»** de T-11 y la política de `robots.txt` | Product Lead |
 | 5 | Si el tablero va en un **GitHub Project** o en un documento compartido | Product Lead |
