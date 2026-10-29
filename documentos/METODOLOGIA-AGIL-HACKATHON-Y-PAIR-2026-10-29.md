@@ -56,11 +56,11 @@ Sirve igual para quien programa y para quien no: **cada oportunidad se resuelve 
 
 | Rol | Quién esta noche | Qué hace |
 | --- | --- | --- |
-| **Facilita y decide** | Juan Pablo López Mejía (Product Lead; **diseñó el producto pero no es su dueño**) | Lleva el tiempo, modera la puntuación y decide lo de producto y lo legal. **Autoriza cada push y deploy** por la regla vigente del proyecto |
-| **Integra** | David Balcázar | Recibe lo hecho, corre las pruebas y deja `main` en orden. **Empuja solo con el «autorizado» de Juan Pablo** |
-| **Hace** | Las otras 3 personas | Resuelven oportunidades. **Quien programa** conduce el código; **quien no programa** hace revisión, redacción, pruebas en pantalla o trámites, y puede ser **navegante de producto** de un programador |
+| **Facilita, decide y programa** | Juan Pablo López Mejía (Product Lead; **diseñó el producto pero no es su dueño**) | Modera la puntuación y decide lo de producto y lo legal; **programa en pareja con David**. **Autoriza cada push y deploy** por la regla vigente del proyecto |
+| **Programa e integra** | David Balcázar | Programa en pareja con Juan Pablo, corre las pruebas y deja `main` en orden. **Empuja solo con el «autorizado» de Juan Pablo**. Quien escribe código no fusiona su propia rama sin que el otro la haya leído |
+| **Revisan** | Las otras 3 personas (no programan) | Resuelven las oportunidades **sin código**: recorrido como usuario, verificación de datos, pruebas en el celular real, textos, guía de uso y plan B. Cada una puede ser **navegante de producto** de la pareja que programa |
 
-El **dueño del producto [?]** es otra persona: lo que le corresponda se le consulta aparte. El equipo no decide por él.
+El **dueño del producto es Dara** **[V]**: lo que le corresponda a Dara se le consulta aparte; qué decisiones le corresponden **[?]**. El equipo no decide por Dara.
 
 ---
 

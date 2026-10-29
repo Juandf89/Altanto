@@ -1,8 +1,8 @@
 # Informe: qué falta de la beta — 29-oct-2026
 
-Operador Legislativo / «Altanto» (congreso.datalexlab.com). Preparado el **jueves 29-oct-2026** para el hackathon de esta noche y para dejar la beta lista para el **GovTech Summit** de Bogotá (primera semana de noviembre; fecha y formato **[?]**). Apertura pública de la beta: **lunes 2-nov** (festivo). Último día hábil: **viernes 30-oct**.
+Operador Legislativo / «Altanto» (congreso.datalexlab.com). Preparado el **jueves 29-oct-2026** para el hackathon de esta noche y para dejar la beta lista para el **GovTech Summit** de Bogotá (**martes 3 y miércoles 4 de noviembre de 2026** **[V]**; formato y audiencia **[?]**). Apertura pública de la beta: **lunes 2-nov** (festivo). Último día hábil: **viernes 30-oct**.
 
-**Marcas:** **[V]** comprobado hoy en producción, en el repositorio o en GitHub · **[D]** tomado de un documento del proyecto, no re-verificado hoy · **[S]** suposición del redactor · **[?]** dato que falta. **Los puntajes y las etiquetas «Hoy / Antes del summit / Después» son propuestas:** el grupo las decide esta noche ([backlog de oportunidades](BACKLOG-OPORTUNIDADES-GOVTECH-2026-10-29.md)). Las decisiones de producto y legales las toma Juan Pablo López Mejía (Product Lead; diseñó el producto pero no es su dueño; el **dueño del producto es otra persona [?]**).
+**Marcas:** **[V]** comprobado hoy en producción, en el repositorio o en GitHub · **[D]** tomado de un documento del proyecto, no re-verificado hoy · **[S]** suposición del redactor · **[?]** dato que falta. **Los puntajes y las etiquetas «Hoy / Antes del summit / Después» son propuestas:** el grupo las decide esta noche ([backlog de oportunidades](BACKLOG-OPORTUNIDADES-GOVTECH-2026-10-29.md)). Las decisiones de producto y legales las toma Juan Pablo López Mejía (Product Lead; diseñó el producto pero no es su dueño; el **dueño del producto es Dara** **[V]**; qué decisiones le corresponden **[?]**).
 
 ---
 
@@ -20,12 +20,12 @@ Operador Legislativo / «Altanto» (congreso.datalexlab.com). Preparado el **jue
 **Los siete puntos que más pesan antes del summit:**
 
 1. **Nombre «Altanto»:** está en producción pero **no está validado legal ni comercialmente** (SRS OQ-18), y los textos legales publicados siguen diciendo «Operador Legislativo». Hay que decidir el nombre y alinear ambos **[V]**.
-2. **Probar con personas:** celular real y lector de pantalla **no se han probado**. Solo hay herramientas automáticas **[D]**.
+2. **Probar con personas:** celular real y lector de pantalla **no se han probado**; solo hay herramientas automáticas **[D]**. **Ya hay un celular real [V]**: se puede cerrar esta noche (un iPhone trae VoiceOver y un Android, TalkBack).
 3. **Límite de 60 consultas por minuto por IP:** en una sala o un stand todos comparten una IP; se agota en la demo **[D]**.
 4. **Respuestas de Hostinger** (copias, logs, CDN, acuerdo de datos): sin respuesta; los textos legales dependen de ellas **[D]**.
 5. **Calidad del dato visible:** 82 % de los proyectos en «primer debate», 46 sin comisión, documentos de la Cámara con nombres de archivo, jerga interna en `/docs` **[V]**.
 6. **Seguridad:** Dependabot desactivado en GitHub, sin protección de rama y el token de las tareas expuesto en capturas y sin rotar **[V/D]**.
-7. **El summit mismo:** fecha, formato y audiencia sin confirmar, guion pensado para otra audiencia y sin plan B sin internet **[?]**.
+7. **El summit mismo:** es el **3 y 4 de noviembre** **[V]**; faltan formato y audiencia, el guion está pensado para otra audiencia y no hay plan B sin internet **[?]**. **El lunes 2 es festivo y no hay corrida**: los datos del summit son los de la corrida del martes 3 a las 7:00.
 
 ---
 
@@ -78,7 +78,7 @@ Cada fila trae la **etiqueta sugerida** (Hoy · Antes del summit · Después), q
 | # | Decisión | Por qué importa | Etiqueta |
 | --- | --- | --- | --- |
 | D-1 | **Nombre «Altanto»**: ¿se queda o se vuelve a «Operador Legislativo»? Alinear la web, los textos legales y la marca. Hoy el nombre visible y los textos no coinciden **[V]** | Un nombre sin validar en una vitrina pública; el texto legal habla de otro nombre | **Antes del summit** |
-| D-2 | **Quién es el dueño del producto** y qué decisiones le corresponden (alcance, textos legales, despliegue) **[?]** | El proyecto asume que Juan Pablo decide y autoriza; si no es así, hay que ajustarlo | **Hoy** |
+| D-2 | **El dueño del producto es Dara** **[V]**: ¿qué decisiones le corresponden a Dara (nombre «Altanto», textos legales, despliegue)? **[?]** | El proyecto asume que Juan Pablo decide y autoriza; hay que confirmar qué se lleva a Dara y cuándo | **Hoy** |
 | D-3 | **Redacción de las etapas** («radicado», «primer debate»): 82 % en la misma etapa | Puede inducir a error | **Hoy** (O-02) |
 | D-4 | **Frase de «Descargas»** de la API y quitar la jerga de `/docs` | La documentación pública habla en clave interna | **Hoy** (O-05) |
 | D-5 | **Cupo de consultas en el summit:** subir `OL_LIMITE_GENERAL` y `OL_LIMITE_COSTOSO` solo ese día (variables de hPanel; requiere reiniciar) | Una sala comparte una IP | **Antes del summit** (O-14) |
@@ -86,7 +86,7 @@ Cada fila trae la **etiqueta sugerida** (Hoy · Antes del summit · Después), q
 | D-7 | **Riesgo asumido de las fuentes:** el raspado diario de la Cámara está en tensión con sus términos de uso; la exportación está habilitada por decisión del 26-oct | Ninguna fuente es «claramente permitida» **[D]** | Recordar; carta de confirmación opcional |
 | D-8 | **Token de las tareas:** rotar o aceptar el riesgo de la exposición | Visible en dos capturas | **Antes del summit** (O-16) |
 | D-9 | **Indexación:** hoy `robots.txt` permite indexar. ¿Se quiere en la beta? | Decidido por defecto, no por elección | **Antes del summit** |
-| D-10 | Fecha, formato y audiencia del summit | Define el guion y el plan B | **Hoy** |
+| D-10 | **Formato y audiencia del summit** (la fecha es el 3 y 4 de noviembre **[V]**) | Define el guion y el plan B | **Hoy** |
 
 ### 3.2 Producto y contenido
 
@@ -122,7 +122,7 @@ Cada fila trae la **etiqueta sugerida** (Hoy · Antes del summit · Después), q
 
 | Punto | Estado | Etiqueta |
 | --- | --- | --- |
-| **Celular real y lector de pantalla (NVDA, VoiceOver):** nunca probados **[D]**; solo axe-core (0 violaciones en 10 a 14 rutas) | La brecha de la lista de salida; **no la puede cerrar una herramienta** | **Hoy** (O-11) |
+| **Celular real y lector de pantalla (VoiceOver o TalkBack, y NVDA si hay computador):** nunca probados **[D]**; solo axe-core (0 violaciones en 10 a 14 rutas). **Hay celular real [V]** | La brecha de la lista de salida; **no la puede cerrar una herramienta**; la cierra una persona del equipo esta noche | **Hoy** (O-11) |
 | **T-08:** ficha de la Cámara a 375 px con nombres largos de documento (desborde de 45 px en QA) **[D]** | Posiblemente ya mitigado por el rediseño; comprobar | **Hoy** (O-12) |
 | **T-09:** prueba de la ficha ante un 429 de `/documentos` **[D]** | Falta la prueba | **Hoy** (O-13) |
 | **Landmark de búsqueda en `/`** (informe de accesibilidad) **[D]** | Rediseño; mejor después | **Después** |
@@ -177,7 +177,7 @@ Cada fila trae la **etiqueta sugerida** (Hoy · Antes del summit · Después), q
 
 | Punto | Estado | Etiqueta |
 | --- | --- | --- |
-| **Fecha, formato y audiencia** (¿stand, escenario, panel?) | **[?]** | **Hoy** |
+| **Formato y audiencia** (¿stand, escenario, panel?) | **[?]**; la fecha es el **3 y 4 de noviembre** **[V]** | **Hoy** |
 | **Conexión en el lugar:** Wi-Fi inestable; plan B con capturas o video | No existe | **Antes del summit** |
 | **Un solo presentador** y datos públicos solo de lectura; **no capturar números nuevos en vivo** (hace solicitudes reales a los portales) **[D]** | Regla de la demo | Regla |
 | **Material de mano:** dirección y QR | No existe | **Antes del summit** (O-21) |
@@ -194,7 +194,7 @@ Cada fila trae la **etiqueta sugerida** (Hoy · Antes del summit · Después), q
 | **Vie 30-oct** | Último día hábil. Integración (David) y, si Juan Pablo lo autoriza, **deploy por la mañana después de la corrida de las 7:00**; comprobación de `/health`, `estado-datos` y vulnerabilidades |
 | **Sáb 31 – dom 1** | Sin trabajo programado |
 | **Lun 2-nov** | Festivo; apertura pública de la beta |
-| **Mar 3 – vie 6** | Semana del summit **[?]**: congelamiento unos días antes, comprobación el día anterior, plan B listo |
+| **Mar 3 y mié 4-nov** | **GovTech Summit [V].** Congelamiento total del despliegue desde el domingo 1; la corrida de las 7:00 de cada día carga los datos que se muestran; el lunes 2 (festivo) no hay corrida; se mira `estado-datos` antes de salir al evento; plan B listo |
 | **Después del summit** | Retro; planificar la segunda entrega con el mismo backlog de oportunidades |
 
 ---

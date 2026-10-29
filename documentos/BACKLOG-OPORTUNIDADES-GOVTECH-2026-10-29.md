@@ -1,8 +1,8 @@
 # Backlog de oportunidades — beta lista para el GovTech Summit
 
-Operador Legislativo (congreso.datalexlab.com) · hackathon del **jueves 29-oct-2026, 5 p. m. a 12 a. m.** · GovTech Summit en Bogotá, primera semana de noviembre (fecha y formato **[?]**). Cómo se usa: [METODOLOGIA-AGIL-HACKATHON-Y-PAIR-2026-10-29.md](METODOLOGIA-AGIL-HACKATHON-Y-PAIR-2026-10-29.md) y [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md).
+Operador Legislativo (congreso.datalexlab.com) · hackathon del **jueves 29-oct-2026, 5 p. m. a 12 a. m.** · GovTech Summit en Bogotá, **martes 3 y miércoles 4 de noviembre de 2026** (formato y audiencia **[?]**). Cómo se usa: [METODOLOGIA-AGIL-HACKATHON-Y-PAIR-2026-10-29.md](METODOLOGIA-AGIL-HACKATHON-Y-PAIR-2026-10-29.md) y [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md).
 
-**Marcas:** **[P]** propuesta del redactor: el grupo la **re-puntúa y decide** en la sesión; **[?]** dato que falta. Las decisiones de producto y legales son de Juan Pablo López Mejía (Product Lead).
+**Marcas:** **[P]** propuesta del redactor: el grupo la **re-puntúa y decide** en la sesión; **[?]** dato que falta. Las decisiones de producto y legales son de Juan Pablo López Mejía (Product Lead; diseñó el producto pero no es su dueño; **el dueño del producto es Dara**).
 
 ---
 
@@ -98,8 +98,8 @@ Antes de empezar se escribe **una línea**, no una tarea larga:
 
 | # | Qué | Quién |
 | --- | --- | --- |
-| 1 | Fecha, formato y audiencia del GovTech Summit | Juan Pablo |
-| 2 | Quién programa y quién no entre las otras 3 personas | Juan Pablo |
-| 3 | Quién es el **dueño del producto** y qué decisiones le corresponden | Juan Pablo |
-| 4 | Si hay celular real y lector de pantalla para O-11 | Juan Pablo |
+| 1 | **Formato y audiencia** del GovTech Summit (la fecha ya está: **3 y 4 de noviembre**) | Juan Pablo |
+| 2 | ~~Quién programa~~ **Resuelto:** Juan Pablo y David; las otras 3 personas hacen las oportunidades «Sin código» | — |
+| 3 | **Qué decisiones le corresponden a Dara**, dueño del producto (nombre «Altanto», textos legales, despliegue) | Juan Pablo |
+| 4 | ~~Celular real~~ **Resuelto:** hay. Falta el modelo (VoiceOver en iPhone, TalkBack en Android) para O-11 | Juan Pablo |
 | 5 | Si el tablero va en GitHub Project o en este documento | Juan Pablo |
