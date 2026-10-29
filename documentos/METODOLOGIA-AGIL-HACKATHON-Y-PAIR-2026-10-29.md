@@ -4,6 +4,8 @@ Operador Legislativo (congreso.datalexlab.com). Beta pública: **lunes 2-nov** (
 
 **Para qué sirve este documento:** que el equipo trabaje en la sesión de pair y en el hackathon con las mismas reglas, un tablero, tiempos claros, una definición común de «hecho» y un cierre que alimente el siguiente handoff. Parte de [BACKLOG-PAIR-PROGRAMMING-2026-10-29.md](BACKLOG-PAIR-PROGRAMMING-2026-10-29.md) y de [GUIA-ARRANQUE-PAIR-PROGRAMMING-2026-10-29.md](GUIA-ARRANQUE-PAIR-PROGRAMMING-2026-10-29.md) (que no se repiten aquí) y del estado de la beta del 29-oct (producción, `main` y `deploy` en `e934d27`; servidor 216 pruebas, web 99).
 
+**Plan concreto de esta noche (jueves 29-oct, 5 p. m. a 12 a. m., 5 personas):** [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md). Este documento es el método general; el plan trae la agenda, el reparto y la integración de esa noche.
+
 **Marcas:** **[V]** verificado en los documentos o en el repositorio el 29-oct; **[P]** propuesta del redactor, el equipo la confirma al empezar; **[?]** dato que no tengo y el Product Lead debe fijar.
 
 ---
@@ -189,7 +191,7 @@ Se miden para aprender, no para evaluar personas.
 
 ## 10. Hackathon
 
-**Fecha, duración y participantes: [?]** — **el Product Lead los confirma**. El diseño siguiente funciona con **medio día (≈ 4 h 30)** o **un día (≈ 7 h)**; solo cambia cuántas rondas caben. El hackathon usa **las mismas reglas de §1 a §9**: la diferencia es que hay **pistas temáticas**, **demo con criterios** y la posibilidad de **estudios exploratorios (spikes)** que no se integran antes de abrir.
+**Fecha, duración y participantes [V] (29-oct):** hoy jueves 29-oct, de 5 p. m. a 12 a. m., con 5 personas (Juan Pablo López Mejía facilita y es el dueño del producto; David Balcázar integra; 3 desarrolladores). La agenda y el reparto concretos están en [PLAN-HACKATHON-2026-10-29.md](PLAN-HACKATHON-2026-10-29.md). El diseño siguiente funciona con **medio día (≈ 4 h 30)** o **un día (≈ 7 h)**; solo cambia cuántas rondas caben. El hackathon usa **las mismas reglas de §1 a §9**: la diferencia es que hay **pistas temáticas**, **demo con criterios** y la posibilidad de **estudios exploratorios (spikes)** que no se integran antes de abrir.
 
 ### Objetivo del hackathon **[P]**
 
@@ -324,7 +326,7 @@ Pegado desde el backlog y el estado posterior. Se actualiza en cada pulso.
 | Día | Qué | Quién |
 | --- | --- | --- |
 | **Mié 28-oct, 18:00** | Congelamiento de despliegues y de alcance | Equipo |
-| **Jue 29-oct** | Demo de la beta, pair programming **[?]** y hackathon **[?]** (todo en ramas; nada a `deploy`) | Todos |
+| **Jue 29-oct** | Hackathon de 5 p. m. a 12 a. m. **[V]** (todo en ramas; nada a `deploy`) | Todos |
 | **Jue 29, noche, o vie 30** | **Ventana de integración y de despliegue**: el integrador deja `main` verde; el Product Lead decide qué se despliega, con «`main` y `deploy`» explícito. **Fuera de 6:55 a 7:10 de Bogotá** y con `estado-datos` sin corrida en curso | Product Lead, integrador |
 | **Vie 30-oct** | Último día hábil: verificación (`/health`, `estado-datos`, pestaña de vulnerabilidades de hPanel, workflow de las 8:00) | Product Lead |
 | **Sáb 31 y dom 1** | Sin trabajo programado | — |
@@ -352,8 +354,8 @@ Pegado desde el backlog y el estado posterior. Se actualiza en cada pulso.
 
 | # | Qué | Quién lo fija |
 | --- | --- | --- |
-| 1 | **Fecha, duración y participantes del hackathon**, y si la sesión de pair del backlog sigue el 29-oct o se funde con él | Product Lead |
-| 2 | Quién es el **facilitador** y quién el **integrador** (propongo el líder técnico y una persona distinta) | Product Lead |
+| 1 | ~~Fecha, duración y participantes del hackathon~~ **Resuelto el 29-oct:** jueves 29-oct, 5 p. m. a 12 a. m., 5 personas; la sesión de pair del backlog se funde con el hackathon | Product Lead |
+| 2 | ~~Facilitador e integrador~~ **Resuelto el 29-oct:** facilitador Juan Pablo López Mejía (que también es el dueño del producto); integrador David Balcázar | Product Lead |
 | 3 | Si habrá **dispositivos reales** y lector de pantalla (NVDA y VoiceOver) para la pasada de accesibilidad | Product Lead |
 | 4 | La **frase de «Descargas»** de T-11 y la política de `robots.txt` | Product Lead |
 | 5 | Si el tablero va en un **GitHub Project** o en un documento compartido | Product Lead |
