@@ -3,6 +3,10 @@
 29-oct-2026. Cambio 1 de la sesión del Opportunity Backlog: «Mi seguimiento» muestra el **objeto** del proyecto, que es el
 **artículo 1 del texto radicado** (lo que sigue a «DECRETA:»), recortado a 1.500 caracteres. No se guarda el PDF ni su texto.
 
+**Criterio del Product Lead (29-oct):** el proyecto de ley es un documento público; la plataforma solo guarda el texto del objeto
+y lo entrega en JSON (`GET /v1/proyectos/{id}/estado`) para disponibilizar la información, sin copia del documento. Es coherente
+con la frase de los textos legales «No guardamos copias de los documentos».
+
 ## Dónde corre
 
 - **Tarea «objetos»** (`servidor/tareas/objetos.mjs`). Corre **al final de la corrida diaria**, después de los estados y los
