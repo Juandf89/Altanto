@@ -10,7 +10,7 @@ import { repararNombresDeComision, repararNumerosDeGaceta } from "./datos/repara
 import { crearCache } from "./cache.mjs";
 import { construirFuentes, fetcherDesde } from "./raspador/fuentes.mjs";
 import { anonimizar } from "./tareas/anonimizar.mjs";
-import { crearTareaProgramada } from "./tareas/tarea_programada.mjs";
+import { crearTareaObjetos, crearTareaProgramada } from "./tareas/tarea_programada.mjs";
 import { recolectarMedios } from "./tareas/medios.mjs";
 import { cargarCatalogo } from "./medios/catalogo.mjs";
 
@@ -78,6 +78,7 @@ async function recolectarMediosSeguro() {
 const tareas = {
   anonimizar: () => anonimizar(db, { dias: config.ipAnonimizarDias }),
   programada: crearTareaProgramada({ db, config, fuentes, anonimizarSeguro, recolectarMediosSeguro }),
+  objetos: crearTareaObjetos({ db, config, fuentes }),
 };
 
 const app = crearApp({ config, db, cache, fuentes, tareas });

@@ -56,7 +56,7 @@ export async function abrirSegunEntorno(env = process.env) {
  * Columnas agregadas después de la primera carga. CREATE TABLE IF NOT EXISTS no las agrega a una tabla que ya existe, así que se
  * añaden aquí, de forma que se pueda repetir. `proyecto.objeto` (29-oct-2026): texto del objeto del proyecto; NULL = aún no
  * se ha leído su ficha; '' = se leyó y el portal no lo informa. `objeto_fuente`: 'portal' (campo del portal), 'pdf' (artículo 1 del
- * texto radicado), 'no_legible' (el PDF es un escaneo o no trae articulado; no se repite) o 'grande:N' (superaba N MB).
+ * texto radicado) o 'no_legible' (el PDF es un escaneo o no trae articulado; no se repite). Los decide tareas/objetos.mjs.
  */
 async function agregarColumnasNuevas(db) {
   if (db.motor === "mysql") {

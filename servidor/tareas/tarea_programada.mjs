@@ -7,6 +7,7 @@
 
 import { esDiaHabil, extrasDesde } from "../festivos.mjs";
 import { hoyBogota } from "../tiempo.mjs";
+import { rellenarObjetos } from "./objetos.mjs";
 import { ejecutarTodo } from "./programada.mjs";
 
 /**
@@ -17,10 +18,12 @@ import { ejecutarTodo } from "./programada.mjs";
  * @param {Function} [deps.anonimizarSeguro]   se espera antes de decidir si hoy se corre
  * @param {Function} [deps.recolectarMediosSeguro]  al final de una corrida de todas las fuentes
  * @param {Function} [deps.ejecutar]           ejecutarTodo (pruebas)
+ * @param {Function} [deps.objetos]            rellenarObjetos (pruebas)
  * @returns {(opciones: {fuente?: string|null, maxPaginas?: number|null, maxSegundos?: number|null}) => Promise<string>}
  *   la tarea; devuelve una palabra que dice qué pasó: «omitida», «sin fuentes» o «corrió».
  */
-export function crearTareaProgramada({ db, config, fuentes, anonimizarSeguro = async () => {}, recolectarMediosSeguro = async () => {}, ejecutar = ejecutarTodo, ahora = () => new Date(), registro = console }) {
+export function crearTareaProgramada({ db, config, fuentes, anonimizarSeguro = async () => {}, recolectarMediosSeguro = async () => {}, ejecutar = ejecutarTodo, objetos = rellenarObjetos, ahora = () => new Date(), registro = console }) {
+  const objetosSeguro = crearTareaObjetos({ db, config, fuentes, objetos, registro });
   return async ({ fuente = null, maxPaginas = null, maxSegundos = null } = {}) => {
     await anonimizarSeguro(); // la anonimización corre todos los días, también en los que la corrida no trabaja
     const hoy = hoyBogota(ahora());
@@ -36,11 +39,38 @@ export function crearTareaProgramada({ db, config, fuentes, anonimizarSeguro = a
     registro.log(`[tareas] programada: inicia (${Object.keys(elegidas).join(", ")}${maxSegundos ? `, tope ${maxSegundos} s` : ""}).`);
     const resultados = await ejecutar(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000, ahora, registro });
     for (const r of resultados) {
-      // El resumen de la lectura del objeto (PDF) va en la misma línea: sin él, desde el log no se sabe si la función está encendida.
-      const pdf = r.objetoPdf ? ` objeto_pdf=${Object.entries(r.objetoPdf).map(([k, v]) => `${k}:${v}`).join(",")}` : " objeto_pdf=apagado";
-      registro.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})${pdf}`);
+      registro.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})`);
     }
-    if (!fuente) await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
+    if (!fuente) {
+      await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
+      await objetosSeguro(); // al final: los estados y los medios ya quedaron listos
+    }
     return "corrió";
+  };
+}
+
+/**
+ * La tarea «objetos» (también POST /interno/tareas/objetos): lee el objeto de los proyectos desde su texto radicado. Apagada
+ * salvo OL_OBJETO_DESDE_PDF=1. Nunca lanza: un fallo aquí no puede estropear la corrida que la precede. Deja una línea en el log.
+ */
+export function crearTareaObjetos({ db, config, fuentes, objetos = rellenarObjetos, registro = console }) {
+  return async ({ maxSegundos = null } = {}) => {
+    if (!config.objetoDesdePdf) {
+      registro.log("[tareas] objetos: apagada (OL_OBJETO_DESDE_PDF no está en 1).");
+      return "apagada";
+    }
+    try {
+      const r = await objetos(db, fuentes, {
+        max: config.objetoPdfPorCorrida,
+        maxMs: (maxSegundos || config.objetoPdfMinutos * 60) * 1000,
+        maxBytes: config.objetoPdfMaxMb * 1024 * 1024,
+        registro,
+      });
+      registro.log(`[tareas] objetos: intentos=${r.intentos} ok=${r.ok} no_legible=${r.no_legible} error=${r.error} pendientes=${r.pendientes} (${r.segundos} s)`);
+      return "corrió";
+    } catch (e) {
+      registro.error("[tareas] objetos: falló", e?.code || e?.name || "error");
+      return "falló";
+    }
   };
 }

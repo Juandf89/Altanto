@@ -104,7 +104,6 @@ export function registroProyecto(d) {
     titulo: obligatorio(d.titulo, "titulo"),
     // null = la ficha no se leyó; '' = se leyó y el portal no informa el objeto.
     objeto: d.objeto == null ? null : limpiar(d.objeto).slice(0, MAX_OBJETO),
-    objetoFuente: d.objetoFuente ?? null, // 'pdf' | 'no_legible' | 'grande:N' cuando se intentó leer el texto radicado
     autores: d.autores ?? [],
     comision: d.comision ?? null,
     estado: d.estado ?? null,

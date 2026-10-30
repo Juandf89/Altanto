@@ -316,28 +316,15 @@ test("corrida programada: la segunda vuelta no pide el detalle de lo que no camb
   assert.equal(Number(hitos.n), 4); // 193/26: 3 hitos; 298/26: radicación
 });
 
-test("corrida programada: el objeto se rellena en los proyectos ya cargados, con tope por corrida, sin marcarlos como actualizados", async () => {
+test("corrida programada: un proyecto sin objeto no hace pedir su ficha otra vez (el objeto lo busca la tarea «objetos»)", async () => {
   const db = await baseEnMemoria();
   const { fuente, fetcher } = senado({}, { soloDosDetalles: true });
   const opciones = { alcance: "en_tramite", baseline: true, ahora, registro: silencio };
-  const detalles = () => fetcher.pedidas.filter((u) => u.includes("get_detalle_pdly"));
   await ejecutarFuente(db, fuente, opciones);
-  // como estaban antes de que existiera la columna: sin objeto leído
-  await db.ejecutar("UPDATE proyecto SET objeto = NULL");
-
+  await db.ejecutar("UPDATE proyecto SET objeto = NULL, objeto_fuente = NULL");
   fetcher.pedidas.length = 0;
-  const r2 = await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
-  assert.equal(detalles().length, 1); // el tope: solo uno por corrida
-  assert.equal(r2.actualizados, 0); // leer el objeto no cambia la huella ni cuenta como actualización
-  assert.equal((await db.una("SELECT COUNT(*) AS n FROM cambio_proyecto")).n, 0);
-
-  fetcher.pedidas.length = 0;
-  await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
-  assert.equal(detalles().length, 1); // el otro
-  fetcher.pedidas.length = 0;
-  await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
-  assert.deepEqual(detalles(), []); // ya están todos: vuelve a no pedir nada
-  assert.equal((await db.una("SELECT COUNT(*) AS n FROM proyecto WHERE objeto IS NULL")).n, 0);
+  await ejecutarFuente(db, fuente, { ...opciones, baseline: false });
+  assert.deepEqual(fetcher.pedidas.filter((u) => u.includes("get_detalle_pdly") || /\.pdf$/i.test(u)), []);
 });
 
 test("Fetcher.post envía el formulario codificado, con robots y pausa como el GET", async () => {
