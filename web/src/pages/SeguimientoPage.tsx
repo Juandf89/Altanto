@@ -32,16 +32,11 @@ function Fila({
           {aOracion(s.titulo)}
         </Link>
       </h2>
-      {estado && (
+      {/* Solo cuando lo hay: muchos textos radicados son escaneos y no traen objeto (decisión del Product Lead, 29-oct). */}
+      {estado?.objeto && (
         <div className="mt-2.5 max-w-[68ch] text-sm">
           <p className="font-bold">Objeto del proyecto</p>
-          {estado.objeto ? (
-            <p className="parte mt-0.5 leading-relaxed">{aOracion(estado.objeto)}</p>
-          ) : (
-            <p className="mt-0.5 text-tinta-suave">
-              No disponible: aún no hemos leído el texto radicado, o es un documento escaneado del que no se puede extraer el texto.
-            </p>
-          )}
+          <p className="parte mt-0.5 leading-relaxed">{aOracion(estado.objeto)}</p>
         </div>
       )}
       <p className="mt-2 text-sm text-tinta-suave">

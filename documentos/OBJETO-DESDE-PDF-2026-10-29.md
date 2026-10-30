@@ -36,5 +36,6 @@ En **Runtime logs**, después de la corrida diaria:
 ## Límite conocido
 
 Casi todos los textos radicados recientes del Senado que se revisaron el 29-oct (314, 315, 316, 319 y 322/26) son **escaneos sin
-capa de texto**: sin OCR no se puede sacar su artículo 1, y «Mi seguimiento» lo dice. OCR en el hosting no es viable antes del
+capa de texto**: sin OCR no se puede sacar su artículo 1. «Mi seguimiento» muestra el objeto solo cuando lo hay (decisión del Product
+Lead del 29-oct: no se invierte más en cubrir los escaneos). OCR en el hosting no es viable antes del
 GovTech Summit (3 y 4 de noviembre).

@@ -281,7 +281,7 @@ describe("mi seguimiento", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Una ley" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
-  it("muestra el objeto del proyecto, o dice que aún no está disponible", async () => {
+  it("muestra el objeto del proyecto solo cuando lo hay", async () => {
     simularApi({
       [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: "Adicionar dos parágrafos al artículo 122 de la Ley 30 de 1992." } },
     });
@@ -292,7 +292,9 @@ describe("mi seguimiento", () => {
     primera.unmount();
     simularApi({ [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: null } } });
     verApp("/seguimiento");
-    expect(await screen.findByText(/No disponible: aún no hemos leído el texto radicado/)).toBeInTheDocument();
+    expect(await screen.findByText("Aprobado en primer debate")).toBeInTheDocument();
+    expect(screen.queryByText("Objeto del proyecto")).toBeNull();
+    expect(screen.queryByText(/No disponible/)).toBeNull();
   });
   it("lista vacía invita a buscar", () => {
     simularApi({});
