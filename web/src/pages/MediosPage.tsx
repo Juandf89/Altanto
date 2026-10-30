@@ -8,8 +8,8 @@ import { useApi } from "../lib/useApi";
 
 const TAMANO = 25;
 // Las siete comisiones constitucionales permanentes (Ley 3 de 1992, art. 2, modificado por la Ley 754 de 2002).
-// Cada una con el nombre por materia, resumido de las materias del art. 2 (mismas que `servidor/medios/temas.mjs`); redacción
-// del equipo, pendiente de revisión del Product Lead.
+// Cada una con el nombre por materia, resumido de las materias del art. 2 (mismas que `servidor/medios/temas.mjs`); revisado y
+// aprobado por el Product Lead el 29-oct-2026.
 const MATERIA_DE_COMISION: Record<string, string> = {
   "Comisión Primera": "Asuntos constitucionales y derechos",
   "Comisión Segunda": "Relaciones internacionales y defensa",
