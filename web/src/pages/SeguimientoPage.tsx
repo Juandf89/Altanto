@@ -39,7 +39,7 @@ function Fila({
             <p className="parte mt-0.5 leading-relaxed">{aOracion(estado.objeto)}</p>
           ) : (
             <p className="mt-0.5 text-tinta-suave">
-              Todavía no disponible: aún no hemos leído el texto de este proyecto o no se reconoce su articulado.
+              No disponible: aún no hemos leído el texto radicado, o es un documento escaneado del que no se puede extraer el texto.
             </p>
           )}
         </div>

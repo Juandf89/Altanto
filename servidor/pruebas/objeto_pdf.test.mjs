@@ -78,25 +78,25 @@ test("pdfDelTextoRadicado: el texto radicado del Senado o la primera publicació
   assert.equal(pdfDelTextoRadicado([d("Gaceta", "https://x.gov.co/g")]), null);
 });
 
-test("objetoDesdePdf: lee un PDF real de una página; sin articulado es «sin_texto»; una caída es «error» y un archivo enorme no se reintenta", async () => {
+test("objetoDesdePdf: lee un PDF real de una página; sin articulado es «no_legible»; una caída es «error» y uno que supera el tope es «grande»", async () => {
   const documentos = [{ tipo: "Texto radicado", url: "https://x.gov.co/a.pdf", titulo: "Texto radicado" }];
   const ok = await objetoDesdePdf({ get: async () => PDF_CON_OBJETO }, documentos);
   assert.equal(ok.estado, "ok");
   assert.equal(ok.objeto, "La presente ley regula el teletrabajo en zonas rurales y fija su regimen de seguridad social.");
 
   const sinArticulado = pdfConLineas(["Solo una carta sin articulado"]);
-  assert.equal((await objetoDesdePdf({ get: async () => sinArticulado }, documentos)).estado, "sin_texto");
+  assert.equal((await objetoDesdePdf({ get: async () => sinArticulado }, documentos)).estado, "no_legible");
   assert.equal((await objetoDesdePdf({ get: async () => Buffer.from("no es un pdf") }, documentos)).estado, "error");
   assert.equal((await objetoDesdePdf({ get: async () => { throw new Error("HTTP 503 en x"); } }, documentos)).estado, "error");
-  assert.equal((await objetoDesdePdf({ get: async () => { throw new Error("El archivo supera 100 bytes"); } }, documentos)).estado, "sin_texto");
-  assert.equal((await objetoDesdePdf({ get: async () => PDF_CON_OBJETO }, [{ tipo: "Gaceta", url: "https://x.gov.co/g" }])).estado, "sin_texto"); // sin PDF
+  assert.equal((await objetoDesdePdf({ get: async () => { throw new Error("El archivo supera 100 bytes"); } }, documentos)).estado, "grande");
+  assert.equal((await objetoDesdePdf({ get: async () => PDF_CON_OBJETO }, [{ tipo: "Gaceta", url: "https://x.gov.co/g" }])).estado, "no_legible"); // sin PDF
 });
 
 test("el objeto leído del PDF no lo pisa el campo del portal", () => {
   assert.deepEqual(objetoAGuardar({ objeto: "Del PDF", objeto_fuente: "pdf" }, { objeto: "Del portal" }), { objeto: "Del PDF", fuente: "pdf" });
   assert.deepEqual(objetoAGuardar({ objeto: "Del portal", objeto_fuente: "portal" }, { objeto: "Del PDF", objetoFuente: "pdf" }), { objeto: "Del PDF", fuente: "pdf" });
   assert.deepEqual(objetoAGuardar(null, { objeto: "Del portal" }), { objeto: "Del portal", fuente: "portal" });
-  assert.deepEqual(objetoAGuardar({ objeto: "Del portal", objeto_fuente: "portal" }, { objeto: "Del portal", objetoFuente: "sin_texto" }), { objeto: "Del portal", fuente: "sin_texto" });
+  assert.deepEqual(objetoAGuardar({ objeto: "Del portal", objeto_fuente: "portal" }, { objeto: "Del portal", objetoFuente: "no_legible" }), { objeto: "Del portal", fuente: "no_legible" });
   assert.deepEqual(objetoAGuardar(null, { objeto: null }), { objeto: null, fuente: null });
 });
 
@@ -151,7 +151,7 @@ test("corrida programada con la lectura del PDF encendida: guarda el artículo 1
   assert.deepEqual(pdfs(), []);
 });
 
-test("corrida programada: un PDF que no se pudo bajar se reintenta; uno sin articulado queda como «sin_texto» y no se repite", async () => {
+test("corrida programada: un PDF que no se pudo bajar se reintenta; uno sin articulado queda como «no_legible» y no se repite", async () => {
   const db = await baseEnMemoria();
   const { fuente, fetcher } = senadoConPdf(PDF_CON_OBJETO);
   const opciones = { alcance: "en_tramite", baseline: true, ahora, registro: silencio, objetoPdf: { porCorrida: 5, maxBytes: 1_000_000 } };
@@ -168,9 +168,44 @@ test("corrida programada: un PDF que no se pudo bajar se reintenta; uno sin arti
   fetcher.pedidas.length = 0;
   await ejecutarFuente(db, fuente, { ...opciones, baseline: false });
   assert.equal(pdfs().length, 2); // se reintentó
-  assert.deepEqual((await db.todas("SELECT objeto_fuente AS f FROM proyecto")).map((x) => x.f), ["sin_texto", "sin_texto"]);
+  assert.deepEqual((await db.todas("SELECT objeto_fuente AS f FROM proyecto")).map((x) => x.f), ["no_legible", "no_legible"]);
 
   fetcher.pedidas.length = 0;
   await ejecutarFuente(db, fuente, { ...opciones, baseline: false });
   assert.deepEqual(pdfs(), []); // no vale la pena repetir
+});
+
+test("corrida programada: un PDF más grande que el tope se marca con el tope y se reintenta si se sube; los «sin_texto» del 29-oct se reintentan", async () => {
+  const db = await baseEnMemoria();
+  const { fuente, fetcher } = senadoConPdf(PDF_CON_OBJETO);
+  const pdfs = () => fetcher.pedidas.filter((u) => /\.pdf$/i.test(u));
+  const base = { alcance: "en_tramite", ahora, registro: silencio };
+  const chico = { porCorrida: 5, maxBytes: 1 * 1024 * 1024 };
+
+  // tope de 1 MB y un archivo que lo supera
+  fetcher.get = async (url, opciones = {}) => {
+    if (opciones.binario) {
+      fetcher.pedidas.push(url);
+      throw new Error("El archivo supera 1048576 bytes");
+    }
+    return FetcherConPdf.prototype.get.call(fetcher, url, opciones);
+  };
+  await ejecutarFuente(db, fuente, { ...base, baseline: true, objetoPdf: chico });
+  assert.deepEqual((await db.todas("SELECT objeto_fuente AS f FROM proyecto")).map((x) => x.f), ["grande:1", "grande:1"]);
+  fetcher.pedidas.length = 0;
+  await ejecutarFuente(db, fuente, { ...base, baseline: false, objetoPdf: chico });
+  assert.deepEqual(pdfs(), []); // con el mismo tope no se repite
+
+  // se sube el tope: se vuelven a intentar y esta vez se leen
+  delete fetcher.get; // vuelve el de la clase
+  fetcher.pedidas.length = 0;
+  await ejecutarFuente(db, fuente, { ...base, baseline: false, objetoPdf: { porCorrida: 5, maxBytes: 30 * 1024 * 1024 } });
+  assert.equal(pdfs().length, 2);
+  assert.deepEqual((await db.todas("SELECT objeto_fuente AS f FROM proyecto")).map((x) => x.f), ["pdf", "pdf"]);
+
+  // los marcados «sin_texto» por la primera versión (que también marcaba así los archivos grandes) se reintentan una vez
+  await db.ejecutar("UPDATE proyecto SET objeto_fuente = 'sin_texto'");
+  fetcher.pedidas.length = 0;
+  await ejecutarFuente(db, fuente, { ...base, baseline: false, objetoPdf: { porCorrida: 5, maxBytes: 30 * 1024 * 1024 } });
+  assert.equal(pdfs().length, 2);
 });

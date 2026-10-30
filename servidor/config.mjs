@@ -87,7 +87,8 @@ export function leerConfig(env = process.env) {
     // (OL_OBJETO_DESDE_PDF=1) después de probar una corrida corta. Cada lectura baja un PDF de un portal y lo abre en memoria.
     objetoDesdePdf: booleano(env, "OL_OBJETO_DESDE_PDF", false),
     objetoPdfPorCorrida: entero(env, "OL_OBJETO_PDF_POR_CORRIDA", 20, { min: 1, max: 200 }),
-    objetoPdfMaxMb: entero(env, "OL_OBJETO_PDF_MAX_MB", 12, { min: 1, max: 40 }),
+    // 30 MB: el 29-oct un texto radicado del Senado CON texto pesaba 17 MB y otro 28 MB (se lee solo hasta el artículo 2).
+    objetoPdfMaxMb: entero(env, "OL_OBJETO_PDF_MAX_MB", 30, { min: 1, max: 60 }),
     noticiasRetencionDias: entero(env, "OL_NOTICIAS_RETENCION_DIAS", 90, { min: 1 }),
     diasSinCorridaExtra: lista(env, "OL_DIAS_SIN_CORRIDA_EXTRA"),
     alcanceProyectos: alcance,

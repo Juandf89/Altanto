@@ -41,7 +41,7 @@ function canonico(valor) {
 
 /**
  * Objeto y su fuente tal como quedan guardados. El que se leyó del texto radicado ('pdf') no lo pisa el campo del portal.
- * `reg.objetoFuente`: 'pdf' | 'sin_texto' cuando se intentó leer el PDF; si no viene, el objeto es el del portal.
+ * `reg.objetoFuente`: 'pdf' | 'no_legible' | 'grande:N' cuando se intentó leer el PDF; si no viene, el objeto es el del portal.
  */
 export function objetoAGuardar(anterior, reg) {
   if (anterior?.objeto_fuente === "pdf" && reg.objetoFuente !== "pdf") return { objeto: anterior.objeto ?? null, fuente: "pdf" };

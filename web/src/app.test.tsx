@@ -292,7 +292,7 @@ describe("mi seguimiento", () => {
     primera.unmount();
     simularApi({ [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: null } } });
     verApp("/seguimiento");
-    expect(await screen.findByText(/Todavía no disponible: aún no hemos leído el texto/)).toBeInTheDocument();
+    expect(await screen.findByText(/No disponible: aún no hemos leído el texto radicado/)).toBeInTheDocument();
   });
   it("lista vacía invita a buscar", () => {
     simularApi({});

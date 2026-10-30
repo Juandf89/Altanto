@@ -100,23 +100,24 @@ export function pdfDelTextoRadicado(documentos) {
 /**
  * Objeto de un proyecto desde su texto radicado. Devuelve { objeto, estado }:
  *  - estado "ok": `objeto` es el artículo 1;
- *  - estado "sin_texto": se leyó el PDF (o no hay PDF) y no se reconoce el articulado (p. ej. un escaneo): no vale la pena repetir;
- *  - estado "error": no se pudo descargar o leer ahora (caída del portal, archivo muy grande): se puede reintentar otro día.
+ *  - estado "no_legible": se leyó el PDF (o no hay PDF) y no se reconoce el articulado. Lo normal es un escaneo sin capa de texto
+ *    (medido el 29-oct: así vienen casi todos los textos radicados recientes del Senado); leerlo exigiría OCR. No se repite;
+ *  - estado "grande": el archivo supera `maxBytes`. No se repite mientras el tope siga igual;
+ *  - estado "error": no se pudo descargar o leer ahora (caída del portal): se reintenta otro día.
  */
-export async function objetoDesdePdf(fetcher, documentos, { maxBytes = 12 * 1024 * 1024 } = {}) {
+export async function objetoDesdePdf(fetcher, documentos, { maxBytes = 30 * 1024 * 1024 } = {}) {
   const url = pdfDelTextoRadicado(documentos);
-  if (!url) return { objeto: null, estado: "sin_texto" };
+  if (!url) return { objeto: null, estado: "no_legible" };
   let datos;
   try {
     datos = await fetcher.get(url, { binario: true, maxBytes });
   } catch (e) {
-    // Un archivo que supera el tope no va a caber mañana: se da por no legible. Una caída del portal sí se reintenta.
-    if (/supera/.test(String(e?.message))) return { objeto: null, estado: "sin_texto" };
+    if (/supera/.test(String(e?.message))) return { objeto: null, estado: "grande" };
     return { objeto: null, estado: "error", motivo: e?.message || "descarga" };
   }
   try {
     const objeto = objetoDeTexto(await textoDePdf(datos));
-    return objeto ? { objeto, estado: "ok" } : { objeto: null, estado: "sin_texto" };
+    return objeto ? { objeto, estado: "ok" } : { objeto: null, estado: "no_legible" };
   } catch (e) {
     return { objeto: null, estado: "error", motivo: e?.name || "lectura del PDF" };
   }

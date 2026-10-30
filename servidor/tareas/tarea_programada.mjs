@@ -36,7 +36,9 @@ export function crearTareaProgramada({ db, config, fuentes, anonimizarSeguro = a
     registro.log(`[tareas] programada: inicia (${Object.keys(elegidas).join(", ")}${maxSegundos ? `, tope ${maxSegundos} s` : ""}).`);
     const resultados = await ejecutar(db, elegidas, config, { maxPaginas, maxMs: (maxSegundos || 10 * 60) * 1000, ahora, registro });
     for (const r of resultados) {
-      registro.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})`);
+      // El resumen de la lectura del objeto (PDF) va en la misma línea: sin él, desde el log no se sabe si la función está encendida.
+      const pdf = r.objetoPdf ? ` objeto_pdf=${Object.entries(r.objetoPdf).map(([k, v]) => `${k}:${v}`).join(",")}` : " objeto_pdf=apagado";
+      registro.log(`[tareas] programada: ${r.estado} (vistos=${r.vistos} nuevos=${r.nuevos} actualizados=${r.actualizados} errores=${r.errores}${r.truncada ? " TRUNCADA" : ""})${pdf}`);
     }
     if (!fuente) await recolectarMediosSeguro(); // los medios no cuentan en el resultado de las fuentes legislativas
     return "corrió";
