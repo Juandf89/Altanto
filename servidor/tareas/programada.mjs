@@ -16,6 +16,7 @@ import { pathToFileURL } from "node:url";
 import { leerConfig } from "../config.mjs";
 import { abrirSegunEntorno, codigoDeError } from "../base_datos.mjs";
 import { SesionInvalida, confirmarProyecto, proyectoPrevio, retirarSesionesAusentes, upsertProyecto, upsertSesion } from "../datos/etl.mjs";
+import { objetoDesdePdf } from "../raspador/objeto_pdf.mjs";
 import { actualizarEjecucion, corridasProgramadas, crearEjecucion } from "../datos/ejecuciones.mjs";
 import { esDiaHabil, extrasDesde } from "../festivos.mjs";
 import { FuenteNoDisponible } from "../raspador/fetcher.mjs";
@@ -80,8 +81,10 @@ async function cargarAgenda(db, fuente, errores, baseline, ahora) {
  * dejando sin revisar el final del listado. Con el tope se rellena poco a poco, y lo que cambia de estado se lee igual.
  */
 export const RELLENO_OBJETO_POR_CORRIDA = 60;
+/** Fuentes del objeto que no se vuelven a intentar: se leyó del texto radicado, o no se pudo y no se podrá. */
+const OBJETO_PDF_FINAL = new Set(["pdf", "sin_texto"]);
 
-export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas = null, maxMs = null, ahora = () => new Date(), registro = console, rellenoObjeto = RELLENO_OBJETO_POR_CORRIDA }) {
+export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas = null, maxMs = null, ahora = () => new Date(), registro = console, rellenoObjeto = RELLENO_OBJETO_POR_CORRIDA, objetoPdf = null }) {
   const inicio = Date.now();
   const ejecucionId = await crearEjecucion(db, {
     objetivo: "proyectos",
@@ -99,6 +102,8 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
   let estado = "completada";
   let truncada = false;
   let rellenados = 0;
+  let pdfIntentos = 0;
+  const pdfFallos = [];
 
   try {
     paginas: for await (const pagina of fuente.listar({ maxPaginas })) {
@@ -115,7 +120,9 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
         vistos += 1;
         try {
           const previo = fuente.puedeOmitirDetalle ? await proyectoPrevio(db, base) : null;
-          const sinObjeto = previo && previo.objeto == null && rellenados < rellenoObjeto;
+          // Con la lectura del PDF encendida, «falta el objeto» es no haberlo intentado leer del texto radicado.
+          const faltaObjeto = previo && (objetoPdf ? !OBJETO_PDF_FINAL.has(previo.objeto_fuente) : previo.objeto == null);
+          const sinObjeto = faltaObjeto && rellenados < (objetoPdf ? objetoPdf.porCorrida : rellenoObjeto);
           if (previo && fuente.puedeOmitirDetalle(base, previo) && !sinObjeto) {
             // Sin cambios de estado ni de comisión: no se pide el detalle (ahorra tiempo y carga a los portales).
             await confirmarProyecto(db, previo.id, ahora());
@@ -124,6 +131,13 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
           }
           if (sinObjeto && fuente.puedeOmitirDetalle(base, previo)) rellenados += 1;
           const completo = await fuente.detalle(base);
+          if (objetoPdf && pdfIntentos < objetoPdf.porCorrida && !OBJETO_PDF_FINAL.has(previo?.objeto_fuente)) {
+            pdfIntentos += 1;
+            const o = await objetoDesdePdf(fuente.fetcher, completo.documentos, { maxBytes: objetoPdf.maxBytes });
+            if (o.estado === "ok") Object.assign(completo, { objeto: o.objeto, objetoFuente: "pdf" });
+            else if (o.estado === "sin_texto") completo.objetoFuente = "sin_texto";
+            else pdfFallos.push(`${base.numero}: ${o.motivo}`);
+          }
           const r = await db.transaccion((tx) => upsertProyecto(tx, completo, { ejecucionId, origen: "programada", ahora: ahora() }));
           exitos += 1;
           if (r.nuevo) nuevos += 1;
@@ -156,7 +170,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
       error: errores.slice(0, MAX_ERRORES_REGISTRADOS).join("\n").slice(0, 20000) || null,
       parametros: {
         fuente: fuente.nombre, alcance, baseline, vistos, exitos, errores: errores.length,
-        cambios_html: cambiosHtml.slice(0, MAX_ERRORES_REGISTRADOS), truncada, objetos_rellenados: rellenados,
+        cambios_html: cambiosHtml.slice(0, MAX_ERRORES_REGISTRADOS), truncada, objetos_rellenados: rellenados, objetos_pdf_intentos: pdfIntentos, objetos_pdf_fallos: pdfFallos.slice(0, 20),
       },
     });
   }
@@ -169,7 +183,8 @@ export async function ejecutarTodo(db, fuentes, config, { baseline = false, maxP
   const resultados = [];
   for (const fuente of Object.values(fuentes)) {
     const primera = baseline || (await esPrimeraCorrida(db, fuente.nombre));
-    resultados.push(await ejecutarFuente(db, fuente, { alcance: config.alcanceProyectos, baseline: primera, maxPaginas, maxMs, ahora, registro }));
+    const objetoPdf = config.objetoDesdePdf ? { porCorrida: config.objetoPdfPorCorrida, maxBytes: config.objetoPdfMaxMb * 1024 * 1024 } : null;
+    resultados.push(await ejecutarFuente(db, fuente, { alcance: config.alcanceProyectos, baseline: primera, maxPaginas, maxMs, ahora, registro, objetoPdf }));
   }
   try {
     await generarYGuardar(db, hoyBogota(ahora()), ahora());

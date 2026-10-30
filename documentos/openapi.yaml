@@ -697,9 +697,9 @@ components:
         objeto:
           type: [string, 'null']
           description: >-
-            Objeto del proyecto, tal como lo informa el portal de origen (en la Cámara, la tarjeta «Objeto del proyecto» de la
-            ficha; en el Senado, el «Resumen del proyecto de ley»). Es nulo cuando el portal no lo informa o todavía no se ha
-            leído la ficha del proyecto.
+            Objeto del proyecto: el artículo 1 del texto radicado (el que sigue a «DECRETA:»), recortado a 1.500 caracteres. Mientras
+            no se haya leído el texto, o si no se reconoce su articulado, se usa el campo de objeto o resumen de la ficha del portal
+            cuando lo trae. Es nulo si no hay ninguno de los dos.
         ultimaCapturaAt: { type: string, format: date-time }
         origenUltimaCaptura: { $ref: '#/components/schemas/OrigenCaptura' }
     Participante:

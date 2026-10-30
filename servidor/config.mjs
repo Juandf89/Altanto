@@ -83,6 +83,11 @@ export function leerConfig(env = process.env) {
     // Decisión del Product Lead (26-oct-2026): la exportación queda habilitada para la Cámara y el Senado (datos públicos, con
     // atribución; ver documentos/FUENTES-CONDICIONES-DE-USO-2026-10-26.md). Si la variable existe manda su valor: vacía = apagada.
     fuentesCondicionesRegistradas: new Set(env.OL_FUENTES_CONDICIONES_REGISTRADAS === undefined ? ["camara", "senado"] : lista(env, "OL_FUENTES_CONDICIONES_REGISTRADAS")),
+    // Objeto del proyecto leído del texto radicado (PDF). Apagado por defecto: lo enciende el Product Lead en hPanel
+    // (OL_OBJETO_DESDE_PDF=1) después de probar una corrida corta. Cada lectura baja un PDF de un portal y lo abre en memoria.
+    objetoDesdePdf: booleano(env, "OL_OBJETO_DESDE_PDF", false),
+    objetoPdfPorCorrida: entero(env, "OL_OBJETO_PDF_POR_CORRIDA", 20, { min: 1, max: 200 }),
+    objetoPdfMaxMb: entero(env, "OL_OBJETO_PDF_MAX_MB", 12, { min: 1, max: 40 }),
     noticiasRetencionDias: entero(env, "OL_NOTICIAS_RETENCION_DIAS", 90, { min: 1 }),
     diasSinCorridaExtra: lista(env, "OL_DIAS_SIN_CORRIDA_EXTRA"),
     alcanceProyectos: alcance,

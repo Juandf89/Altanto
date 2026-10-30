@@ -8,19 +8,23 @@ import { useApi } from "../lib/useApi";
 
 const TAMANO = 25;
 // Las siete comisiones constitucionales permanentes (Ley 3 de 1992, art. 2, modificado por la Ley 754 de 2002).
-const TEMAS = [
-  "Comisión Primera",
-  "Comisión Segunda",
-  "Comisión Tercera",
-  "Comisión Cuarta",
-  "Comisión Quinta",
-  "Comisión Sexta",
-  "Comisión Séptima",
-];
+// Cada una con el nombre por materia, resumido de las materias del art. 2 (mismas que `servidor/medios/temas.mjs`); redacción
+// del equipo, pendiente de revisión del Product Lead.
+const MATERIA_DE_COMISION: Record<string, string> = {
+  "Comisión Primera": "Asuntos constitucionales y derechos",
+  "Comisión Segunda": "Relaciones internacionales y defensa",
+  "Comisión Tercera": "Hacienda y crédito público",
+  "Comisión Cuarta": "Presupuesto y control fiscal",
+  "Comisión Quinta": "Agricultura, ambiente, minas y energía",
+  "Comisión Sexta": "Comunicaciones, transporte y educación",
+  "Comisión Séptima": "Trabajo, seguridad social y salud",
+};
+const TEMAS = Object.keys(MATERIA_DE_COMISION);
 
-/** «Comisión Tercera» → «Comisión Tercera Constitucional Permanente» (el servidor manda el nombre corto). */
+/** «Comisión Tercera» → «Comisión Tercera · Hacienda y crédito público» (el servidor manda solo «Comisión Tercera»). */
 function nombreCompletoDeComision(tema: string): string {
-  return TEMAS.includes(tema) ? `${tema} Constitucional Permanente` : tema;
+  const materia = MATERIA_DE_COMISION[tema];
+  return materia ? `${tema} · ${materia}` : tema;
 }
 
 function ListaRanking({ titulo, items }: { titulo: string; items: ItemRanking[] }) {

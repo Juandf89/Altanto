@@ -292,7 +292,7 @@ describe("mi seguimiento", () => {
     primera.unmount();
     simularApi({ [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: null } } });
     verApp("/seguimiento");
-    expect(await screen.findByText(/Todavía no disponible: el portal no lo informa/)).toBeInTheDocument();
+    expect(await screen.findByText(/Todavía no disponible: aún no hemos leído el texto/)).toBeInTheDocument();
   });
   it("lista vacía invita a buscar", () => {
     simularApi({});
@@ -414,7 +414,7 @@ describe("medios", () => {
     expect(enlace).toHaveAttribute("href", "https://m1.test/a");
     expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
     expect(screen.getByText(/Medio Uno · /)).toBeInTheDocument();
-    expect(screen.getByText("Comisión Tercera Constitucional Permanente", { selector: ".insignia" })).toBeInTheDocument();
+    expect(screen.getByText("Comisión Tercera · Hacienda y crédito público", { selector: ".insignia" })).toBeInTheDocument();
     expect(screen.getByText(/Fuente de prueba/)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Tema (comisión)"), "Comisión Séptima");
     await waitFor(() => expect(llamadas.some((l) => l.includes("tema=Comisi%C3%B3n+S%C3%A9ptima"))).toBe(true));

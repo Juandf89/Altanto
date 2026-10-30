@@ -55,15 +55,18 @@ export async function abrirSegunEntorno(env = process.env) {
 /**
  * Columnas agregadas después de la primera carga. CREATE TABLE IF NOT EXISTS no las agrega a una tabla que ya existe, así que se
  * añaden aquí, de forma que se pueda repetir. `proyecto.objeto` (29-oct-2026): texto del objeto del proyecto; NULL = aún no
- * se ha leído su ficha; '' = se leyó y el portal no lo informa.
+ * se ha leído su ficha; '' = se leyó y el portal no lo informa. `objeto_fuente`: 'portal' (campo del portal), 'pdf' (artículo 1 del
+ * texto radicado) o 'sin_texto' (se intentó leer el PDF y no se reconoce el articulado; no se repite).
  */
 async function agregarColumnasNuevas(db) {
   if (db.motor === "mysql") {
     await db.script("ALTER TABLE proyecto ADD COLUMN IF NOT EXISTS objeto TEXT NULL AFTER titulo");
+    await db.script("ALTER TABLE proyecto ADD COLUMN IF NOT EXISTS objeto_fuente VARCHAR(12) NULL AFTER objeto");
     return;
   }
   const columnas = await db.todas("PRAGMA table_info(proyecto)");
   if (!columnas.some((c) => c.name === "objeto")) await db.script("ALTER TABLE proyecto ADD COLUMN objeto TEXT");
+  if (!columnas.some((c) => c.name === "objeto_fuente")) await db.script("ALTER TABLE proyecto ADD COLUMN objeto_fuente TEXT");
 }
 
 /** Aplica el esquema de la Ola 1 (CREATE TABLE IF NOT EXISTS: se puede repetir) y registra la versión. */

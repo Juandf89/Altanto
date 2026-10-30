@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS proyecto (
     periodo_legislativo      VARCHAR(20) NOT NULL,
     titulo                   TEXT,
     objeto                   TEXT,
+    objeto_fuente            VARCHAR(12),
     fecha_radicacion         DATE,
     comision_id              SMALLINT UNSIGNED,
     etapa                    VARCHAR(200),
