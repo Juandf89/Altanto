@@ -92,10 +92,7 @@ describe("búsqueda", () => {
     simularApi({ "/proyectos": { json: pagina([]) }, "/comisiones": comisiones });
     verApp("/?q=zzz");
     expect(await screen.findByText(/No encontramos proyectos con esos criterios/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /consúltalo directamente/ })).toHaveAttribute(
-      "href",
-      "/consultar",
-    );
+    expect(screen.queryByRole("link", { name: /consúltalo directamente/ })).toBeNull();
   });
   it("ante un 429 dice cuánto esperar y permite reintentar", async () => {
     simularApi({
@@ -284,107 +281,23 @@ describe("mi seguimiento", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Una ley" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
+  it("muestra el objeto del proyecto, o dice que aún no está disponible", async () => {
+    simularApi({
+      [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: "Adicionar dos parágrafos al artículo 122 de la Ley 30 de 1992." } },
+    });
+    guardar("Aprobado en primer debate");
+    const primera = verApp("/seguimiento");
+    expect(await screen.findByText("Objeto del proyecto")).toBeInTheDocument();
+    expect(screen.getByText("Adicionar dos parágrafos al artículo 122 de la Ley 30 de 1992.")).toBeInTheDocument();
+    primera.unmount();
+    simularApi({ [`/proyectos/${ID1}/estado`]: { json: { ...estado.json, objeto: null } } });
+    verApp("/seguimiento");
+    expect(await screen.findByText(/Todavía no disponible: el portal no lo informa/)).toBeInTheDocument();
+  });
   it("lista vacía invita a buscar", () => {
     simularApi({});
     verApp("/seguimiento");
     expect(screen.getByText("Aún no sigues ningún proyecto.")).toBeInTheDocument();
-  });
-});
-
-describe("consultar por número", () => {
-  const llenar = async (numero: string) => {
-    await userEvent.type(screen.getByLabelText("Número del proyecto"), numero);
-    await userEvent.click(screen.getByRole("button", { name: "Consultar" }));
-  };
-  it("202: consulta el estado de la captura y muestra el proyecto guardado", async () => {
-    const { llamadas } = simularApi({
-      "/proyectos/captura/ej-1": {
-        json: {
-          ejecucionId: "ej-1",
-          estado: "completada",
-          proyectoId: ID1,
-          iniciadaAt: null,
-          finalizadaAt: null,
-          mensaje: null,
-        },
-      },
-      "/proyectos/captura": {
-        status: 202,
-        json: {
-          ejecucionId: "ej-1",
-          estado: "en_cola",
-          proyectoId: null,
-          iniciadaAt: null,
-          finalizadaAt: null,
-          mensaje: null,
-        },
-      },
-      [`/proyectos/${ID1}`]: {
-        json: proyectoCompleto({ titulo: "Ley consultada", origenUltimaCaptura: "demanda" }),
-      },
-    });
-    verApp("/consultar");
-    await llenar("010/2026S");
-    expect(await screen.findByText("Ley consultada")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ver la ficha completa/ })).toHaveAttribute(
-      "href",
-      `/proyectos/${ID1}`,
-    );
-    expect(screen.getByText(/Lo pedimos al portal ahora y lo guardamos/)).toBeInTheDocument();
-    expect(llamadas[0]).toBe("POST /v1/proyectos/captura");
-    expect(llamadas[1]).toBe("GET /v1/proyectos/captura/ej-1");
-  });
-  it("200: lo guardado sigue vigente y no se vuelve a pedir al portal", async () => {
-    simularApi({
-      "/proyectos/captura": { status: 200, json: proyecto() },
-      [`/proyectos/${ID1}`]: { json: proyectoCompleto({ titulo: "Ya guardada" }) },
-    });
-    verApp("/consultar");
-    await llenar("010/2026S");
-    expect(await screen.findByText("Ya guardada")).toBeInTheDocument();
-    expect(screen.getByText(/Ya lo teníamos guardado y es reciente/)).toBeInTheDocument();
-  });
-  it("la captura fallida muestra el mensaje público del servidor", async () => {
-    simularApi({
-      "/proyectos/captura/ej-2": {
-        json: {
-          ejecucionId: "ej-2",
-          estado: "fallida",
-          proyectoId: null,
-          iniciadaAt: null,
-          finalizadaAt: null,
-          mensaje: "El portal no tiene un proyecto con ese número y periodo legislativo.",
-        },
-      },
-      "/proyectos/captura": {
-        status: 202,
-        json: {
-          ejecucionId: "ej-2",
-          estado: "en_cola",
-          proyectoId: null,
-          iniciadaAt: null,
-          finalizadaAt: null,
-          mensaje: null,
-        },
-      },
-    });
-    verApp("/consultar");
-    await llenar("999/2026S");
-    expect(await screen.findByRole("alert")).toHaveTextContent("El portal no tiene un proyecto");
-  });
-  it("503 y 429 se explican con acciones posibles", async () => {
-    for (const [status, texto, headers] of [
-      [503, "Hay demasiadas capturas en curso. Intenta en unos segundos.", { "Retry-After": "10" }],
-      [429, "Espera 15 segundos", { "Retry-After": "15" }],
-    ] as const) {
-      simularApi({
-        "/proyectos/captura": { status, json: { status, title: "x", detail: texto }, headers },
-      });
-      const { unmount } = verApp("/consultar");
-      await llenar("1/2026S");
-      expect(await screen.findByRole("alert")).toHaveTextContent(texto);
-      unmount();
-    }
   });
 });
 
@@ -501,6 +414,7 @@ describe("medios", () => {
     expect(enlace).toHaveAttribute("href", "https://m1.test/a");
     expect(enlace).toHaveAttribute("rel", expect.stringContaining("noopener"));
     expect(screen.getByText(/Medio Uno · /)).toBeInTheDocument();
+    expect(screen.getByText("Comisión Tercera Constitucional Permanente", { selector: ".insignia" })).toBeInTheDocument();
     expect(screen.getByText(/Fuente de prueba/)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Tema (comisión)"), "Comisión Séptima");
     await waitFor(() => expect(llamadas.some((l) => l.includes("tema=Comisi%C3%B3n+S%C3%A9ptima"))).toBe(true));

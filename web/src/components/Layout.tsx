@@ -84,9 +84,6 @@ export function Layout() {
             <NavLink to="/medios" className={enlace}>
               Medios
             </NavLink>
-            <NavLink to="/consultar" className={enlace}>
-              Consultar por número
-            </NavLink>
           </nav>
         </div>
       </header>

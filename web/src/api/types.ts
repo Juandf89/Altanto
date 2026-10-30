@@ -42,6 +42,8 @@ export interface EstadoProyecto {
   proyectoId: string;
   estadoActual: string;
   etapa: string | null;
+  /** Objeto del proyecto según el portal; null si no lo informa o aún no se ha leído su ficha. */
+  objeto?: string | null;
   ultimaCapturaAt: string | null;
   origenUltimaCaptura: OrigenCaptura | null;
 }

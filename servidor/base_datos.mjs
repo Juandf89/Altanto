@@ -52,10 +52,25 @@ export async function abrirSegunEntorno(env = process.env) {
   return abrirSqlite(env.OL_RUTA_DB || path.join(AQUI, "datos-dev.db"));
 }
 
+/**
+ * Columnas agregadas después de la primera carga. CREATE TABLE IF NOT EXISTS no las agrega a una tabla que ya existe, así que se
+ * añaden aquí, de forma que se pueda repetir. `proyecto.objeto` (29-oct-2026): texto del objeto del proyecto; NULL = aún no
+ * se ha leído su ficha; '' = se leyó y el portal no lo informa.
+ */
+async function agregarColumnasNuevas(db) {
+  if (db.motor === "mysql") {
+    await db.script("ALTER TABLE proyecto ADD COLUMN IF NOT EXISTS objeto TEXT NULL AFTER titulo");
+    return;
+  }
+  const columnas = await db.todas("PRAGMA table_info(proyecto)");
+  if (!columnas.some((c) => c.name === "objeto")) await db.script("ALTER TABLE proyecto ADD COLUMN objeto TEXT");
+}
+
 /** Aplica el esquema de la Ola 1 (CREATE TABLE IF NOT EXISTS: se puede repetir) y registra la versión. */
 export async function aplicarEsquema(db) {
   if (db.motor === "sqlite") await db.script("PRAGMA foreign_keys = ON");
   await db.script(fs.readFileSync(ARCHIVOS_ESQUEMA[db.motor], "utf8"));
+  await agregarColumnasNuevas(db);
   const v = await db.una("SELECT version FROM esquema_version WHERE version = ?", [VERSION_ESQUEMA]);
   if (!v) await db.ejecutar("INSERT INTO esquema_version (version, aplicada_at) VALUES (?, ?)", [VERSION_ESQUEMA, aSql(new Date())]);
   return VERSION_ESQUEMA;

@@ -35,6 +35,19 @@ test("el esquema de SQLite crea las 16 tablas y se puede aplicar dos veces", asy
   await db.cerrar();
 });
 
+test("una base creada antes de proyecto.objeto recibe la columna al aplicar el esquema, sin perder datos", async () => {
+  const db = await baseEnMemoria();
+  await db.ejecutar(
+    `INSERT INTO proyecto (id, corporacion_origen, tipo, numero, periodo_legislativo, titulo, creado_at, actualizado_at)
+     VALUES ('p1', 'senado', 'proyecto_ley', '1/26', '2026-2027', 'Título', '2026-10-01 00:00:00', '2026-10-01 00:00:00')`,
+  );
+  await db.script("ALTER TABLE proyecto DROP COLUMN objeto");
+  await aplicarEsquema(db);
+  await aplicarEsquema(db); // repetible
+  const fila = await db.una("SELECT titulo, objeto FROM proyecto WHERE id = 'p1'");
+  assert.deepEqual({ ...fila }, { titulo: "Título", objeto: null });
+});
+
 test("los esquemas de MariaDB y de SQLite tienen las mismas tablas y columnas", () => {
   const maria = leerEsquema(fs.readFileSync(ARCHIVOS_ESQUEMA.mysql, "utf8"));
   const sqlite = leerEsquema(fs.readFileSync(ARCHIVOS_ESQUEMA.sqlite, "utf8"));

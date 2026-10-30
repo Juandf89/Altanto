@@ -32,6 +32,18 @@ function Fila({
           {aOracion(s.titulo)}
         </Link>
       </h2>
+      {estado && (
+        <div className="mt-2.5 max-w-[68ch] text-sm">
+          <p className="font-bold">Objeto del proyecto</p>
+          {estado.objeto ? (
+            <p className="parte mt-0.5 leading-relaxed">{aOracion(estado.objeto)}</p>
+          ) : (
+            <p className="mt-0.5 text-tinta-suave">
+              Todavía no disponible: el portal no lo informa o aún no hemos leído la ficha de este proyecto.
+            </p>
+          )}
+        </div>
+      )}
       <p className="mt-2 text-sm text-tinta-suave">
         {cargando && "Revisando el estado actual…"}
         {error && "No pudimos revisar el estado actual de este proyecto."}

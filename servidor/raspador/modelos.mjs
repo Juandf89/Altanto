@@ -47,6 +47,8 @@ export function parseEntero(texto) {
   return m ? Number(m[0].replace(/\./g, "")) : null;
 }
 
+/** Tope del objeto que se guarda (la columna es TEXT: 64 KB; el objeto de una ficha ronda los 1.000 caracteres). */
+export const MAX_OBJETO = 8000;
 const limpiar = (v) => String(v).split(/\s+/).filter(Boolean).join(" ");
 
 function obligatorio(valor, nombre) {
@@ -100,6 +102,8 @@ export function registroProyecto(d) {
     numero: obligatorio(d.numero, "numero"),
     tipoProyecto,
     titulo: obligatorio(d.titulo, "titulo"),
+    // null = la ficha no se leyó; '' = se leyó y el portal no informa el objeto.
+    objeto: d.objeto == null ? null : limpiar(d.objeto).slice(0, MAX_OBJETO),
     autores: d.autores ?? [],
     comision: d.comision ?? null,
     estado: d.estado ?? null,

@@ -133,6 +133,7 @@ export function estadoDeFila(fila) {
     proyectoId: fila.id,
     estadoActual: fila.estado_actual || "Sin estado informado por la fuente",
     etapa: fila.etapa ?? null,
+    objeto: fila.objeto || null,
     ultimaCapturaAt: isoBogota(deSql(fila.ultima_captura_at)),
     origenUltimaCaptura: fila.ultima_captura_origen ?? null,
   };

@@ -2,7 +2,6 @@ import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { AgendaPage } from "./pages/AgendaPage";
 import { BuscarPage } from "./pages/BuscarPage";
-import { ConsultarPage } from "./pages/ConsultarPage";
 import { DetallePage } from "./pages/DetallePage";
 import { EstadoDatosPage } from "./pages/EstadoDatosPage";
 import { PrivacidadPage, TerminosPage } from "./pages/LegalPages";
@@ -19,7 +18,6 @@ export function App() {
         <Route path="seguimiento" element={<SeguimientoPage />} />
         <Route path="agenda" element={<AgendaPage />} />
         <Route path="medios" element={<MediosPage />} />
-        <Route path="consultar" element={<ConsultarPage />} />
         <Route path="estado-de-los-datos" element={<EstadoDatosPage />} />
         <Route path="privacidad" element={<PrivacidadPage />} />
         <Route path="terminos" element={<TerminosPage />} />

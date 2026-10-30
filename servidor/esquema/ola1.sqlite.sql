@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS proyecto (
     numero_cruzado           TEXT,
     periodo_legislativo      TEXT NOT NULL,
     titulo                   TEXT,
+    objeto                   TEXT,
     fecha_radicacion         TEXT,
     comision_id              INTEGER REFERENCES comision (id),
     etapa                    TEXT,

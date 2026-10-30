@@ -18,6 +18,11 @@ const TEMAS = [
   "Comisión Séptima",
 ];
 
+/** «Comisión Tercera» → «Comisión Tercera Constitucional Permanente» (el servidor manda el nombre corto). */
+function nombreCompletoDeComision(tema: string): string {
+  return TEMAS.includes(tema) ? `${tema} Constitucional Permanente` : tema;
+}
+
 function ListaRanking({ titulo, items }: { titulo: string; items: ItemRanking[] }) {
   return (
     <section aria-label={titulo}>
@@ -121,7 +126,7 @@ export function MediosPage() {
             <option value="">Todos los titulares (con y sin tema)</option>
             {TEMAS.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {nombreCompletoDeComision(t)}
               </option>
             ))}
           </select>
@@ -149,7 +154,7 @@ export function MediosPage() {
                     <span>
                       {nombres.get(n.fuenteId)?.nombre ?? "Medio"} · {fechaHoraBogota(n.fechaPublicacion)}
                     </span>
-                    {n.tema && <span className="insignia insignia-marca">{n.tema}</span>}
+                    {n.tema && <span className="insignia insignia-marca">{nombreCompletoDeComision(n.tema)}</span>}
                   </p>
                 </li>
               ))}

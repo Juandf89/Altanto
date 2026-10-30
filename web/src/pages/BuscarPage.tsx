@@ -269,11 +269,7 @@ export function BuscarPage() {
                 <Vacio titulo="No encontramos proyectos con esos criterios.">
                   <p>
                     Quita algún filtro o busca con menos palabras. La base solo trae proyectos en trámite de la
-                    legislatura actual. Si conoces su número,{" "}
-                    <Link to="/consultar" className="font-medium">
-                      consúltalo directamente en el portal
-                    </Link>
-                    .
+                    legislatura actual.
                   </p>
                 </Vacio>
               ) : (

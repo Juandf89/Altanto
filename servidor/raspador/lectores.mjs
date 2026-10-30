@@ -11,7 +11,7 @@ import { hoyBogota } from "../tiempo.mjs";
 import { leerAgendaCamara } from "./agenda_camara.mjs";
 import { FuenteNoDisponible } from "./fetcher.mjs";
 import { Fuente, crearAyudantes } from "./portal.mjs";
-import { parseFecha, registroDocumento, registroHito, registroProyecto, urlDelPortal } from "./modelos.mjs";
+import { MAX_OBJETO, parseFecha, registroDocumento, registroHito, registroProyecto, urlDelPortal } from "./modelos.mjs";
 import { validarPaginaListado } from "./validadores.mjs";
 
 const norm = (t) => String(t ?? "").split(/\s+/).filter(Boolean).join(" ");
@@ -167,6 +167,8 @@ export class FuenteCamara extends FuenteApi {
     const datos = structuredClone(base);
     const estado = norm(texto($(".pl-banner-status .estado-valor").first()));
     if (estado) Object.assign(datos, { estado }, this._cierre(estado));
+    // «Objeto del proyecto»: tarjeta de la ficha. '' = la ficha se leyó y no trae objeto.
+    datos.objeto = norm(texto($(".pl-card.is-objeto .pl-body").first())).slice(0, MAX_OBJETO);
 
     let fecha = null;
     $(".pl-nums-group").each((_, g) => {
@@ -306,6 +308,14 @@ export class FuenteSenado extends FuenteApi {
     if (comision) datos.comision = comision;
     const autores = autoresSenado(valores.get("autor"));
     if (autores.length) datos.autores = autores;
+    // «Resumen del proyecto de ley»: tabla de una sola celda bajo ese encabezado. '' = el portal la deja vacía (&nbsp;).
+    let objeto = "";
+    $("table").each((_, t) => {
+      if (!/^resumen del proyecto/.test(plano($(t).find("th").first().text()).trim())) return;
+      objeto = norm($(t).find("td").first().text());
+      return false;
+    });
+    datos.objeto = objeto.slice(0, MAX_OBJETO);
 
     const hito = (clave, descripcion, tipo, instancia = null) => {
       const fecha = parseFecha(valores.get(clave));

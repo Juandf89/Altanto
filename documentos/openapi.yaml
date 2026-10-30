@@ -694,6 +694,12 @@ components:
         proyectoId: { type: string, format: uuid }
         estadoActual: { type: string }
         etapa: { type: string }
+        objeto:
+          type: [string, 'null']
+          description: >-
+            Objeto del proyecto, tal como lo informa el portal de origen (en la Cámara, la tarjeta «Objeto del proyecto» de la
+            ficha; en el Senado, el «Resumen del proyecto de ley»). Es nulo cuando el portal no lo informa o todavía no se ha
+            leído la ficha del proyecto.
         ultimaCapturaAt: { type: string, format: date-time }
         origenUltimaCaptura: { $ref: '#/components/schemas/OrigenCaptura' }
     Participante:

@@ -40,7 +40,9 @@ function canonico(valor) {
 }
 
 export function hashRegistro(reg) {
-  const { urlDetalle: _omitido, ...resto } = reg;
+  // `objeto` tampoco entra: se agregó después de la primera carga y se guarda aparte (ver upsertProyecto), de modo que leerlo
+  // por primera vez no marque como «actualizados» a los proyectos ya cargados.
+  const { urlDetalle: _omitido, objeto: _objeto, ...resto } = reg;
   // gacetaNumero se deduce del título (ya está en la huella): dejarlo fuera evita marcar como «actualizados» a los proyectos
   // que ya estaban cargados cuando el lector empezó a extraerlo.
   const documentos = (resto.documentos || []).map(({ gacetaNumero: _g, ...d }) => d);
@@ -142,6 +144,7 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
 
   const campos = (anterior) => ({
     titulo: reg.titulo,
+    objeto: reg.objeto ?? anterior?.objeto ?? null,
     fecha_radicacion: reg.fechaRadicacion ?? dia(anterior?.fecha_radicacion) ?? null,
     comision_id: comision?.id ?? anterior?.comision_id ?? null,
     estado_actual: recortar(reg.estado || "", 200) || null,
@@ -155,12 +158,12 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
     const id = uuid();
     const c = campos(null);
     await tx.ejecutar(
-      `INSERT INTO proyecto (id, corporacion_origen, tipo, numero, periodo_legislativo, titulo, fecha_radicacion, comision_id,
+      `INSERT INTO proyecto (id, corporacion_origen, tipo, numero, periodo_legislativo, titulo, objeto, fecha_radicacion, comision_id,
          etapa, estado_actual, url_fuente, hash_contenido, ultima_captura_at, ultima_captura_origen,
          linea_base_programada, linea_base_programada_at, creado_at, actualizado_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id, reg.camara, tipo, reg.numero, periodo, c.titulo, c.fecha_radicacion, c.comision_id, c.etapa, c.estado_actual,
+        id, reg.camara, tipo, reg.numero, periodo, c.titulo, c.objeto, c.fecha_radicacion, c.comision_id, c.etapa, c.estado_actual,
         c.url_fuente, c.hash_contenido, c.ultima_captura_at, origen,
         origen === "programada" ? jsonA(nuevoSnap) : null, origen === "programada" ? aSql(ahora) : null, aSql(ahora), aSql(ahora),
       ],
@@ -176,11 +179,14 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
   if (contenidoNuevo) {
     const c = campos(existente);
     await tx.ejecutar(
-      `UPDATE proyecto SET titulo = ?, fecha_radicacion = ?, comision_id = ?, estado_actual = ?, etapa = ?, url_fuente = ?,
+      `UPDATE proyecto SET titulo = ?, objeto = ?, fecha_radicacion = ?, comision_id = ?, estado_actual = ?, etapa = ?, url_fuente = ?,
          hash_contenido = ?, ultima_captura_at = ?, actualizado_at = ? WHERE id = ?`,
-      [c.titulo, c.fecha_radicacion, c.comision_id, c.estado_actual, c.etapa, c.url_fuente, c.hash_contenido, c.ultima_captura_at, aSql(ahora), existente.id],
+      [c.titulo, c.objeto, c.fecha_radicacion, c.comision_id, c.estado_actual, c.etapa, c.url_fuente, c.hash_contenido, c.ultima_captura_at, aSql(ahora), existente.id],
     );
     await sincronizarHijos(tx, existente.id, reg, hitos, documentos, ahora);
+  } else if (reg.objeto != null && reg.objeto !== (existente.objeto ?? null)) {
+    // Primera lectura del objeto de un proyecto ya cargado (o el portal lo corrigió): no cambia la huella ni cuenta como cambio.
+    await tx.ejecutar("UPDATE proyecto SET objeto = ? WHERE id = ?", [reg.objeto, existente.id]);
   }
   await tx.ejecutar("UPDATE proyecto SET ultima_captura_at = ?, ultima_captura_origen = ?, actualizado_at = ? WHERE id = ?", [aSql(ahora), origen, aSql(ahora), existente.id]);
   if (origen === "programada") {
@@ -197,14 +203,14 @@ export async function upsertProyecto(tx, reg, { ejecucionId, origen, periodoDefe
 }
 
 /**
- * Lo ya guardado de un proyecto que el listado volvió a mostrar: { id, estado_actual, etapa, comision, fecha_radicacion }
+ * Lo ya guardado de un proyecto que el listado volvió a mostrar: { id, estado_actual, etapa, comision, fecha_radicacion, objeto }
  * o null. Sirve para decidir si hace falta pedir su detalle (la ficha de la Cámara pesa ~750 KB).
  */
 export async function proyectoPrevio(tx, reg) {
   const periodo = mapeo.periodoLegislativo(reg.legislatura, reg.fechaRadicacion);
   if (periodo == null) return null;
   return tx.una(
-    `SELECT p.id, p.estado_actual, p.etapa, p.fecha_radicacion, c.nombre AS comision
+    `SELECT p.id, p.estado_actual, p.etapa, p.fecha_radicacion, p.objeto, c.nombre AS comision
        FROM proyecto p LEFT JOIN comision c ON c.id = p.comision_id
       WHERE p.corporacion_origen = ? AND p.tipo = ? AND p.numero = ? AND p.periodo_legislativo = ?`,
     [reg.camara, mapeo.TIPO_PROYECTO_A_DB[reg.tipoProyecto], reg.numero, periodo],

@@ -42,7 +42,7 @@ describe("marca", () => {
   });
 
   it("el nombre anterior no aparece en ninguna pantalla de la interfaz (los textos legales quedan fuera)", async () => {
-    for (const ruta of ["/", "/seguimiento", "/agenda", "/medios", "/consultar", "/estado-de-los-datos", "/nada"]) {
+    for (const ruta of ["/", "/seguimiento", "/agenda", "/medios", "/estado-de-los-datos", "/nada"]) {
       simularApi({
         "/proyectos": { json: pagina([]) },
         "/comisiones": comisiones,

@@ -74,7 +74,14 @@ async function cargarAgenda(db, fuente, errores, baseline, ahora) {
   }
 }
 
-export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas = null, maxMs = null, ahora = () => new Date(), registro = console }) {
+/**
+ * Proyectos ya cargados cuyo detalle se vuelve a pedir en una corrida solo para leer su objeto (columna agregada el 29-oct-2026).
+ * Sin tope, la primera corrida tras el despliegue pediría las ~700 fichas (la de la Cámara pesa ~750 KB) y se truncaría por tiempo,
+ * dejando sin revisar el final del listado. Con el tope se rellena poco a poco, y lo que cambia de estado se lee igual.
+ */
+export const RELLENO_OBJETO_POR_CORRIDA = 60;
+
+export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas = null, maxMs = null, ahora = () => new Date(), registro = console, rellenoObjeto = RELLENO_OBJETO_POR_CORRIDA }) {
   const inicio = Date.now();
   const ejecucionId = await crearEjecucion(db, {
     objetivo: "proyectos",
@@ -91,6 +98,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
   let actualizados = 0;
   let estado = "completada";
   let truncada = false;
+  let rellenados = 0;
 
   try {
     paginas: for await (const pagina of fuente.listar({ maxPaginas })) {
@@ -107,12 +115,14 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
         vistos += 1;
         try {
           const previo = fuente.puedeOmitirDetalle ? await proyectoPrevio(db, base) : null;
-          if (previo && fuente.puedeOmitirDetalle(base, previo)) {
+          const sinObjeto = previo && previo.objeto == null && rellenados < rellenoObjeto;
+          if (previo && fuente.puedeOmitirDetalle(base, previo) && !sinObjeto) {
             // Sin cambios de estado ni de comisión: no se pide el detalle (ahorra tiempo y carga a los portales).
             await confirmarProyecto(db, previo.id, ahora());
             exitos += 1;
             continue;
           }
+          if (sinObjeto && fuente.puedeOmitirDetalle(base, previo)) rellenados += 1;
           const completo = await fuente.detalle(base);
           const r = await db.transaccion((tx) => upsertProyecto(tx, completo, { ejecucionId, origen: "programada", ahora: ahora() }));
           exitos += 1;
@@ -146,7 +156,7 @@ export async function ejecutarFuente(db, fuente, { alcance, baseline, maxPaginas
       error: errores.slice(0, MAX_ERRORES_REGISTRADOS).join("\n").slice(0, 20000) || null,
       parametros: {
         fuente: fuente.nombre, alcance, baseline, vistos, exitos, errores: errores.length,
-        cambios_html: cambiosHtml.slice(0, MAX_ERRORES_REGISTRADOS), truncada,
+        cambios_html: cambiosHtml.slice(0, MAX_ERRORES_REGISTRADOS), truncada, objetos_rellenados: rellenados,
       },
     });
   }

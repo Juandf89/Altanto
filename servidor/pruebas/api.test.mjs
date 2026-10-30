@@ -106,7 +106,13 @@ test("detalle, estado, documentos e hitos", () =>
     assert.equal(d.origenUltimaCaptura, "programada");
     assert.ok(d.ultimaCapturaAt.endsWith("-05:00"));
     assert.deepEqual(d.participantes, [{ nombre: "H.S. Ana Pérez", tipo: "congresista", bancada: null, rol: "autor" }]);
-    assert.equal((await h.pedir(`/v1/proyectos/${ids.uno}/estado`)).json.estadoActual, "Radicado");
+    const estado = (await h.pedir(`/v1/proyectos/${ids.uno}/estado`)).json;
+    assert.equal(estado.estadoActual, "Radicado");
+    assert.equal(estado.objeto, null); // sin objeto leído (o vacío en el portal) la API dice null, no ""
+    await h.db.ejecutar("UPDATE proyecto SET objeto = ? WHERE id = ?", ["Regular el teletrabajo en zonas rurales.", ids.uno]);
+    assert.equal((await h.pedir(`/v1/proyectos/${ids.uno}/estado`)).json.objeto, "Regular el teletrabajo en zonas rurales.");
+    await h.db.ejecutar("UPDATE proyecto SET objeto = '' WHERE id = ?", [ids.uno]);
+    assert.equal((await h.pedir(`/v1/proyectos/${ids.uno}/estado`)).json.objeto, null);
     const docs = (await h.pedir(`/v1/proyectos/${ids.uno}/documentos`)).json;
     assert.equal(docs.length, 1);
     assert.equal(docs[0].urlDescarga, null); // los documentos no se guardan como archivo (D14-8)

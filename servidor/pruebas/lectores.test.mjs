@@ -124,6 +124,11 @@ test("Cámara: la ficha aporta fecha de radicación, hito y documentos", async (
   assert.equal(completo.documentos.length, 1);
   assert.match(completo.documentos[0].url, /PL-MATRICULA-EXTRAORDINARIA\.pdf$/);
   assert.equal(completo.documentos[0].titulo, "PL-MATRICULA-EXTRAORDINARIA");
+  // «Objeto del proyecto»: la tarjeta de la ficha, en una sola línea y sin recortar
+  assert.match(completo.objeto, /^El objeto principal de este proyecto de ley es adicionar dos par.grafos al art.culo 122 de la Ley 30 de 1992/);
+  assert.ok(!/\s{2}|\n/.test(completo.objeto));
+  const sinTarjeta = fuente.parsearDetalle("<html><body><div class='pl-banner-status'></div></body></html>", base);
+  assert.equal(sinTarjeta.objeto, ""); // ficha leída sin objeto: '' (no null), para no pedirla otra vez solo por eso
 });
 
 test("Cámara: si el código de seguridad caducó se renueva una vez", async () => {
@@ -237,6 +242,17 @@ test("Senado: el detalle avanzado aporta fechas de radicación, reparto y primer
   assert.match(d.documentos[2].url, /PL%20193-2026/);
 });
 
+test("Senado: el resumen del proyecto es el objeto; vacío (&nbsp;) queda como '' y uno con texto se lee entero", async () => {
+  const { fuente, fetcher } = senado();
+  const [p] = await todos(fuente);
+  const base = p.registros.find((r) => r.numero === "193/26");
+  assert.equal((await fuente.detalle(base)).objeto, ""); // el portal lo deja vacío en las dos fichas de referencia
+  const html = fetcher.paginas[DET(10222)] ?? Object.values(fetcher.paginas).find((h) => /RESUMEN DEL PROYECTO DE LEY/.test(h));
+  const conTexto = html.replace(/(RESUMEN DEL PROYECTO DE LEY<\/th><\/tr><tr><td[^>]*>)(&nbsp;)/, "$1Por medio de la cual se   crea el   programa\n de empleo rural.");
+  assert.notEqual(conTexto, html);
+  assert.equal(fuente.parsearDetalle(conTexto, base).objeto, "Por medio de la cual se crea el programa de empleo rural.");
+});
+
 test("Senado: el detalle inicial solo trae la radicación", async () => {
   const { fuente } = senado();
   const [p] = await todos(fuente);
@@ -298,6 +314,30 @@ test("corrida programada: la segunda vuelta no pide el detalle de lo que no camb
   // lo ya cargado no se pierde ni se reporta como nuevo
   const hitos = await db.una("SELECT COUNT(*) AS n FROM hito");
   assert.equal(Number(hitos.n), 4); // 193/26: 3 hitos; 298/26: radicación
+});
+
+test("corrida programada: el objeto se rellena en los proyectos ya cargados, con tope por corrida, sin marcarlos como actualizados", async () => {
+  const db = await baseEnMemoria();
+  const { fuente, fetcher } = senado({}, { soloDosDetalles: true });
+  const opciones = { alcance: "en_tramite", baseline: true, ahora, registro: silencio };
+  const detalles = () => fetcher.pedidas.filter((u) => u.includes("get_detalle_pdly"));
+  await ejecutarFuente(db, fuente, opciones);
+  // como estaban antes de que existiera la columna: sin objeto leído
+  await db.ejecutar("UPDATE proyecto SET objeto = NULL");
+
+  fetcher.pedidas.length = 0;
+  const r2 = await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
+  assert.equal(detalles().length, 1); // el tope: solo uno por corrida
+  assert.equal(r2.actualizados, 0); // leer el objeto no cambia la huella ni cuenta como actualización
+  assert.equal((await db.una("SELECT COUNT(*) AS n FROM cambio_proyecto")).n, 0);
+
+  fetcher.pedidas.length = 0;
+  await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
+  assert.equal(detalles().length, 1); // el otro
+  fetcher.pedidas.length = 0;
+  await ejecutarFuente(db, fuente, { ...opciones, baseline: false, rellenoObjeto: 1 });
+  assert.deepEqual(detalles(), []); // ya están todos: vuelve a no pedir nada
+  assert.equal((await db.una("SELECT COUNT(*) AS n FROM proyecto WHERE objeto IS NULL")).n, 0);
 });
 
 test("Fetcher.post envía el formulario codificado, con robots y pausa como el GET", async () => {
