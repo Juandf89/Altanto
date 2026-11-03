@@ -12,7 +12,12 @@ const marcaEnHtml = {
       .replaceAll("%MARCA_NOMBRE%", MARCA.nombre)
       .replaceAll("%MARCA_LEMA%", MARCA.lema)
       .replaceAll("%MARCA_DESCRIPCION%", MARCA.descripcion)
-      .replaceAll("%MARCA_COLOR%", MARCA.colorNavegador),
+      .replaceAll("%MARCA_COLOR%", MARCA.colorNavegador)
+      .replaceAll("%MARCA_URL%", MARCA.url)
+      .replaceAll("%MARCA_IMAGEN_ANCHO%", String(MARCA.imagenSocial.ancho))
+      .replaceAll("%MARCA_IMAGEN_ALTO%", String(MARCA.imagenSocial.alto))
+      .replaceAll("%MARCA_IMAGEN_ALT%", MARCA.imagenSocial.descripcion)
+      .replaceAll("%MARCA_IMAGEN%", MARCA.imagenSocial.ruta),
 };
 
 // En desarrollo, /v1 se reenvía al backend Node (`npm run demo` en servidor/, puerto 3002); VITE_BACKEND lo cambia.

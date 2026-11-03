@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, mensajeError } from "../api/client";
 import { diaBogota, fechaCorta, haceCuanto, legislaturaDe, sumarDias } from "./format";
+import { MARCA } from "./marca";
 import { reiniciarMemoria, seguimiento } from "./seguimiento";
 
 const ID = "0b6f1d2e-5a3c-4c6e-9d8a-1f2e3d4c5b6a";
@@ -179,5 +182,39 @@ describe("seguimiento local", () => {
     expect(seguimiento.importar(texto)).toBe(0);
     expect(() => seguimiento.importar("no es json")).toThrow(/JSON/);
     expect(() => seguimiento.importar('{"otra":1}')).toThrow(/lista de seguimiento/);
+  });
+});
+
+describe("imagen al compartir el enlace (Open Graph)", () => {
+  const html = readFileSync(resolve(__dirname, "../../index.html"), "utf8");
+  const imagen = resolve(__dirname, "../../public", MARCA.imagenSocial.ruta.slice(1));
+
+  it("la URL pública no lleva barra final y la imagen se pide con ruta absoluta del sitio", () => {
+    expect(MARCA.url).toMatch(/^https:\/\/[^/]+$/);
+    expect(MARCA.imagenSocial.ruta).toMatch(/^\/[^/]/);
+  });
+  it("index.html declara las etiquetas Open Graph y Twitter con la imagen, su tamaño y su texto alternativo", () => {
+    for (const etiqueta of [
+      'property="og:type"',
+      'property="og:site_name"',
+      'property="og:image" content="%MARCA_URL%%MARCA_IMAGEN%"',
+      'property="og:image:width"',
+      'property="og:image:height"',
+      'property="og:image:alt"',
+      'name="twitter:card" content="summary_large_image"',
+      'name="twitter:image" content="%MARCA_URL%%MARCA_IMAGEN%"',
+    ]) {
+      expect(html, etiqueta).toContain(etiqueta);
+    }
+    // Una sola página sirve todas las rutas: una URL fija en la cabecera haría que cualquier enlace compartido apuntara a ella.
+    expect(html).not.toContain("og:url");
+    expect(html).not.toContain('rel="canonical"');
+  });
+  it("el archivo existe, es un PNG de las dimensiones declaradas y pesa menos de 300 KB", () => {
+    const b = readFileSync(imagen);
+    expect(b.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(b.readUInt32BE(16)).toBe(MARCA.imagenSocial.ancho);
+    expect(b.readUInt32BE(20)).toBe(MARCA.imagenSocial.alto);
+    expect(b.length).toBeLessThan(300 * 1024);
   });
 });

@@ -12,6 +12,18 @@ export const MARCA = {
     "Consulta y seguimiento de proyectos de ley y de acto legislativo del Senado y la Cámara de Representantes de Colombia.",
   /** Color de la barra del navegador en celulares (debe coincidir con --color-marca de index.css). */
   colorNavegador: "#123B5E",
+  /**
+   * Dirección pública de la beta, sin barra final. Las etiquetas Open Graph exigen URL ABSOLUTAS: si el sitio cambia de
+   * dominio, se cambia aquí y se vuelve a compilar.
+   */
+  url: "https://congreso.datalexlab.com",
+  /** Imagen al compartir el enlace (1200x630). La genera herramientas/generar_og_image.py y vive en public/. */
+  imagenSocial: {
+    ruta: "/og-image.png",
+    ancho: 1200,
+    alto: 630,
+    descripcion: "Altanto, seguimiento legislativo de Colombia (beta). Logotipo sobre fondo azul.",
+  },
   archivos: {
     seguimiento: "mi-seguimiento-altanto.json",
     exportacion: "proyectos-altanto.json",
