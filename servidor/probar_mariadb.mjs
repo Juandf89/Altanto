@@ -147,6 +147,17 @@ try {
     return `${f.v} · colación ${f.col} · token mínimo FULLTEXT ${f.ft} · servidor ${estricto(f.servidor) ? "estricto" : "SIN modo estricto (la app lo activa por sesión)"}`;
   });
 
+  await prueba("charset de la sesión de la app en utf8mb4 (lo que hace seguro el escape de `query`)", async () => {
+    const f = await db.una(
+      "SELECT @@character_set_client AS cliente, @@character_set_connection AS conexion, @@collation_connection AS col, @@GLOBAL.character_set_client AS servidor",
+    );
+    // conexion.mjs pone SET NAMES en cada conexión; el valor global del servidor solo se informa.
+    if (f.cliente !== "utf8mb4" || f.conexion !== "utf8mb4") {
+      throw propio(`la sesión NO está en utf8mb4 (cliente ${f.cliente}, conexión ${f.conexion}): los parámetros de query() podrían ser inyectables`);
+    }
+    return `sesión ${f.cliente} / ${f.col} · servidor por defecto ${f.servidor}`;
+  });
+
   // ------------------------------------------------------------- claves únicas y enumerados
   await prueba("comisión repetida (clave única)", async () => {
     await insertar("INSERT INTO comision (corporacion, nombre, tipo) VALUES ('senado', 'zz-Comisión Primera', 'legal')");

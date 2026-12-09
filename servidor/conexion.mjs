@@ -127,7 +127,36 @@ export function abrirSqlite(ruta, { esperaMs = 0 } = {}) {
 
    Los errores de conexión NO se imprimen enteros en ningún lado de esta capa: el
    mensaje de mysql2 trae usuario y host. Quien los muestre, que muestre `e.code`.
+
+   EL CHARSET ES PARTE DE LA SEGURIDAD (2026-12-09)
+   `query` escapa los parámetros mientras son texto de JavaScript y DESPUÉS los
+   pasa a bytes en el charset de la conexión. Con un charset que no sea UTF-8
+   (latin1, sjis, cp932, ujis, big5, gb2312…) hay caracteres que el escape deja
+   pasar y que al codificarse se vuelven `\` o `'` (p. ej. «¥» → 0x5C en sjis,
+   «ħ» → 0x27 en latin1): un solo `?` queda inyectable. En UTF-8 no puede pasar:
+   todo carácter no ASCII se codifica con bytes ≥ 0x80. Por eso:
+     - el pool pide utf8mb4 al conectarse (CHARSET_CONEXION), y
+     - cada conexión nueva ejecuta SET NAMES antes de que nadie la use, para que
+       un servidor que ignore el charset pedido (skip-character-set-client-
+       handshake, init_connect) no deje la sesión en otro. Si SET NAMES falla, la
+       conexión se destruye: mejor una consulta fallida que una inyectable.
+   La colación es la misma que mysql2 manda al conectarse con "utf8mb4"
+   (UTF8MB4_GENERAL_CI, 45), para no cambiar cómo se comparan los literales.
    ------------------------------------------------------------------ */
+
+export const CHARSET_CONEXION = "utf8mb4";
+export const COLACION_CONEXION = "utf8mb4_general_ci";
+export const SET_NAMES = `SET NAMES ${CHARSET_CONEXION} COLLATE ${COLACION_CONEXION}`;
+
+/** Lo que corre en cada conexión nueva del pool, en orden, antes de entregarla. */
+export function prepararConexionMysql(c) {
+  c.query(SET_NAMES, (e) => { if (e) c.destroy(); });
+  // Modo SQL estricto en TODA conexión del pool. El MariaDB del hosting de Operador Legislativo arranca SIN modo estricto
+  // (medido el 15-oct-2026: IGNORE_SPACE, NO_AUTO_CREATE_USER, NO_ENGINE_SUBSTITUTION): ahí un enumerado inválido se guarda
+  // como texto vacío y un texto largo se corta sin error, mientras que las pruebas con SQLite y el esquema suponen que la
+  // base RECHAZA el dato malo. Con esto el comportamiento de la base en producción es el que las pruebas esperan.
+  c.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+}
 
 /**
  * @param {{host: string, port?: number, user: string, password?: string, database: string,
@@ -141,19 +170,13 @@ export async function abrirMysql({ host, port = 3306, user, password, database, 
     host, port, user, password, database,
     connectionLimit: conexiones,
     waitForConnections: true,
-    charset: "utf8mb4",
+    charset: CHARSET_CONEXION,
     // DECIMAL (lo que devuelve sum()) como número, no como texto.
     decimalNumbers: true,
     ...(fechasComoTexto ? { dateStrings: true } : {}),
   });
 
-  // Modo SQL estricto en TODA conexión del pool. El MariaDB del hosting de Operador Legislativo arranca SIN modo estricto
-  // (medido el 15-oct-2026: IGNORE_SPACE, NO_AUTO_CREATE_USER, NO_ENGINE_SUBSTITUTION): ahí un enumerado inválido se guarda
-  // como texto vacío y un texto largo se corta sin error, mientras que las pruebas con SQLite y el esquema suponen que la
-  // base RECHAZA el dato malo. Con esto el comportamiento de la base en producción es el que las pruebas esperan.
-  pool.pool.on("connection", (c) => {
-    c.query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
-  });
+  pool.pool.on("connection", prepararConexionMysql);
 
   const operaciones = (cliente) => ({
     todas: async (sql, params = []) => (await cliente.query(sql, params))[0],
